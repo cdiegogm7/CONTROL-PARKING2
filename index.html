@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control Parking | CENTRO DE CONTROL  AT/MT</title>
+  <title>Control Parking | CENTRO DE CONTROL AT/MT </title>
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -272,7 +272,7 @@
         
         <div class="mt-4 flex items-baseline gap-2">
           <span id="kpi-am-count" class="text-4xl font-extrabold text-slate-900">0</span>
-          <span class="text-sm font-semibold text-slate-500">/ 12 cupos zona Amarilla</span>
+          <span class="text-sm font-semibold text-slate-500">/ 21 cupos zona Habilitada</span>
         </div>
 
         <!-- Desglose salidas 13:30 vs 14:00 -->
@@ -332,7 +332,7 @@
 
         <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-500">
           <span>Otros cupos (no CC):</span>
-          <span id="kpi-other-areas">12 sin registro CC (otras áreas / libres)</span>
+          <span id="kpi-other-areas">21 sin registro CC (otras áreas / libres)</span>
         </div>
       </div>
 
@@ -476,32 +476,13 @@
                   </label>
                 </div>
               </div>
-              ****incluir horario 13:00****
-
+             
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   Cupo en Zona Disponible (Opcional - para el plano visual)
                 </label>
                 <select id="am-slot-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                  <option value="AUTO">Asignar automáticamente en el plano (1 - 12)</option>
-                  <optgroup label="Zona Amarilla Superior (8 cupos)">
-                    <option value="1">Cupo Amarillo #1 (Superior Izq - junto a Diamante)</option>
-                    <option value="2">Cupo Amarillo #2 (Superior)</option>
-                    <option value="3">Cupo Amarillo #3 (Superior)</option>
-                    <option value="4">Cupo Amarillo #4 (Superior)</option>
-                    <option value="5">Cupo Amarillo #5 (Superior)</option>
-                    <option value="6">Cupo Amarillo #6 (Superior)</option>
-                    <option value="7">Cupo Amarillo #7 (Superior)</option>
-                    <option value="8">Cupo Amarillo #8 (Superior Der - junto a Motos)</option>
-                  </optgroup>
-                  <optgroup label="Zona Amarilla Intermedia (1 cupo)">
-                    <option value="9">Cupo Amarillo #9 (Aislado Derecha)</option>
-                  </optgroup>
-                  <optgroup label="Zona Amarilla Inferior (3 cupos)">
-                    <option value="10">Cupo Amarillo #10 (Inferior Izq)</option>
-                    <option value="11">Cupo Amarillo #11 (Inferior Centro)</option>
-                    <option value="12">Cupo Amarillo #12 (Inferior Der - junto a Motos)</option>
-                  </optgroup>
+                  <option value="AUTO">Asignar automáticamente en el plano (1 - 21)</option>
                 </select>
               </div>
             </div>
@@ -545,7 +526,7 @@
                 <p class="text-xs text-slate-500">Cupos de parqueadero que se liberarán a las 13:30 o 14:00</p>
               </div>
               <span id="am-list-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">
-                0 / 12 Cupos
+                0 / 21 Cupos
               </span>
             </div>
 
@@ -583,26 +564,33 @@
     <!-- ===================================================================== -->
     <section id="tab-panel-map" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="map" class="w-5 h-5 text-amber-500"></i>
-              <span>Plano Parqueaderos Edificio Técnico (Zona Amarilla: 12 Cupos)</span>
+              <span>Plano Parqueaderos Edificio Técnico (21 Cupos Habilitados + 2 Exclusivos CC)</span>
             </h3>
             <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Haz clic en cualquiera de los <strong>12 cupos amarillos</strong> para ver detalles o liberar un vehículo del Centro de Control.
+              Cada cupo inicia en <strong>Amarillo (En espera)</strong> y permite alternar entre <strong>Verde (Disponible)</strong> y <strong>Rojo (Ocupado)</strong>. Los cupos <strong>CC #1 y CC #2</strong> son exclusivos en <strong>Azul</strong> y habilitables en <strong>Verde</strong> por el administrador.
             </p>
           </div>
 
-          <!-- Leyenda visual -->
-          <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
             <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-blue-600 border border-blue-800 inline-block"></span>
-              <span>Ocupado CC (Sale 13:30/14:00)</span>
+              <span class="w-3.5 h-3.5 rounded bg-amber-200 border-2 border-amber-500 inline-block"></span>
+              <span>En espera (Amarillo)</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-amber-100 border-2 border-amber-400 inline-block"></span>
-              <span>Sin registro CC (Otras áreas / Libre)</span>
+              <span class="w-3.5 h-3.5 rounded bg-emerald-600 border border-emerald-800 inline-block"></span>
+              <span>Disponible (Verde)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-rose-600 border border-rose-800 inline-block"></span>
+              <span>Ocupado (Rojo)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-blue-700 border border-blue-900 inline-block"></span>
+              <span>Exclusivo CC (Azul)</span>
             </div>
             <div class="flex items-center gap-1.5">
               <span class="w-3.5 h-3.5 rounded bg-orange-600 inline-block"></span>
@@ -611,114 +599,100 @@
           </div>
         </div>
 
-        <!-- Contenedor con scroll horizontal en pantallas pequeñas para preservar la geometría del plano -->
+        <div id="cc-exclusive-alert" class="hidden mt-4"></div>
+
         <div class="mt-5 overflow-x-auto map-scroll pb-2">
-          <div class="min-w-[880px] bg-slate-100 p-5 rounded-2xl border-2 border-slate-300 select-none">
-            
-            <!-- FILA SUPERIOR DEL PLANO -->
-            <div class="grid grid-cols-12 gap-1.5 items-stretch">
-              <!-- Mantenimiento y Soporte Técnico (Izquierda - 2 celdas visuales) -->
-              <div class="col-span-2 grid grid-cols-2 gap-1 bg-slate-200/90 p-1.5 rounded-xl border border-slate-300">
-                <div class="h-28 bg-slate-300/80 rounded-lg flex items-center justify-center text-center p-1 text-[10px] font-bold text-slate-600">
-                  Mantenimiento<br/>O&M
+          <div class="min-w-[980px] bg-slate-100 p-5 rounded-2xl border-2 border-slate-300 select-none space-y-3">
+
+            <!-- FILA SUPERIOR -->
+            <div class="grid grid-cols-12 gap-2 items-stretch">
+              <div class="col-span-2 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-between">
+                <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-900 text-center mb-1">
+                  Bloque Sup. Izq (20·18·21·19)
                 </div>
-                <div class="h-28 bg-slate-300/80 rounded-lg flex items-center justify-center text-center p-1 text-[10px] font-bold text-slate-600">
-                  Mantenimiento<br/>O&M
+                <div id="map-top-left-slots" class="grid grid-cols-2 gap-1.5"></div>
+              </div>
+
+              <div class="col-span-2 grid grid-cols-2 gap-1.5 bg-orange-100/80 p-1.5 rounded-xl border border-orange-300 items-stretch">
+                <div class="h-full min-h-[172px] bg-orange-600 text-white rounded-lg flex items-center justify-center font-extrabold text-[10px] tracking-wider shadow-inner">
+                  <span class="-rotate-90 whitespace-nowrap">SUBGERENTE</span>
+                </div>
+                <div id="map-slot-1" class="flex items-stretch"></div>
+              </div>
+
+              <div class="col-span-7 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-start">
+                <div id="map-top-slots" class="flex items-start gap-1.5"></div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 text-center mt-1.5">
+                  Zona Superior Central · Cupos #2 al #8
                 </div>
               </div>
 
-              <!-- Reservados en Naranja: Subgerente y RESERVADO -->
-              <div class="col-span-2 grid grid-cols-2 gap-1 bg-orange-100 p-1.5 rounded-xl border border-orange-300">
-                <div class="h-28 bg-orange-600 text-white rounded-lg flex items-center justify-center font-extrabold text-xs tracking-wider shadow-inner">
-                  <span class="-rotate-90">SUBGERENTE</span>
-                </div>
-                <div class="h-28 bg-orange-600 text-white rounded-lg flex items-center justify-center font-extrabold text-xs tracking-wider shadow-inner">
-                  <span class="-rotate-90">RESERVADO</span>
-                </div>
-              </div>
 
-              <!-- ZONA AMARILLA SUPERIOR: 8 CUPOS (Slots 1 al 8) -->
-              <div class="col-span-7 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 text-center mb-1">
-                  Zona Amarilla Superior · Disponible por orden de llegada (8 Cupos)
-                </div>
-                <div id="map-top-slots" class="grid grid-cols-8 gap-1">
-                  <!-- Renderizado JS Slots 1..8 -->
-                </div>
-              </div>
-
-              <!-- Zona Motos Superior Derecha -->
               <div class="col-span-1 bg-sky-100/80 border border-sky-300 rounded-xl flex flex-col items-center justify-center p-1 text-center">
                 <i data-lucide="bike" class="w-5 h-5 text-sky-700 mb-1"></i>
                 <span class="text-[11px] font-extrabold text-sky-900">Motos</span>
               </div>
             </div>
 
-            <!-- CARRIL DE CIRCULACIÓN CENTRAL + CUPO AMARILLO AISLADO #9 -->
-            <div class="my-3 grid grid-cols-12 gap-1.5 items-center">
-              <div class="col-span-10 h-20 rounded-xl border border-dashed border-slate-300 bg-white/60 flex items-center justify-between px-6 text-xs text-slate-400 font-semibold">
-                <span class="flex items-center gap-1.5"><i data-lucide="arrow-left-right" class="w-4 h-4"></i> Carril de maniobras Edificio Técnico</span>
-                <span>Ingresos Turno Mañana: 06:00 · Salidas: 13:30 / 14:00</span>
-              </div>
-              
-              <!-- ZONA AMARILLA INTERMEDIA DERECHA: 1 CUPO AISLADO (Slot 9) -->
-              <div class="col-span-2 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm">
-                <div id="map-mid-slot">
-                  <!-- Renderizado JS Slot 9 -->
+            <!-- CARRIL CENTRAL + CUPOS DERECHOS #9 Y #10 -->
+            <div class="grid grid-cols-12 gap-2 items-center">
+              <div class="col-span-10 h-24 rounded-xl border border-dashed border-slate-300 bg-white/70 flex flex-col justify-center px-6 gap-2">
+                <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+                  <span class="flex items-center gap-1.5"><i data-lucide="arrow-left-right" class="w-4 h-4"></i> Carril de acceso parqueaderos del Edificio Técnico</span>
+                  <span>Ingresos Turno Mañana: 06:00 · Salidas: 13:00 / 13:30 / 14:00</span>
                 </div>
+                <div class="text-[11px] text-slate-400 font-mono text-center">
+              </div>
+              </div>
+
+              <div class="col-span-2 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm">
+                <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-900 text-center mb-1">
+                  Derecha (#9 y #10)
+                </div>
+                <div id="map-mid-slot"></div>
               </div>
             </div>
 
-            <!-- FILA INFERIOR DEL PLANO -->
-            <div class="grid grid-cols-12 gap-1.5 items-stretch">
-              <!-- Mantenimiento O&M Inferior (3 espacios) -->
-              <div class="col-span-3 grid grid-cols-3 gap-1 bg-slate-200/90 p-1.5 rounded-xl border border-slate-300">
-                <div class="h-28 bg-slate-300/80 rounded-lg flex items-center justify-center text-center p-1 text-[10px] font-bold text-slate-600">
-                  Manto.<br/>O&M
-                </div>
-                <div class="h-28 bg-slate-300/80 rounded-lg flex items-center justify-center text-center p-1 text-[10px] font-bold text-slate-600">
-                  Manto.<br/>O&M
-                </div>
-                <div class="h-28 bg-slate-300/80 rounded-lg flex items-center justify-center text-center p-1 text-[10px] font-bold text-slate-600">
-                  Manto.<br/>O&M
-                </div>
-              </div>
+            <!-- FILA INFERIOR -->
+            <div class="grid grid-cols-12 gap-2 items-stretch">
 
-              <!-- PARQUEADEROS CENTRO DE CONTROL/ Área (2 espacios azul rey) -->
-              <div class="col-span-2 grid grid-cols-2 gap-1 bg-blue-950/10 p-1.5 rounded-xl border border-blue-800/30">
-                <div class="h-28 bg-blue-700 text-white rounded-lg flex items-center justify-center text-center p-1 text-[10px] font-bold">
-                  CENTRO DE CONTROL /<br/>PARQ CERCA A LA REJA
+               <div class="col-span-2 bg-blue-950/10 p-1.5 rounded-xl border border-blue-800/30 flex flex-col justify-between">
+                <div class="text-[9px] font-extrabold uppercase tracking-wider text-blue-900 text-center mb-1">
+                 
+                  Exclusivos Centro de Control
                 </div>
-                <div class="h-28 bg-blue-700 text-white rounded-lg flex items-center justify-center text-center p-1 text-[10px] font-bold">
-                  CENTRO DE CONTROL /<br/>PARQ CERCA A LA REJA 
-                </div>
+                <div id="map-cc-exclusive-slots" class="grid grid-cols-2 gap-1.5"></div>
               </div>
+              
+              <div class="col-span-2 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-between">
+                <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-900 text-center mb-1">
+                  
+                  Bloque Inf. Izq (16·14·17·15)
+                </div>
+                <div id="map-bot-left-slots" class="grid grid-cols-2 gap-1.5"></div>
+              </div>           
 
-              <!-- ZONA AMARILLA INFERIOR: 3 CUPOS (Slots 10, 11, 12) -->
-              <div class="col-span-5 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm">
+              <div class="col-span-6 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-between">
                 <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 text-center mb-1">
-                  Zona Amarilla Inferior (3 Cupos)
+                  
+                  Zona Inferior Central · Cupos #13, #12, #11
                 </div>
-                <div id="map-bot-slots" class="grid grid-cols-3 gap-1.5">
-                  <!-- Renderizado JS Slots 10..12 -->
-                </div>
+                <div id="map-bot-slots" class="grid grid-cols-3 gap-1.5"></div>
               </div>
 
-              <!-- Zona Motos Inferior Derecha -->
               <div class="col-span-2 bg-sky-100/80 border border-sky-300 rounded-xl flex flex-col items-center justify-center p-1 text-center">
                 <i data-lucide="bike" class="w-5 h-5 text-sky-700 mb-1"></i>
                 <span class="text-[11px] font-extrabold text-sky-900">Motos</span>
               </div>
             </div>
 
-            <!-- Leyenda inferior de áreas del edificio (Fiel a PARKING_2026.jpg) -->
-            <div class="mt-4 pt-3 border-t border-slate-300 flex flex-wrap items-center justify-center gap-3 text-[11px] font-semibold text-slate-700">
-              <span class="px-2.5 py-1 rounded bg-slate-300 text-slate-800">Mantenimiento y Soporte Técnico (5)</span>
-              <span class="px-2.5 py-1 rounded bg-rose-200 text-rose-900">Operación (4)</span>
-              <span class="px-2.5 py-1 rounded bg-emerald-200 text-emerald-900">Supply Chain (3)</span>
-              <span class="px-2.5 py-1 rounded bg-blue-700 text-white">Calidad Componentes / AREA (2)</span>
-              <span class="px-2.5 py-1 rounded bg-orange-600 text-white">Reservado (SUBEGERENTE / Diamante)</span>
-              <span class="px-2.5 py-1 rounded bg-amber-300 text-amber-950 border border-amber-500">Zona Amarilla Orden de Llegada (12)</span>
+            <div class="mt-4 pt-3 border-t border-slate-300 flex flex-wrap items-center justify-center gap-2.5 text-[11px] font-semibold text-slate-700">
+              <span class="px-2.5 py-1 rounded bg-amber-200 text-amber-950 border border-amber-500">Amarillo: En Espera (21 Cupos)</span>
+              <span class="px-2.5 py-1 rounded bg-emerald-600 text-white">Verde: Disponible</span>
+              <span class="px-2.5 py-1 rounded bg-rose-600 text-white">Rojo: Ocupado</span>
+              <span class="px-2.5 py-1 rounded bg-blue-700 text-white">Azul: Exclusivo CC (CC #1 y CC #2)</span>
+              <span class="px-2.5 py-1 rounded bg-orange-600 text-white">Reservado (SUBGERENTE / Naranja)</span>
+              <span class="px-2.5 py-1 rounded bg-slate-300 text-slate-800">Mantenimiento y Soporte Técnico</span>
             </div>
 
           </div>
@@ -813,7 +787,7 @@
           </div>
 
           <div class="text-xs text-slate-600 space-y-1.5 bg-blue-50/70 p-4 rounded-xl border border-blue-100">
-            <div class="font-bold text-blue-900">¿URL gratuita FIREBASE?</div>
+            <div class="font-bold text-blue-900">¿URL  FIREBASE?</div>
             <ol class="list-decimal list-inside space-y-1 text-blue-950">
               <li>Generada con cuenta Google <strong>console.firebase.google.com</strong>  (ej. <code>parking-cc</code>).</li>
               <li>En el menú izquierdo  <strong>Compilación → Realtime Database</strong> y haz clic en <strong>Crear base de datos</strong>.</li>
@@ -825,7 +799,7 @@
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-4">
           <div class="flex items-center gap-3">
             <div class="p-3 rounded-xl bg-slate-900 text-white">
-              <i data-lucide="github" class="w-6 h-6"></i>
+              <i data-lucide="git-branch" class="w-6 h-6"></i>
             </div>
             <div>
               <h3 class="text-lg font-bold text-slate-900">Publicar en tu cuenta de GitHub</h3>
@@ -842,8 +816,8 @@
           </ol>
 
           <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>Arquitectura: 100% Static Single-File HTML</span>
-            <span class="font-semibold text-emerald-600">Compatible con GitHub Pages</span>
+            <span>Arquitectura HTML</span>
+            <span class="font-semibold text-emerald-600">GitHub Pages</span>
           </div>
         </div>
 
@@ -919,14 +893,29 @@
     const STORAGE_KEY_VEHICLES = 'cc_parking_vehicles_v1';
     const STORAGE_KEY_ACTIVITY = 'cc_parking_activity_v1';
     const STORAGE_KEY_FIREBASE = 'cc_parking_firebase_url_v1';
+    const DEFAULT_FIREBASE_URL = 'https://controlparking-cc-default-rtdb.firebaseio.com';
+    let isSavingRecord = false;
+    const pendingLocalRecords = new Map();
+    const TOTAL_PARKING_SLOTS = 21;
+    const SLOT_STATE_CYCLE = ['WAITING', 'AVAILABLE', 'OCCUPIED'];
+
+    function normalizeFirebaseUrl(rawUrl) {
+      const clean = (rawUrl || '').trim();
+      if (!clean) return '';
+      return clean.endsWith('/') ? clean.slice(0, -1) : clean;
+    }
 
     let state = {
       vehicles: [],
       amParked: [], // { recordId, vehicleId, owner, plate, model, color, exitTime: '13:30'|'14:00', slot: 1..12, timestamp }
       pmIntents: [], // { recordId, vehicleId, owner, plate, model, color, arrivalTime: '13:30'|'14:00', timestamp }
+      ccExclusiveEnabled: { 'CC #1': false, 'CC #2': false },
+      slotStates: {},
       selectedVehicleId: null,
+      lastResetDate: null,
       firebaseUrl: 'https://controlparking-cc-default-rtdb.firebaseio.com/',
-      syncInterval: null
+      syncInterval: null,
+      eventSource: null
     };
 
     // 3. INICIALIZACIÓN
@@ -936,6 +925,9 @@
       setupAutocomplete();
       setupForms();
       renderAll();
+      if (state.firebaseUrl) {
+        startFirebasePolling();
+      }
       lucide.createIcons();
     });
 
@@ -965,11 +957,11 @@
         try {
           const parsed = JSON.parse(savedActivity);
           if (parsed.date === todayKey) {
-            state.amParked = parsed.amParked || [];
-            state.pmIntents = parsed.pmIntents || [];
+            state.amParked = normalizeRecords(parsed.amParked);
+            state.pmIntents = normalizeRecords(parsed.pmIntents);
           } else {
-            // Cambio de día automático: reinicia registros diarios
-            saveActivityLocal();
+            state.amParked = [];
+            state.pmIntents = [];
           }
         } catch (e) {
           state.amParked = [];
@@ -977,18 +969,24 @@
         }
       }
 
-      // Cargar configuración Firebase si existe
-      const savedFb = localStorage.getItem(STORAGE_KEY_FIREBASE);
-      if (savedFb) {
-        state.firebaseUrl = savedFb;
-        document.getElementById('firebase-url-input').value = savedFb;
-        startFirebasePolling();
-      }
+    // Cargar configuración Firebase y dejar lista la URL por defecto al cargar
+    const savedFb = localStorage.getItem(STORAGE_KEY_FIREBASE);
+    const activeFbUrl = normalizeFirebaseUrl(savedFb || DEFAULT_FIREBASE_URL);
+    state.firebaseUrl = activeFbUrl;
+
+    const fbInput = document.getElementById('firebase-url-input');
+    if (fbInput) {
+      fbInput.value = activeFbUrl;
     }
 
+    if (activeFbUrl) {
+      localStorage.setItem(STORAGE_KEY_FIREBASE, activeFbUrl);
+    }
+  }
+    
     function saveVehiclesLocal() {
       localStorage.setItem(STORAGE_KEY_VEHICLES, JSON.stringify(state.vehicles));
-      pushToFirebase();
+      saveDirectoryToFirebase();
     }
 
     function saveActivityLocal() {
@@ -1042,62 +1040,291 @@
       showToast('Desconectado. Usando almacenamiento local del navegador.', 'info');
     }
 
-    function startFirebasePolling() {
-      if (state.syncInterval) clearInterval(state.syncInterval);
-      if (!state.firebaseUrl) return;
-      pullFromFirebase(false);
-      state.syncInterval = setInterval(() => pullFromFirebase(false), 8000);
-    }
+  function normalizeRecords(raw) {
+  if (!raw) return [];
+  const items = Array.isArray(raw) ? raw : Object.values(raw);
+  return items.filter(item => item && typeof item === 'object' && item.recordId);
+}
 
-    async function pushToFirebase() {
-      if (!state.firebaseUrl) return;
-      try {
-        const todayKey = getTodayDateKey();
-        const endpoint = `${state.firebaseUrl}/cc_parking/${todayKey}.json`;
-        await fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amParked: state.amParked,
-            pmIntents: state.pmIntents,
-            updatedAt: Date.now()
-          })
+function persistLocalActivityOnly() {
+  const todayKey = getTodayDateKey();
+  if (!state.lastResetDate) state.lastResetDate = todayKey;
+
+  localStorage.setItem(STORAGE_KEY_ACTIVITY, JSON.stringify({
+    date: todayKey,
+    lastResetDate: state.lastResetDate,
+    amParked: state.amParked,
+    pmIntents: state.pmIntents
+  }));
+}
+
+async function saveSingleRecordToFirebase(listName, record) {
+  persistLocalActivityOnly();
+  if (!state.firebaseUrl || !record || !record.recordId) return;
+
+  try {
+    const todayKey = getTodayDateKey();
+    const endpoint = `${state.firebaseUrl}/cc_parking/${todayKey}/${listName}/${record.recordId}.json`;
+    const res = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(record)
+    });
+    if (!res.ok) throw new Error('HTTP error');
+    updateSyncUI(true, 'Sincronizado');
+  } catch (err) {
+    updateSyncUI(false, 'Error Red');
+  }
+}
+
+async function deleteSingleRecordFromFirebase(listName, recordId) {
+  persistLocalActivityOnly();
+  if (!state.firebaseUrl || !recordId) return;
+
+  try {
+    const todayKey = getTodayDateKey();
+    const endpoint = `${state.firebaseUrl}/cc_parking/${todayKey}/${listName}/${recordId}.json`;
+    const res = await fetch(endpoint, { method: 'DELETE' });
+    if (!res.ok) throw new Error('HTTP error');
+    updateSyncUI(true, 'Sincronizado');
+  } catch (err) {
+    updateSyncUI(false, 'Error Red');
+  }
+}
+  async function saveDirectoryToFirebase() {
+  localStorage.setItem(STORAGE_KEY_VEHICLES, JSON.stringify(state.vehicles));
+  const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
+  if (!baseUrl) return;
+
+  try {
+    const dirMap = {};
+    state.vehicles.forEach(v => {
+      if (v && v.id) dirMap[v.id] = v;
+    });
+
+    const res = await fetch(`${baseUrl}/cc_parking_directory.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dirMap)
+    });
+    if (!res.ok) throw new Error('HTTP error');
+  } catch (err) {
+    console.error('Error guardando directorio en Firebase:', err);
+  }
+}
+
+async function pullDirectoryFromFirebase() {
+  const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
+  if (!baseUrl) return;
+
+  try {
+    const res = await fetch(`${baseUrl}/cc_parking_directory.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+
+    if (data && typeof data === 'object') {
+      const remoteList = Array.isArray(data) ? data : Object.values(data);
+      const cleanRemote = remoteList.filter(v => v && v.id && v.owner);
+
+      if (cleanRemote.length > 0) {
+        const mapById = new Map();
+        cleanRemote.forEach(v => mapById.set(v.id, v));
+        state.vehicles.forEach(v => {
+          if (v && v.id && !mapById.has(v.id)) {
+            mapById.set(v.id, v);
+          }
         });
-        updateSyncUI(true, 'Sincronizado');
-      } catch (err) {
-        updateSyncUI(false, 'Error Red');
-      }
-    }
 
-    async function pullFromFirebase(notify = false) {
-      if (!state.firebaseUrl) return;
-      try {
-        const todayKey = getTodayDateKey();
-        const endpoint = `${state.firebaseUrl}/cc_parking/${todayKey}.json`;
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error('HTTP error');
-        const data = await res.json();
-        updateSyncUI(true, 'En Vivo (Nube)');
-        if (data) {
-          state.amParked = data.amParked || [];
-          state.pmIntents = data.pmIntents || [];
-          localStorage.setItem(STORAGE_KEY_ACTIVITY, JSON.stringify({
-            date: todayKey,
-            amParked: state.amParked,
-            pmIntents: state.pmIntents
-          }));
-          renderAll();
-        } else {
-          // Inicializar nodo en Firebase si está vacío
-          await pushToFirebase();
+        state.vehicles = Array.from(mapById.values());
+        localStorage.setItem(STORAGE_KEY_VEHICLES, JSON.stringify(state.vehicles));
+        renderDirectory();
+        const dirBadge = document.getElementById('dir-count-badge');
+        if (dirBadge) dirBadge.textContent = state.vehicles.length;
+      }
+    } else if (state.vehicles.length > 0) {
+      await saveDirectoryToFirebase();
+    }
+  } catch (err) {
+    console.error('Error descargando directorio desde Firebase:', err);
+  }
+}
+
+async function pushToFirebase() {
+  persistLocalActivityOnly();
+  if (!state.firebaseUrl) return;
+
+  try {
+    const todayKey = getTodayDateKey();
+    const endpoint = `${state.firebaseUrl}/cc_parking/${todayKey}.json`;
+
+    const sanitizeFirebaseKey = (key) => {
+        if (key === null || key === undefined) return '';
+        return String(key).trim().replace(/[.#$/[\]]/g, '_');
+      };
+
+    const sanitizeFirebasePayload = (value) => {
+        if (value === null || value === undefined) return null;
+        if (typeof value !== 'object') return value;
+        if (Array.isArray(value)) {
+          return value.map(item => sanitizeFirebasePayload(item));
         }
-        if (notify) showToast('¡Conectado en tiempo real con Firebase!', 'success');
-      } catch (err) {
-        updateSyncUI(false, 'Sin conexión nube');
-        if (notify) showToast('No se pudo conectar. Verifica que la base esté en modo prueba.', 'error');
+        const cleaned = {};
+        Object.entries(value).forEach(([k, v]) => {
+          const safeKey = sanitizeFirebaseKey(k);
+          if (!safeKey || v === undefined) return;
+          cleaned[safeKey] = sanitizeFirebasePayload(v);
+        });
+        return cleaned;
+      };
+
+      const amMap = {};
+      (state.amParked || []).forEach(r => {
+        const safeKey = sanitizeFirebaseKey(r && r.recordId);
+        if (safeKey) {
+          amMap[safeKey] = { ...r, recordId: safeKey };
+        }
+      });
+
+      const pmMap = {};
+      (state.pmIntents || []).forEach(r => {
+        const safeKey = sanitizeFirebaseKey(r && r.recordId);
+        if (safeKey) {
+          pmMap[safeKey] = { ...r, recordId: safeKey };
+        }
+      });
+
+      const cleanSlotStates = {};
+      if (state.slotStates && typeof state.slotStates === 'object') {
+        Object.entries(state.slotStates).forEach(([k, v]) => {
+          const safeKey = sanitizeFirebaseKey(k);
+          if (safeKey && SLOT_STATE_CYCLE.includes(v)) {
+            cleanSlotStates[safeKey] = v;
+          }
+        });
+      }
+
+      const cleanCcExclusive = {
+        'CC #1': Boolean(state.ccExclusiveEnabled && state.ccExclusiveEnabled['CC #1']),
+        'CC #2': Boolean(state.ccExclusiveEnabled && state.ccExclusiveEnabled['CC #2'])
+      };
+
+     const rawPayload = {
+        amParked: amMap,
+        pmIntents: pmMap,
+        ccExclusiveEnabled: cleanCcExclusive,
+        slotStates: cleanSlotStates,
+        updatedAt: Date.now()
+      };
+
+      await fetch(endpoint, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sanitizeFirebasePayload(rawPayload))
+      });
+    updateSyncUI(true, 'Sincronizado');
+  } catch (err) {
+    updateSyncUI(false, 'Error Red');
+  }
+}
+
+async function pullFromFirebase(notify = false) {
+  if (!state.firebaseUrl) return;
+
+  await pullDirectoryFromFirebase();
+
+  try {
+    const todayKey = getTodayDateKey();
+    const endpoint = `${state.firebaseUrl}/cc_parking/${todayKey}.json`;
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error('HTTP error');
+    const data = await res.json();
+    updateSyncUI(true, 'En Vivo (Nube)');
+
+    if (data) {
+      state.amParked = normalizeRecords(data.amParked);
+      state.pmIntents = normalizeRecords(data.pmIntents);
+      const fbCc = data.ccExclusiveEnabled || {};
+      state.ccExclusiveEnabled = {
+        'CC #1': Boolean(fbCc['CC #1'] ?? fbCc['CC _1']),
+        'CC #2': Boolean(fbCc['CC #2'] ?? fbCc['CC _2'])
+      };
+      state.slotStates = (data.slotStates && typeof data.slotStates === 'object') ? data.slotStates : {};
+      persistLocalActivityOnly();
+      renderAll();
+    } else if (state.amParked.length > 0 || state.pmIntents.length > 0) {
+      const confirmRes = await fetch(endpoint);
+      const confirmData = confirmRes.ok ? await confirmRes.json() : null;
+      if (!confirmData) {
+        await pushToFirebase();
       }
     }
 
+    if (notify) showToast('¡Conectado en tiempo real con Firebase!', 'success');
+  } catch (err) {
+    updateSyncUI(false, 'Sin conexión nube');
+    if (notify) showToast('No se pudo conectar. Verifica que la base esté en modo prueba.', 'error');
+  }
+}
+
+function startFirebaseRealtimeStream() {
+  if (state.eventSource) {
+    state.eventSource.close();
+    state.eventSource = null;
+  }
+  if (state.syncInterval) {
+    clearInterval(state.syncInterval);
+    state.syncInterval = null;
+  }
+  if (!state.firebaseUrl) return;
+
+  pullFromFirebase(false);
+
+  const todayKey = getTodayDateKey();
+  const streamUrl = `${state.firebaseUrl}/cc_parking/${todayKey}.json`;
+  const es = new EventSource(streamUrl);
+
+  es.addEventListener('put', () => pullFromFirebase(false));
+  es.addEventListener('patch', () => pullFromFirebase(false));
+  state.eventSource = es;
+
+  state.syncInterval = setInterval(() => pullFromFirebase(false), 10000);
+}
+
+function startFirebasePolling() {
+  startFirebaseRealtimeStream();
+}
+
+  function checkMidnightReset() {
+  const todayBogota = getTodayDateKey(); // Fecha YYYY-MM-DD en America/Bogota
+
+  if (!state.lastResetDate) {
+    state.lastResetDate = todayBogota;
+    return false;
+  }
+
+  if (state.lastResetDate !== todayBogota) {
+    state.amParked = [];
+    state.pmIntents = [];
+    state.lastResetDate = todayBogota;
+
+    if (typeof saveActivityLocal === 'function') {
+      saveActivityLocal();
+    }
+    if (typeof syncToFirebase === 'function') {
+      syncToFirebase();
+    }
+    if (typeof renderAll === 'function') {
+      renderAll();
+    }
+    if (typeof showToast === 'function') {
+      showToast('Nueva jornada iniciada automáticamente (hora Colombia).', 'info');
+    }
+    return true;
+  }
+
+  return false;
+}
+    
     // 5. RELOJ EN VIVO (HORA BOGOTÁ) Y DETECCIÓN DE TURNO
     function startClock() {
       const update = () => {
@@ -1128,6 +1355,7 @@
           shiftEl.textContent = 'Turno Noche / Fuera de horario';
           shiftEl.className = 'text-[11px] font-semibold text-slate-400';
         }
+        checkMidnightReset();
       };
       update();
       setInterval(update, 1000);
@@ -1236,7 +1464,7 @@
 
     // 8. ENVÍO DE FORMULARIO CHECK-IN / INTENCIÓN
     function setupForms() {
-      document.getElementById('checkin-form').addEventListener('submit', (e) => {
+      document.getElementById('checkin-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!state.selectedVehicleId) {
           showToast('Por favor selecciona un operador o vehículo del listado.', 'error');
@@ -1247,25 +1475,38 @@
         const vehicle = state.vehicles.find(v => v.id === state.selectedVehicleId);
         if (!vehicle) return;
 
+        // Leer lo más reciente de la nube antes de validar duplicados y cupos
+        if (state.firebaseUrl) {
+          await pullFromFirebase(false);
+        }
+
         const role = document.querySelector('input[name="shift-role"]:checked').value;
 
         if (role === 'AM_PARKED') {
-          // Validar si ya está registrado en AM
           if (state.amParked.some(r => r.vehicleId === vehicle.id)) {
             showToast(`${vehicle.owner} ya tiene su vehículo registrado en el Turno Mañana.`, 'error');
             return;
           }
-          // Validar límite máximo de 12 cupos amarillos
-          if (state.amParked.length >= 12) {
-            showToast('Los 12 cupos amarillos ya están ocupados por registros del CC.', 'error');
-            return;
+        
+          if (state.amParked.length >= TOTAL_PARKING_SLOTS) {
+          showToast(`Los ${TOTAL_PARKING_SLOTS} cupos habilitados ya están ocupados por registros del CC.`, 'error');
+          return;
           }
 
           const exitTime = document.querySelector('input[name="am-exit-time"]:checked').value;
           const requestedSlot = document.getElementById('am-slot-select').value;
+          if (requestedSlot !== 'AUTO') {
+            const num = Number(requestedSlot);
+            if (state.amParked.some(r => Number(r.slot) === num)) {
+              renderAmSlotOptions();
+              showToast(`El Cupo  #${num} ya está ocupado. Elige otro disponible o deja asignación automática.`, 'error');
+              return;
+            }
+          }
+          
           const assignedSlot = resolveSlotAssignment(requestedSlot);
 
-          state.amParked.push({
+          const newAmRecord = {
             recordId: 'am_' + Date.now(),
             vehicleId: vehicle.id,
             owner: vehicle.owner,
@@ -1275,46 +1516,50 @@
             color: vehicle.color,
             exitTime,
             slot: assignedSlot,
-            timestamp: new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' })
-          });
+            timestamp: new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' }),
+            createdByDeviceId: getDeviceId()
+          };
 
-          saveActivityLocal();
+          state.amParked.push(newAmRecord);
           renderAll();
           clearSelectedVehicle();
+          await saveSingleRecordToFirebase('amParked', newAmRecord);
           showToast(`Ingreso AM registrado para ${vehicle.owner} (Cupo #${assignedSlot}, sale ${exitTime}).`, 'success');
 
         } else {
-          // Turno Tarde - Intención
           if (state.pmIntents.some(r => r.vehicleId === vehicle.id)) {
             showToast(`${vehicle.owner} ya registró su intención para el Turno Tarde.`, 'error');
             return;
           }
 
           const arrivalTime = document.getElementById('pm-arrival-time').value;
-          state.pmIntents.push({
+          const newPmRecord = {
             recordId: 'pm_' + Date.now(),
             vehicleId: vehicle.id,
             owner: vehicle.owner,
             plate: vehicle.plate || 'SIN PLACA',
             type: vehicle.type,
             model: vehicle.model,
-            color: vehicle.color,            
+            color: vehicle.color,
             arrivalTime,
-            parkingConfirmed:false,
-            assignedSlot:null,
-            arrivalReal:null,
-            timestamp: new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' })
-          });
+            parkingConfirmed: false,
+            assignedSlot: null,
+            arrivalReal: null,
+            timestamp: new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' }),
+            createdByDeviceId: getDeviceId()
+          };
 
-          saveActivityLocal();
+          state.pmIntents.push(newPmRecord);
           renderAll();
           clearSelectedVehicle();
+          await saveSingleRecordToFirebase('pmIntents', newPmRecord);
           showToast(`Intención Turno Tarde registrada para ${vehicle.owner}.`, 'success');
         }
       });
 
+
       // Formulario Modal Agregar/Editar Vehículo
-      document.getElementById('vehicle-form').addEventListener('submit', (e) => {
+      document.getElementById('vehicle-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('vf-id').value;
         const owner = document.getElementById('vf-owner').value.trim();
@@ -1349,7 +1594,7 @@
           showToast(`Vehículo de ${owner} agregado al directorio.`, 'success');
         }
 
-        saveVehiclesLocal();
+        await saveVehiclesLocal();
         closeVehicleModal();
         renderAll();
       });
@@ -1361,27 +1606,87 @@
         const num = Number(requested);
         if (!usedSlots.has(num)) return num;
       }
-      for (let i = 1; i <= 12; i++) {
+      for (let i = 1; i <= TOTAL_PARKING_SLOTS; i++) {  
         if (!usedSlots.has(i)) return i;
       }
       return 1;
     }
 
+    function renderAmSlotOptions() {
+      const select = document.getElementById('am-slot-select');
+      if (!select) return;
+
+      const previousValue = select.value;
+      const occupiedBySlot = new Map();
+      state.amParked.forEach(rec => {
+        occupiedBySlot.set(Number(rec.slot), rec);
+      });
+      
+        const makeOption = (slotNum, labelText) => {
+        const occ = occupiedBySlot.get(slotNum);
+        if (occ) {
+          const firstName = (occ.owner || 'Otro operador').split(' ')[0];
+          return `<option value="${slotNum}" disabled class="bg-slate-100 text-slate-400">🔒 Cupo #${slotNum} — OCUPADO (${escapeHtml(firstName)} · Sale ${escapeHtml(occ.exitTime)})</option>`;
+        }
+        return `<option value="${slotNum}" class="text-slate-800 bg-white">${labelText}</option>`;
+      };
+
+      const allSlotNums = Array.from({ length: TOTAL_PARKING_SLOTS }, (_, idx) => idx + 1);
+      select.innerHTML = `
+        <option value="AUTO">Asignar automáticamente en el plano (1 - ${TOTAL_PARKING_SLOTS})</option>
+        <optgroup label="Cupos Numerados del Plano (#1 al #${TOTAL_PARKING_SLOTS})">
+          ${allSlotNums.map(n => makeOption(n, `Cupo #${n}`)).join('')}
+        </optgroup>
+      `;
+
+      if (previousValue !== 'AUTO' && occupiedBySlot.has(Number(previousValue))) {
+        select.value = 'AUTO';
+      } else {
+        select.value = previousValue || 'AUTO';
+      }
+    }
+
+    const DEVICE_ID_KEY = 'cc_parking_device_id_v1';
+
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+      id = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+      localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+    return id;
+    }
+
+  function canRemoveRecord(rec) {
+      if (rec && rec.createdByDeviceId && rec.createdByDeviceId === getDeviceId()) {
+      return true;
+      }
+      const enteredPin = prompt('🔒 Este registro fue creado en otro dispositivo.\nIngresa la clave de administrador para retirarlo/liberarlo:');
+        if (enteredPin === null) return false;
+        if (enteredPin.trim() !== ADMIN_PIN) {
+        showToast('Clave de administrador incorrecta.', 'error');
+      return false;
+        }
+      return true;
+      }
+
     // 9. LIBERAR CUPO / ELIMINAR INTENCIÓN
     function releaseAmVehicle(recordId) {
       const rec = state.amParked.find(r => r.recordId === recordId);
       if (!rec) return;
+      if (!canRemoveRecord(rec)) return;
       state.amParked = state.amParked.filter(r => r.recordId !== recordId);
-      saveActivityLocal();
+      deleteSingleRecordFromFirebase('amParked', recordId);
       renderAll();
       showToast(`Cupo #${rec.slot} liberado (${rec.owner} salió).`, 'info');
-    }
+     }
 
     function removePmIntent(recordId) {
       const rec = state.pmIntents.find(r => r.recordId === recordId);
       if (!rec) return;
+      if (!canRemoveRecord(rec)) return;
       state.pmIntents = state.pmIntents.filter(r => r.recordId !== recordId);
-      saveActivityLocal();
+      deleteSingleRecordFromFirebase('pmIntents', recordId);
       renderAll();
       showToast(`Intención de ${rec.owner} retirada.`, 'info');
     }
@@ -1389,50 +1694,49 @@
     function confirmPmParking(
       recordId
       ){
-       const slot =
-         prompt(
-           "¿Qué parqueadero ocupó? (1-12)"
-            );
-      if(
-        !slot
-        ) return;
-      const slotNumber =
-        Number(slot);
-      if(
-        slotNumber < 1 ||
-        slotNumber > 12
-        ){
-        showToast(
-          "Debe ingresar un parqueadero entre 1 y 12",
-          "error"
-           );
-        return;
-        }
-      const record =
-        state.pmIntents.find(
-          r =>
-          r.recordId === recordId
-            );
-      if(!record) return;
-      record.parkingConfirmed =
-        true;
-      record.assignedSlot =
-        slotNumber;
-      record.arrivalReal =
-      new Date()
-      .toLocaleTimeString(
-        "es-CO",
-        {
-          hour:"2-digit",
-          minute:"2-digit"
-            }
-          );
-      saveActivityLocal();
-      renderAll();
+      const slot = prompt(
+      `¿Qué parqueadero ocupó? (1-${TOTAL_PARKING_SLOTS})`
+    );
+    if (
+      !slot
+    ) return;
+    const slotNumber =
+      Number(slot);
+    if (
+      slotNumber < 1 ||
+      slotNumber > TOTAL_PARKING_SLOTS
+    ){
       showToast(
-        "Parqueadero confirmado",
-         "success"
+        `Debe ingresar un parqueadero entre 1 y ${TOTAL_PARKING_SLOTS}`,
+        "error"
       );
+      return;
+    }
+    const record =
+      state.pmIntents.find(
+        r =>
+        r.recordId === recordId
+      );
+    if(!record) return;
+    record.parkingConfirmed = true;
+    record.assignedSlot = slotNumber;
+    record.arrivalReal = new Date().toLocaleTimeString(
+      "es-CO",
+      {
+        timeZone: "America/Bogota",
+        hour: "2-digit",
+        minute: "2-digit"
+      }
+    );
+    if (!state.slotStates) state.slotStates = {};
+    state.slotStates[String(slotNumber)] = "OCCUPIED";
+    renderAll();
+    saveSingleRecordToFirebase('pmIntents', record);
+    pushToFirebase();
+    showToast(
+      "Parqueadero confirmado",
+      "success"
+    );   
      }
       
 
@@ -1449,22 +1753,29 @@
 
     // 10. SIMULACIÓN DE JORNADA TÍPICA (6 CARROS AM) Y REINICIO
     function promptSimulateTypicalDay() {
+      const enteredPin = prompt('🔒 Acceso Administrador\nIngresa la clave para cargar la simulación de jornada:');
+      if (enteredPin === null) return;
+
+      if (enteredPin.trim() !== ADMIN_PIN) {
+      showToast('Clave de administrador incorrecta.', 'error');
+      return;
+    }
       openConfirmModal(
         'Simular Jornada Típica (6 Vehículos AM)',
         'Se cargarán 6 vehículos reales del Centro de Control en el Turno Mañana (4 salen a las 13:30 y 2 a las 14:00) más 3 compañeros con intención en la tarde para visualizar el comportamiento.',
         () => {
           state.amParked = [
-            { recordId: 'sim1', vehicleId: 'v01', owner: 'Julian Cadavid', plate: 'GLT634', type: 'Automóvil', model: 'Seat Leon', color: 'Azul', exitTime: '13:30', slot: 1, timestamp: '05:52' },
-            { recordId: 'sim2', vehicleId: 'v09', owner: 'Sebastian Rodas', plate: 'DMW327', type: 'Automóvil', model: 'Toyota Hybrid', color: 'Gris', exitTime: '13:30', slot: 2, timestamp: '05:55' },
-            { recordId: 'sim3', vehicleId: 'v13', owner: 'Leonardo Sanchez', plate: 'ELP168', type: 'Automóvil', model: 'Mazda CX-30', color: 'Gris', exitTime: '13:30', slot: 4, timestamp: '05:58' },
-            { recordId: 'sim4', vehicleId: 'v20', owner: 'Diego Guzmán', plate: 'JNT902', type: 'Automóvil', model: 'Mazda CX-30', color: 'Rojo', exitTime: '13:30', slot: 6, timestamp: '06:01' },
-            { recordId: 'sim5', vehicleId: 'v26', owner: 'Lina Peña', plate: 'FVS902', type: 'Automóvil', model: 'Mazda 3', color: 'Rojo', exitTime: '14:00', slot: 9, timestamp: '06:04' },
-            { recordId: 'sim6', vehicleId: 'v32', owner: 'Camilo Moya', plate: 'QQL216', type: 'Automóvil', model: 'BYD Yuan Plus', color: 'Gris', exitTime: '14:00', slot: 10, timestamp: '06:08' }
+            { recordId: 'sim1', vehicleId: 'v01', owner: 'Julian Cadavid', plate: 'GLT634', type: 'Automóvil', model: 'Seat Leon', color: 'Azul', exitTime: '13:30', slot: 1, timestamp: '05:52', createdByDeviceId: getDeviceId() },
+            { recordId: 'sim2', vehicleId: 'v09', owner: 'Sebastian Rodas', plate: 'DMW327', type: 'Automóvil', model: 'Toyota Hybrid', color: 'Gris', exitTime: '13:30', slot: 2, timestamp: '05:55', createdByDeviceId: getDeviceId() },
+            { recordId: 'sim3', vehicleId: 'v13', owner: 'Leonardo Sanchez', plate: 'ELP168', type: 'Automóvil', model: 'Mazda CX-30', color: 'Gris', exitTime: '13:30', slot: 4, timestamp: '05:58', createdByDeviceId: getDeviceId() },
+            { recordId: 'sim4', vehicleId: 'v20', owner: 'Diego Guzmán', plate: 'JNT902', type: 'Automóvil', model: 'Mazda CX-30', color: 'Rojo', exitTime: '13:30', slot: 6, timestamp: '06:01', createdByDeviceId: getDeviceId() },
+            { recordId: 'sim5', vehicleId: 'v26', owner: 'Lina Peña', plate: 'FVS902', type: 'Automóvil', model: 'Mazda 3', color: 'Rojo', exitTime: '14:00', slot: 9, timestamp: '06:04', createdByDeviceId: getDeviceId() },
+            { recordId: 'sim6', vehicleId: 'v32', owner: 'Camilo Moya', plate: 'QQL216', type: 'Automóvil', model: 'BYD Yuan Plus', color: 'Gris', exitTime: '14:00', slot: 10, timestamp: '06:08', createdByDeviceId: getDeviceId() }
           ];
           state.pmIntents = [
-            { recordId: 'simp1', vehicleId: 'v02', owner: 'Ferney Blanco', plate: 'RDK766', type: 'Automóvil', model: 'VW Jetta', color: 'Rojo', arrivalTime: '13:30', timestamp: '10:15' },
-            { recordId: 'simp2', vehicleId: 'v11', owner: 'Jhon Jairo Guevara', plate: 'URT036', type: 'Automóvil', model: 'BYD', color: 'Gris', arrivalTime: '13:30', timestamp: '11:02' },
-            { recordId: 'simp3', vehicleId: 'v21', owner: 'Daniel Hernandez', plate: 'MPN756', type: 'Automóvil', model: 'Mazda CX-5', color: 'Rojo', arrivalTime: '14:00', timestamp: '11:40' }
+            { recordId: 'simp1', vehicleId: 'v02', owner: 'Ferney Blanco', plate: 'RDK766', type: 'Automóvil', model: 'VW Jetta', color: 'Rojo', arrivalTime: '13:30', timestamp: '10:15', createdByDeviceId: getDeviceId() },
+            { recordId: 'simp2', vehicleId: 'v11', owner: 'Jhon Jairo Guevara', plate: 'URT036', type: 'Automóvil', model: 'BYD', color: 'Gris', arrivalTime: '13:30', timestamp: '11:02', createdByDeviceId: getDeviceId() },
+            { recordId: 'simp3', vehicleId: 'v21', owner: 'Daniel Hernandez', plate: 'MPN756', type: 'Automóvil', model: 'Mazda CX-5', color: 'Rojo', arrivalTime: '14:00', timestamp: '11:40', createdByDeviceId: getDeviceId() }
           ];
           saveActivityLocal();
           renderAll();
@@ -1473,7 +1784,7 @@
       );
     }
 
-    const ADMIN_PIN = '2026'; // Cámbialo por tu clave de administrador
+    const ADMIN_PIN = '4672'; // clave de administrador
 
     function promptResetDay() {
         const enteredPin = prompt('🔒 Acceso Administrador\nIngresa la clave para iniciar una nueva jornada:');
@@ -1503,6 +1814,7 @@
       renderActiveLists();
       renderParkingMap();
       renderDirectory();
+      renderAmSlotOptions();
       lucide.createIcons();
     }
 
@@ -1510,15 +1822,16 @@
       const amTotal = state.amParked.length;
       const exit1330 = state.amParked.filter(r => r.exitTime === '13:30').length;
       const exit1400 = state.amParked.filter(r => r.exitTime === '14:00').length;
+      const pmParked = state.pmIntents.filter(x => x.parkingConfirmed).length;
+      const pmPending = state.pmIntents.filter(x => !x.parkingConfirmed).length;
       const pmTotal = state.pmIntents.length;
-      const pmParked =state.pmIntents.filter(x => x.parkingConfirmed).length;      
-      const otherAreasCount = Math.max(0, 12 - amTotal);
+      const otherAreasCount = Math.max(0, 12 - amTotal - pmParked);
 
       document.getElementById('kpi-am-count').textContent = amTotal;
       document.getElementById('kpi-exit-1330').textContent = exit1330;
       document.getElementById('kpi-exit-1400').textContent = exit1400;
-      document.getElementById('kpi-pm-count').textContent = pmTotal;
-      document.getElementById('kpi-balance-badge').textContent = `${amTotal} liberan vs ${pmTotal} van`;
+      document.getElementById('kpi-pm-count').textContent = pmPending;
+      document.getElementById('kpi-balance-badge').textContent = `${amTotal} liberan vs ${pmPending} Llevan vehículo`;
       document.getElementById('kpi-other-areas').textContent = `${otherAreasCount} sin registro CC (otras áreas / libres)`;
 
       // Cálculo del Semáforo de Probabilidad para Turno Tarde
@@ -1528,34 +1841,43 @@
       const desc = document.getElementById('kpi-prob-desc');
       const iconWrap = document.getElementById('kpi-prob-icon-wrap');
 
-      if (amTotal === 0) {
+      if (amTotal === 0 && pmPending === 0) {
         card.className = 'bg-white rounded-2xl p-5 shadow-sm border-2 border-slate-200 flex flex-col justify-between transition-colors';
         dot.className = 'w-3 h-3 rounded-full bg-slate-400';
         title.className = 'text-lg font-extrabold text-slate-700';
         title.textContent = 'Sin reportes AM aún';
         iconWrap.className = 'p-2.5 rounded-xl bg-slate-100 text-slate-600';
-        desc.innerHTML = `Aún no hay vehículos del CC reportados en la mañana. Si nadie del CC llevó carro, los 12 cupos amarillos dependen de otras áreas.`;
-      } else if (pmTotal <= amTotal) {
+        desc.innerHTML = `Aún no hay vehículos del CC reportados en la mañana. Si nadie del CC llevó carro, los 21 cupos amarillos disponibles dependen de la ocupacion de vehiculos de personal de otras áreas.`;
+      } else if (pmPending === 0) {
         card.className = 'bg-white rounded-2xl p-5 shadow-sm border-2 border-emerald-300 flex flex-col justify-between transition-colors';
         dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse-soft';
         title.className = 'text-lg font-extrabold text-emerald-700';
         title.textContent = 'Probabilidad Alta';
         iconWrap.className = 'p-2.5 rounded-xl bg-emerald-50 text-emerald-600';
-        desc.innerHTML = `Se liberan <strong>${amTotal} cupos garantizados</strong> del CC (<strong>${exit1330}</strong> a las 13:30 y <strong>${exit1400}</strong> a las 14:00) y hay <strong>${pmTotal}</strong> compañero(s) interesado(s) en la tarde. ¡Buena oportunidad llegando puntual!`;
-      } else if (pmTotal <= amTotal + 2) {
+        desc.innerHTML = `Se liberan <strong>${amTotal} cupos</strong> del CC (<strong>${exit1330}</strong> a las 13:30 y <strong>${exit1400}</strong> a las 14:00) y aún no hay compañeros pendientes en la tarde.`;
+      } else if (amTotal >= pmPending) {
+        card.className = 'bg-white rounded-2xl p-5 shadow-sm border-2 border-emerald-300 flex flex-col justify-between transition-colors';
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse-soft';
+        title.className = 'text-lg font-extrabold text-emerald-700';
+        title.textContent = 'Probabilidad Alta';
+        iconWrap.className = 'p-2.5 rounded-xl bg-emerald-50 text-emerald-600';
+        desc.innerHTML = `Se liberan <strong>${amTotal} cupos</strong> del CC (<strong>${exit1330}</strong> a las 13:30 y <strong>${exit1400}</strong> a las 14:00) frente a <strong>${pmPending}</strong> compañero(s) con intención en la tarde. ¡Buena oportunidad llegando puntual!`;
+      } else if (amTotal > 0 && (pmPending - amTotal) === 1) {
         card.className = 'bg-white rounded-2xl p-5 shadow-sm border-2 border-amber-300 flex flex-col justify-between transition-colors';
         dot.className = 'w-3 h-3 rounded-full bg-amber-500 animate-pulse-soft';
         title.className = 'text-lg font-extrabold text-amber-700';
         title.textContent = 'Probabilidad Media';
         iconWrap.className = 'p-2.5 rounded-xl bg-amber-50 text-amber-600';
-        desc.innerHTML = `Se liberan <strong>${amTotal} cupos</strong> del CC entre 13:30 y 14:00, pero ya hay <strong>${pmTotal} compañeros</strong> con intención de ir en carro. Llega antes de las 13:30 para aprovechar el primer relevo.`;
+        desc.innerHTML = `Se liberan <strong>${amTotal} cupos</strong> del CC entre 13:30 y 14:00, pero hay <strong>${pmPending} compañeros</strong> con intención de ir en carro. Llega antes de las 13:30 para aprovechar el primer relevo.`;
       } else {
         card.className = 'bg-white rounded-2xl p-5 shadow-sm border-2 border-rose-300 flex flex-col justify-between transition-colors';
         dot.className = 'w-3 h-3 rounded-full bg-rose-500 animate-pulse-soft';
         title.className = 'text-lg font-extrabold text-rose-700';
         title.textContent = 'Probabilidad Baja (Alta Demanda)';
         iconWrap.className = 'p-2.5 rounded-xl bg-rose-50 text-rose-600';
-        desc.innerHTML = `Solo se liberan <strong>${amTotal} cupos</strong> del CC y ya hay <strong>${pmTotal} interesados</strong> en la tarde. Recuerda que vigilancia asigna por estricto orden de llegada.`;
+        desc.innerHTML = amTotal === 0
+          ? `No hay cupos AM registrados para liberar y ya hay <strong>${pmPending} compañeros</strong> con intención en la tarde. Vigilar orden de llegada en portería.`
+          : `Solo se libera <strong>${amTotal} cupo</strong> del CC y ya hay <strong>${pmPending} compañeros</strong> con intención en la tarde. Alta competencia por parqueadero.`;
       }
     }
 
@@ -1684,61 +2006,219 @@
       }
     }
 
+    function getEffectiveSlotStatus(slotNum, amRecord) {
+      if (amRecord) return 'OCCUPIED';
+      const saved = state.slotStates && state.slotStates[String(slotNum)];
+      if (SLOT_STATE_CYCLE.includes(saved)) return saved;
+      return 'WAITING';
+    }
+
+    async function cycleSlotStatus(slotNum) {
+      const occ = state.amParked.find(r => Number(r.slot) === Number(slotNum));
+      const currentStatus = getEffectiveSlotStatus(slotNum, occ);
+      const nextIndex = (SLOT_STATE_CYCLE.indexOf(currentStatus) + 1) % SLOT_STATE_CYCLE.length;
+      const nextStatus = SLOT_STATE_CYCLE[nextIndex];
+
+      if (occ && currentStatus === 'OCCUPIED' && nextStatus !== 'OCCUPIED') {
+        if (!canRemoveRecord(occ)) return;
+        state.amParked = state.amParked.filter(r => r.recordId !== occ.recordId);
+        await deleteSingleRecordFromFirebase('amParked', occ.recordId);
+      }
+
+      if (!state.slotStates) state.slotStates = {};
+      state.slotStates[String(slotNum)] = nextStatus;
+
+      persistLocalActivityOnly();
+      await pushToFirebase();
+      renderAll();
+
+      const labels = {
+        WAITING: `Cupo #${slotNum} en AMARILLO (En espera)`,
+        AVAILABLE: `Cupo #${slotNum} marcado en VERDE (Disponible)`,
+        OCCUPIED: `Cupo #${slotNum} marcado en ROJO (Ocupado)`
+      };
+      showToast(labels[nextStatus], 'info');
+    }
+
+    async function toggleExclusiveCcSpot(spotCode) {
+      const enteredPin = prompt(`🔒 Acceso Administrador\nIngresa la clave para cambiar el estado de ${spotCode} hoy:`);
+      if (enteredPin === null) return;
+      if (enteredPin.trim() !== ADMIN_PIN) {
+        showToast('Clave de administrador incorrecta.', 'error');
+        return;
+      }
+
+      if (!state.ccExclusiveEnabled) {
+        state.ccExclusiveEnabled = { 'CC #1': false, 'CC #2': false };
+      }
+
+      const nextState = !state.ccExclusiveEnabled[spotCode];
+      state.ccExclusiveEnabled[spotCode] = nextState;
+
+      persistLocalActivityOnly();
+      await pushToFirebase();
+      renderAll();
+
+      if (nextState) {
+        showToast(`✅ ${spotCode} habilitado en VERDE como disponible por hoy.`, 'success');
+      } else {
+        showToast(`🔒 ${spotCode} volvió a estado EXCLUSIVO CC (Azul).`, 'info');
+      }
+    }
+
+    function renderExclusiveCcSlot(code, subCode, heightClass = 'h-20') {
+      const isEnabledToday = Boolean(state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]);
+
+      if (isEnabledToday) {
+        return `
+          <div class="${heightClass} w-full rounded-lg bg-emerald-600 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-emerald-800 transition">
+            <div class="w-full flex items-center justify-between gap-1">
+              <span class="text-[9px] font-extrabold tracking-wide bg-emerald-950/50 px-1 py-0.5 rounded">${escapeHtml(code)}</span>
+              <button type="button" onclick="toggleExclusiveCcSpot('${escapeHtml(code)}')" class="text-[8px] font-bold bg-white text-emerald-900 hover:bg-emerald-100 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Volver a Exclusivo CC (Admin)">
+                Bloquear
+              </button>
+            </div>
+            <span class="text-[9px] font-extrabold uppercase bg-emerald-200 text-emerald-950 px-1 py-0.5 rounded">
+              Disponible Hoy
+            </span>
+            <span class="text-[8px] font-semibold leading-tight text-emerald-50">${escapeHtml(subCode)}</span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="${heightClass} w-full rounded-lg bg-blue-700 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-blue-900 transition">
+          <div class="w-full flex items-center justify-between gap-1">
+            <span class="text-[9px] font-extrabold tracking-wide bg-blue-950/60 px-1 py-0.5 rounded">${escapeHtml(code)}</span>
+            <button type="button" onclick="toggleExclusiveCcSpot('${escapeHtml(code)}')" class="text-[8px] font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Habilitar hoy por disponibilidad (Admin)">
+              Habilitar
+            </button>
+          </div>
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-200"></i>
+          <span class="text-[8px] font-semibold leading-tight text-blue-100">${escapeHtml(subCode)}</span>
+        </div>
+      `;
+    }
+
     function renderParkingMap() {
       const slotMap = {};
       state.amParked.forEach(rec => {
         slotMap[Number(rec.slot)] = rec;
       });
 
+      const enabledSpots = ['CC #1', 'CC #2'].filter(
+        code => state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]
+      );
+      const alertEl = document.getElementById('cc-exclusive-alert');
+      if (alertEl) {
+        if (enabledSpots.length > 0) {
+          alertEl.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-semibold flex items-center gap-2';
+          alertEl.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span><strong>Aviso del día:</strong> Los cupos exclusivos <strong>${enabledSpots.join(' y ')}</strong> están habilitados en <strong>VERDE</strong> como disponibles hoy por autorización del administrador.</span>`;
+        } else {
+          alertEl.className = 'hidden';
+          alertEl.innerHTML = '';
+        }
+      }
+
       const renderSlotCard = (slotNum, heightClass = 'h-24') => {
         const occ = slotMap[slotNum];
-        if (occ) {
-          return `
-            <button type="button" onclick="releaseAmVehicle('${occ.recordId}')" title="Clic para liberar cupo de ${escapeHtml(occ.owner)}" class="${heightClass} w-full rounded-lg bg-blue-600 hover:bg-blue-700 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-blue-800 transition group">
-              <div class="w-full flex items-center justify-between text-[9px] font-extrabold text-blue-200">
-                <span>#${slotNum}</span>
-                <span class="px-1 rounded ${occ.exitTime === '13:30' ? 'bg-emerald-500 text-slate-950' : 'bg-sky-300 text-slate-950'}">${occ.exitTime}</span>
-              </div>
-              <div class="bg-amber-400 text-slate-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded border border-slate-900 tracking-wider">
+        const status = getEffectiveSlotStatus(slotNum, occ);
+
+        const theme = {
+          WAITING: {
+            box: 'bg-amber-200/80 border-2 border-amber-500 text-amber-950',
+            badge: 'En espera',
+            badgeCls: 'bg-amber-400/90 text-slate-950',
+            btnLabel: 'Verde / Rojo',
+            btnCls: 'bg-white/95 hover:bg-white text-slate-900 border border-amber-500'
+          },
+          AVAILABLE: {
+            box: 'bg-emerald-600 border-2 border-emerald-800 text-white',
+            badge: 'Disponible',
+            badgeCls: 'bg-emerald-200 text-emerald-950',
+            btnLabel: 'Marcar Rojo',
+            btnCls: 'bg-rose-600 hover:bg-rose-500 text-white'
+          },
+          OCCUPIED: {
+            box: 'bg-rose-600 border-2 border-rose-800 text-white',
+            badge: 'Ocupado',
+            badgeCls: 'bg-rose-950/60 text-rose-100',
+            btnLabel: 'En Espera',
+            btnCls: 'bg-amber-300 hover:bg-amber-200 text-slate-950'
+          }
+        }[status];
+
+        return `
+          <div class="${heightClass} w-full rounded-lg ${theme.box} p-1 flex flex-col justify-between items-center text-center shadow-sm transition">
+            <div class="w-full flex items-center justify-between gap-0.5 text-[9px] font-extrabold">
+              <span>#${slotNum}</span>
+              <span class="px-1 py-0.2 rounded ${theme.badgeCls}">${theme.badge}</span>
+            </div>
+
+            ${occ ? `
+              <div class="bg-amber-400 text-slate-950 font-extrabold text-[9px] px-1 py-0.5 rounded border border-slate-900 tracking-wider">
                 ${escapeHtml(occ.plate)}
               </div>
-              <div class="text-[10px] font-semibold leading-tight line-clamp-1 w-full">
-                ${escapeHtml(occ.owner.split(' ')[0])}
+              <div class="text-[9px] font-semibold leading-tight line-clamp-1 w-full">
+                ${escapeHtml(occ.owner.split(' ')[0])} · ${escapeHtml(occ.exitTime)}
               </div>
+            ` : `
+              <div class="text-[9px] font-bold leading-tight opacity-95">
+                ${status === 'AVAILABLE' ? 'Disponible' : status === 'OCCUPIED' ? 'Ocupado' : 'En espera'}
+              </div>
+            `}
+
+            <button type="button" onclick="cycleSlotStatus(${slotNum})" class="w-full py-0.5 px-1 rounded text-[8px] font-extrabold ${theme.btnCls} transition cursor-pointer">
+              ${theme.btnLabel}
             </button>
-          `;
-        } else {
-          return `
-            <div class="${heightClass} w-full rounded-lg bg-amber-200/70 border border-dashed border-amber-500 p-1.5 flex flex-col justify-between items-center text-center">
-              <span class="text-[10px] font-extrabold text-amber-900 self-start">#${slotNum}</span>
-              <i data-lucide="car" class="w-4 h-4 text-amber-700/50"></i>
-              <span class="text-[9px] font-semibold text-amber-900/80 leading-tight">Sin reg. CC</span>
-            </div>
-          `;
-        }
+          </div>
+        `;
       };
 
-      // Top slots: 1..8
-      let topHtml = '';
-      for (let i = 1; i <= 7; i++) topHtml += renderSlotCard(i, 'h-24');
-      document.getElementById('map-top-slots').innerHTML = topHtml;
+      const topLeftEl = document.getElementById('map-top-left-slots');
+      if (topLeftEl) {
+        topLeftEl.innerHTML = [20, 18, 21, 19].map(n => renderSlotCard(n, 'h-20')).join('');
+      }
 
-      // Mid slot: 9
-      document.getElementById(
-      'map-mid-slot'
-      ).innerHTML = `
-      <div class="grid grid-cols-1 gap-2">
-      ${renderSlotCard(8,'h-20')}
-      ${renderSlotCard(9,'h-20')}
-      </div>
-      `;
+      const slot1El = document.getElementById('map-slot-1');
+      if (slot1El) {
+        slot1El.innerHTML = renderSlotCard(1, 'h-full min-h-[172px]');
+      }
 
-      // Bottom slots: 10..12
-      let botHtml = '';
-      for (let i = 10; i <= 12; i++) botHtml += renderSlotCard(i, 'h-24');
-      document.getElementById('map-bot-slots').innerHTML = botHtml;
+      const topEl = document.getElementById('map-top-slots');
+      if (topEl) {
+        topEl.innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => renderSlotCard(n, 'h-36')).join('');
+      }
+
+      const midEl = document.getElementById('map-mid-slot');
+      if (midEl) {
+        midEl.innerHTML = `
+          <div class="grid grid-cols-1 gap-1.5">
+            ${renderSlotCard(9, 'h-20')}
+            ${renderSlotCard(10, 'h-20')}
+          </div>
+        `;
+      }
+
+      const botLeftEl = document.getElementById('map-bot-left-slots');
+      if (botLeftEl) {
+        botLeftEl.innerHTML = [16, 14, 17, 15].map(n => renderSlotCard(n, 'h-20')).join('');
+      }
+
+      const ccExclEl = document.getElementById('map-cc-exclusive-slots');
+      if (ccExclEl) {
+        ccExclEl.innerHTML = `
+          ${renderExclusiveCcSlot('CC #1', '#22 · Exclusivo', 'h-20')}
+          ${renderExclusiveCcSlot('CC #2', '#23 · Exclusivo', 'h-20')}
+        `;
+      }
+
+      const botEl = document.getElementById('map-bot-slots');
+      if (botEl) {
+        botEl.innerHTML = [13, 12, 11].map(n => renderSlotCard(n, 'h-36')).join('');
+      }
     }
-
+   
     function renderDirectory() {
       const q = (document.getElementById('dir-search-input').value || '').trim().toLowerCase();
       document.getElementById('dir-count-badge').textContent = state.vehicles.length;
@@ -1798,6 +2278,9 @@
                 <button onclick="openVehicleModal('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition" title="Editar datos o placa">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
+                <button onclick="deleteDirectoryVehicle('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition" title="Eliminar registro (Admin)">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -1831,6 +2314,24 @@
       modal.classList.add('flex');
     }
 
+      async function deleteDirectoryVehicle(vehicleId) {
+      const veh = state.vehicles.find(v => v.id === vehicleId);
+      if (!veh) return;
+
+      const pin = prompt(`🔒 Acceso Administrador\nIngresa la clave para eliminar a ${veh.owner} (${veh.plate || 'SIN PLACA'}) del directorio:`);
+      if (pin === null) return;
+      if (pin.trim() !== ADMIN_PIN) {
+        showToast('Clave de administrador incorrecta.', 'error');
+        return;
+      }
+
+      state.vehicles = state.vehicles.filter(v => v.id !== vehicleId);
+      await saveDirectoryToFirebase();
+      renderAll();
+      showToast(`Registro de ${veh.owner} eliminado del directorio.`, 'success');
+    }
+
+    
     function closeVehicleModal() {
       const modal = document.getElementById('vehicle-modal');
       modal.classList.add('hidden');
