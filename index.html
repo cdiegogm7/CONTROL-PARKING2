@@ -1447,6 +1447,7 @@ async function pullDirectoryFromFirebase() {
 
 async function pushToFirebase() {
   persistLocalActivityOnly();
+  persistMotosLocalOnly();
   if (!state.firebaseUrl) return;
 
   try {
@@ -1488,7 +1489,22 @@ async function pushToFirebase() {
           pmMap[safeKey] = { ...r, recordId: safeKey };
         }
       });
+      const motosAmMap = {};
+     (state.motosAmParked || []).forEach(r => {
+     const safeKey = sanitizeFirebaseKey(r && r.recordId);
+     if (safeKey) {
+       motosAmMap[safeKey] = { ...r, recordId: safeKey };
+       }
+     });
 
+     const motosPmMap = {};
+     (state.motosPmIntents || []).forEach(r => {
+     const safeKey = sanitizeFirebaseKey(r && r.recordId);
+     if (safeKey) {
+       motosPmMap[safeKey] = { ...r, recordId: safeKey };
+     }
+     });
+    
       const cleanSlotStates = {};
       if (state.slotStates && typeof state.slotStates === 'object') {
         Object.entries(state.slotStates).forEach(([k, v]) => {
@@ -1507,6 +1523,8 @@ async function pushToFirebase() {
      const rawPayload = {
         amParked: amMap,
         pmIntents: pmMap,
+        motosAmParked: motosAmMap,
+        motosPmIntents: motosPmMap,
         ccExclusiveEnabled: cleanCcExclusive,
         slotStates: cleanSlotStates,
         updatedAt: Date.now()
@@ -1539,6 +1557,8 @@ async function pullFromFirebase(notify = false) {
     if (data) {
       state.amParked = normalizeRecords(data.amParked);
       state.pmIntents = normalizeRecords(data.pmIntents);
+      state.motosAmParked = normalizeRecords(data.motosAmParked);
+      state.motosPmIntents = normalizeRecords(data.motosPmIntents);
       const fbCc = data.ccExclusiveEnabled || {};
       state.ccExclusiveEnabled = {
         'CC #1': Boolean(fbCc['CC #1'] ?? fbCc['CC _1']),
@@ -1546,8 +1566,9 @@ async function pullFromFirebase(notify = false) {
       };
       state.slotStates = (data.slotStates && typeof data.slotStates === 'object') ? data.slotStates : {};
       persistLocalActivityOnly();
+      persistMotosLocalOnly();
       renderAll();
-    } else if (state.amParked.length > 0 || state.pmIntents.length > 0) {
+      } else if (state.amParked.length > 0 || state.pmIntents.length > 0 || state.motosAmParked.length > 0 || state.motosPmIntents.length > 0) {
       const confirmRes = await fetch(endpoint);
       const confirmData = confirmRes.ok ? await confirmRes.json() : null;
       if (!confirmData) {
