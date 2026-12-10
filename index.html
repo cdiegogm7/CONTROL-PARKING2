@@ -1622,25 +1622,31 @@ function startFirebasePolling() {
   if (state.lastResetDate !== todayBogota) {
     state.amParked = [];
     state.pmIntents = [];
+    state.motosAmParked = [];
+    state.motosPmIntents = [];    
     state.lastResetDate = todayBogota;
 
-    if (typeof saveActivityLocal === 'function') {
-      saveActivityLocal();
+      if (typeof persistLocalActivityOnly === 'function') {
+        persistLocalActivityOnly();
+      }
+      if (typeof persistMotosLocalOnly === 'function') {
+        persistMotosLocalOnly();
+      }
+      if (typeof pushToFirebase === 'function') {
+        pushToFirebase();
+      }
+      if (state.firebaseUrl && typeof startFirebaseRealtimeStream === 'function') {
+        startFirebaseRealtimeStream();
+      }
+      if (typeof renderAll === 'function') {
+        renderAll();
+      }
+      if (typeof showToast === 'function') {
+        showToast('Nueva jornada iniciada automáticamente (hora Colombia).', 'info');
+      }
+      return true;   
+       }
     }
-    if (typeof syncToFirebase === 'function') {
-      syncToFirebase();
-    }
-    if (typeof renderAll === 'function') {
-      renderAll();
-    }
-    if (typeof showToast === 'function') {
-      showToast('Nueva jornada iniciada automáticamente (hora Colombia).', 'info');
-    }
-    return true;
-  }
-
-  return false;
-}
     
     // 5. RELOJ EN VIVO (HORA BOGOTÁ) Y DETECCIÓN DE TURNO
     function startClock() {
@@ -2504,10 +2510,16 @@ function startFirebasePolling() {
     openConfirmModal(
         'Iniciar Nueva Jornada',
         '¿Deseas limpiar todos los registros del Turno Mañana y Turno Tarde de hoy? El directorio de 43 vehículos se mantendrá intacto.',
-        () => {
+      async  () => {
       state.amParked = [];
       state.pmIntents = [];
+      state.motosAmParked = [];
+      state.motosPmIntents = [];
       saveActivityLocal();
+      persistMotosLocalOnly();
+      if (typeof pushToFirebase === 'function') {
+          await pushToFirebase();
+        }        
       renderAll();
       showToast('Jornada reiniciada en cero.', 'info');
     }
