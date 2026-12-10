@@ -340,14 +340,42 @@
 
     <!-- NAVEGACIÓN DE PESTAÑAS -->
     <nav class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap gap-1.5" role="tablist">
-      <button onclick="switchTab('register')" id="tab-btn-register" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-blue-600 text-white shadow-sm">
-        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-        <span>REGISTRO RÁPIDO VEHÍCULOS</span>
+      <button onclick="switchTab('register')" id="tab-btn-register" class="tab-btn flex-1 min-w-[210px] py-2.5 px-3.5 rounded-xl text-left flex items-center justify-between gap-2.5 transition bg-blue-600 text-white shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="badge-icon-register" class="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0 transition">
+            <!-- Silueta Carro -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11h1a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-1a2 2 0 0 1-2-2v-1H7v1a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h1zm2.3-4L6.2 10h11.6l-1.1-3H7.3zM6.5 14a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>
+            </svg>
+          </span>
+          <div class="leading-tight">
+            <div class="text-[11px] font-bold tracking-wide uppercase opacity-95">REGISTRO RÁPIDO</div>
+            <div class="text-sm font-extrabold tracking-tight">VEHÍCULOS</div>
+          </div>
+        </div>
+        <span id="indicator-register" class="w-5 h-5 rounded-full bg-white/25 flex items-center justify-center shrink-0">
+          <span class="w-2 h-2 rounded-full bg-white"></span>
+        </span>
       </button>
-      <button onclick="switchTab('motos-register')" id="tab-btn-motos-register" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
-        <i data-lucide="bike" class="w-4 h-4"></i>
-        <span>REGISTRO RÁPIDO MOTOS</span>
+
+      <button onclick="switchTab('motos-register')" id="tab-btn-motos-register" class="tab-btn flex-1 min-w-[210px] py-2.5 px-3.5 rounded-xl text-left flex items-center justify-between gap-2.5 transition text-slate-800 hover:bg-slate-100">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="badge-icon-motos-register" class="w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-xs transition">
+            <!-- Silueta Moto -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5.5 14.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm13-2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM15.5 6h3.2l1.8 4.8-1.9.7-1.3-3.5h-1.8L14 11h3.5l1.5 3h-5.8l-1.5-2.5-2.7 3.5H6.2l3.8-5-1.3-2H6.5V4.5h3.2l1.8 2.8L15.5 6z"/>
+            </svg>
+          </span>
+          <div class="leading-tight">
+            <div class="text-[11px] font-bold tracking-wide uppercase text-slate-500">REGISTRO RÁPIDO</div>
+            <div class="text-sm font-extrabold tracking-tight text-slate-900">MOTOS</div>
+          </div>
+        </div>
+        <span id="indicator-motos-register" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold tracking-wider shrink-0">
+          MOTOS
+        </span>
       </button>
+     
       <button onclick="switchTab('map')" id="tab-btn-map" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
         <i data-lucide="layout-grid" class="w-4 h-4"></i>
         <span>PLANO ZONA PARQUEADEROS</span>
@@ -1689,18 +1717,51 @@ function startFirebasePolling() {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(b => {
         b.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
-        b.classList.add('text-slate-600', 'hover:bg-slate-100');
+        b.classList.add('text-slate-700', 'hover:bg-slate-100');
       });
+
+      // Resetear estilos especiales de las pestañas de registro
+      const regBtn = document.getElementById('tab-btn-register');
+      const regIcon = document.getElementById('badge-icon-register');
+      const regInd = document.getElementById('indicator-register');
+      if (regBtn && regIcon && regInd) {
+        regIcon.className = 'w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 transition';
+        regInd.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold tracking-wider">AUTO</span>';
+        regInd.className = 'shrink-0';
+      }
+
+      const motoBtn = document.getElementById('tab-btn-motos-register');
+      const motoIcon = document.getElementById('badge-icon-motos-register');
+      const motoInd = document.getElementById('indicator-motos-register');
+      if (motoBtn && motoIcon && motoInd) {
+        motoIcon.className = 'w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-xs transition';
+        motoInd.innerHTML = 'MOTOS';
+        motoInd.className = 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold tracking-wider shrink-0';
+      }
 
       const activePanel = document.getElementById(`tab-panel-${tabName}`);
       const activeBtn = document.getElementById(`tab-btn-${tabName}`);
       if (activePanel) activePanel.classList.remove('hidden');
       if (activeBtn) {
-        activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        activeBtn.classList.remove('text-slate-700', 'hover:bg-slate-100');
         activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
       }
+
+      if (tabName === 'register' && regIcon && regInd) {
+        regIcon.className = 'w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0 transition';
+        regInd.className = 'w-5 h-5 rounded-full bg-white/25 flex items-center justify-center shrink-0';
+        regInd.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span>';
+      }
+
+      if (tabName === 'motos-register' && motoIcon && motoInd) {
+        motoIcon.className = 'w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-xs transition';
+        motoInd.className = 'px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-extrabold tracking-wider shrink-0';
+        motoInd.innerHTML = 'MOTOS';
+      }
+
       lucide.createIcons();
     }
+
 
     // 7. AUTOCOMPLETADO Y SELECCIÓN DE VEHÍCULO EN REGISTRO RÁPIDO
     function setupAutocomplete() {
