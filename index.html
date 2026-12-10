@@ -367,12 +367,12 @@
             </svg>
           </span>
           <div class="leading-tight">
-            <div class="text-[11px] font-bold tracking-wide uppercase text-slate-500">REGISTRO RÁPIDO</div>
-            <div class="text-sm font-extrabold tracking-tight text-slate-900">MOTOS</div>
+            <div id="label-top-motos-register" class="text-[11px] font-bold tracking-wide uppercase text-slate-500 transition">REGISTRO RÁPIDO</div>
+            <div id="label-main-motos-register" class="text-sm font-extrabold tracking-tight text-slate-900 transition">MOTOS</div>
           </div>
         </div>
-        <span id="indicator-motos-register" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold tracking-wider shrink-0">
-          MOTOS
+        <span id="indicator-motos-register" class="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center shrink-0 transition">
+          <span class="w-2 h-2 rounded-full bg-blue-600"></span>
         </span>
       </button>
      
@@ -1724,20 +1724,28 @@ function startFirebasePolling() {
       const regBtn = document.getElementById('tab-btn-register');
       const regIcon = document.getElementById('badge-icon-register');
       const regInd = document.getElementById('indicator-register');
+      const regTop = document.getElementById('label-top-register');
+      const regMain = document.getElementById('label-main-register');
       if (regBtn && regIcon && regInd) {
         regIcon.className = 'w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 transition';
         regInd.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold tracking-wider">AUTO</span>';
         regInd.className = 'shrink-0';
       }
+      if (regTop) regTop.className = 'text-[11px] font-bold tracking-wide uppercase text-slate-500 transition';
+      if (regMain) regMain.className = 'text-sm font-extrabold tracking-tight text-slate-900 transition';
 
       const motoBtn = document.getElementById('tab-btn-motos-register');
       const motoIcon = document.getElementById('badge-icon-motos-register');
       const motoInd = document.getElementById('indicator-motos-register');
+      const motoTop = document.getElementById('label-top-motos-register');
+      const motoMain = document.getElementById('label-main-motos-register');
       if (motoBtn && motoIcon && motoInd) {
         motoIcon.className = 'w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-xs transition';
-        motoInd.innerHTML = 'MOTOS';
-        motoInd.className = 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold tracking-wider shrink-0';
+        motoInd.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-600"></span>';
+        motoInd.className = 'w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center shrink-0 transition';
       }
+      if (motoTop) motoTop.className = 'text-[11px] font-bold tracking-wide uppercase text-slate-500 transition';
+      if (motoMain) motoMain.className = 'text-sm font-extrabold tracking-tight text-slate-900 transition';
 
       const activePanel = document.getElementById(`tab-panel-${tabName}`);
       const activeBtn = document.getElementById(`tab-btn-${tabName}`);
@@ -1751,12 +1759,16 @@ function startFirebasePolling() {
         regIcon.className = 'w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0 transition';
         regInd.className = 'w-5 h-5 rounded-full bg-white/25 flex items-center justify-center shrink-0';
         regInd.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span>';
+        if (regTop) regTop.className = 'text-[11px] font-bold tracking-wide uppercase text-blue-100 transition';
+        if (regMain) regMain.className = 'text-sm font-extrabold tracking-tight text-white transition';
       }
 
       if (tabName === 'motos-register' && motoIcon && motoInd) {
         motoIcon.className = 'w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-xs transition';
         motoInd.className = 'px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-extrabold tracking-wider shrink-0';
         motoInd.innerHTML = 'MOTOS';
+        if (motoTop) motoTop.className = 'text-[11px] font-bold tracking-wide uppercase text-blue-100 transition';
+        if (motoMain) motoMain.className = 'text-sm font-extrabold tracking-tight text-white transition';
       }
 
       lucide.createIcons();
