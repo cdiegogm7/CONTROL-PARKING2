@@ -3071,11 +3071,12 @@ function startFirebasePolling() {
       await pushToFirebase();
       renderAll();
 
-      const labels = {
-        WAITING: `Cupo #${slotNum} en AMARILLO (En espera)`,
-        AVAILABLE: `Cupo #${slotNum} marcado en VERDE (Disponible)`,
-        OCCUPIED: `Cupo #${slotNum} marcado en ROJO (Ocupado)`
-      };
+          const labels = {
+          WAITING: `Cupo #${slotNum} en AMARILLO (En espera)`,
+          AVAILABLE: `Cupo #${slotNum} marcado en VERDE (Disponible)`,
+          OCCUPIED: `Cupo #${slotNum} marcado en ROJO (Ocupado)`
+        };
+        
       showToast(labels[nextStatus], 'info');
     }
 
