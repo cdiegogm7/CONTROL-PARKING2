@@ -3336,7 +3336,7 @@ function startFirebasePolling() {
       const veh = state.vehicles.find(v => v.id === vehicleId);
       if (!veh) return;
 
-      const pin = prompt(`🔒 Acceso Administrador\nIngresa la clave para eliminar a ${veh.owner} (${veh.plate || 'SIN PLACA'}) del directorio:`);
+      const pin = prompt('Acceso Administrador\nIngresa la clave para eliminar a ' + veh.owner + ' (' + (veh.plate || 'SIN PLACA') + ') del directorio:');
       if (pin === null) return;
       if (pin.trim() !== ADMIN_PIN) {
         showToast('Clave de administrador incorrecta.', 'error');
@@ -3346,7 +3346,7 @@ function startFirebasePolling() {
       state.vehicles = state.vehicles.filter(v => v.id !== vehicleId);
       await saveDirectoryToFirebase();
       renderAll();
-      showToast(`Registro de ${veh.owner} eliminado del directorio.`, 'success');
+      showToast('Registro de ' + veh.owner + ' eliminado del directorio.', 'success');[cite: 22]
     }
 
     
