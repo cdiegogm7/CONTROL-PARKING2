@@ -3108,8 +3108,8 @@ function startFirebasePolling() {
       );
     }
 
-        function renderSlotCard(slotNum, heightClass = 'h-24', slotMap = {}) {
-        const occ = slotMap[slotNum];
+        function renderSlotCard(slotNum, heightClass = 'h-24', slotMap = null) {
+        const occ = (slotMap && slotMap[slotNum]) || state.amParked.find(r => Number(r.slot) === Number(slotNum));
         const status = getEffectiveSlotStatus(slotNum, occ);
 
         const theme = {
