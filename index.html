@@ -3212,12 +3212,12 @@ function startFirebasePolling() {
 
       const midEl = document.getElementById('map-mid-slot');
       if (midEl) {
-        midEl.innerHTML = `
-          <div class="grid grid-cols-1 gap-1.5">
-            ${renderSlotCard(9, 'h-20')}
-            ${renderSlotCard(10, 'h-20')}
-          </div>
-        `;
+          midEl.innerHTML =
+          '<div class="grid grid-cols-1 gap-1.5">' +
+          renderSlotCard(9, 'h-20') +
+          renderSlotCard(10, 'h-20') +
+          '</div>';
+              }
       }
 
       const botLeftEl = document.getElementById('map-bot-left-slots');
@@ -3227,10 +3227,9 @@ function startFirebasePolling() {
 
       const ccExclEl = document.getElementById('map-cc-exclusive-slots');
       if (ccExclEl) {
-        ccExclEl.innerHTML = `
-          ${renderExclusiveCcSlot('CC #1', '#22 · Exclusivo', 'h-20')}
-          ${renderExclusiveCcSlot('CC #2', '#23 · Exclusivo', 'h-20')}
-        `;
+      ccExclEl.innerHTML =
+      renderExclusiveCcSlot('CC #1', '#22 · Exclusivo', 'h-20') +
+      renderExclusiveCcSlot('CC #2', '#23 · Exclusivo', 'h-20');
       }
 
       const botEl = document.getElementById('map-bot-slots');
