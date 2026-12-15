@@ -3076,7 +3076,7 @@ function startFirebasePolling() {
     }
 
     async function toggleExclusiveCcSpot(spotCode) {
-      const enteredPin = prompt(`🔒 Acceso Administrador\nIngresa la clave para cambiar el estado de ${spotCode} hoy:`);
+      const enteredPin = prompt('Acceso Administrador\nIngresa la clave para cambiar el estado de ' + spotCode + ' hoy:');
       if (enteredPin === null) return;
       if (enteredPin.trim() !== ADMIN_PIN) {
         showToast('Clave de administrador incorrecta.', 'error');
