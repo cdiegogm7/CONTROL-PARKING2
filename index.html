@@ -3128,7 +3128,7 @@ function startFirebasePolling() {
         }
       }
 
-      const renderSlotCard = (slotNum, heightClass = 'h-24') => {
+       function renderSlotCard(slotNum, heightClass = 'h-24', slotMap = {}) {
         const occ = slotMap[slotNum];
         const status = getEffectiveSlotStatus(slotNum, occ);
 
@@ -3172,36 +3172,36 @@ function startFirebasePolling() {
       '</button>' +
     '</div>'
   );
-      };
+      }
 
       const topLeftEl = document.getElementById('map-top-left-slots');
       if (topLeftEl) {
-        topLeftEl.innerHTML = [20, 18, 21, 19].map(n => renderSlotCard(n, 'h-20')).join('');
+        topLeftEl.innerHTML = [20, 18, 21, 19].map(n => renderSlotCard(n, 'h-20', slotMap)).join('');
       }
 
       const slot1El = document.getElementById('map-slot-1');
       if (slot1El) {
-        slot1El.innerHTML = renderSlotCard(1, 'h-full min-h-[172px]');
+        slot1El.innerHTML = renderSlotCard(1, 'h-full min-h-[172px]', slotMap);
       }
 
       const topEl = document.getElementById('map-top-slots');
       if (topEl) {
-        topEl.innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => renderSlotCard(n, 'h-36')).join('');
+        topEl.innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => renderSlotCard(n, 'h-36', slotMap)).join('');
       }
 
       const midEl = document.getElementById('map-mid-slot');
       if (midEl) {
           midEl.innerHTML =
           '<div class="grid grid-cols-1 gap-1.5">' +
-          renderSlotCard(9, 'h-20') +
-          renderSlotCard(10, 'h-20') +
+          renderSlotCard(9, 'h-20', slotMap) +
+          renderSlotCard(10, 'h-20', slotMap) +
           '</div>';
               }
       }
 
       const botLeftEl = document.getElementById('map-bot-left-slots');
       if (botLeftEl) {
-        botLeftEl.innerHTML = [16, 14, 17, 15].map(n => renderSlotCard(n, 'h-20')).join('');
+        botLeftEl.innerHTML = [16, 14, 17, 15].map(n => renderSlotCard(n, 'h-20', slotMap)).join('');
       }
 
       const ccExclEl = document.getElementById('map-cc-exclusive-slots');
@@ -3213,7 +3213,7 @@ function startFirebasePolling() {
 
       const botEl = document.getElementById('map-bot-slots');
       if (botEl) {
-        botEl.innerHTML = [13, 12, 11].map(n => renderSlotCard(n, 'h-36')).join('');
+        botEl.innerHTML = [13, 12, 11].map(n => renderSlotCard(n, 'h-36', slotMap)).join('');
       }
  
    
