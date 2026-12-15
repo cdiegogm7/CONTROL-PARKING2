@@ -3251,15 +3251,14 @@ function startFirebasePolling() {
 
       const tbody = document.getElementById('directory-table-body');
       if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="py-8 text-center text-slate-500 text-sm">
-              No se encontraron vehículos con ese criterio de búsqueda.
-            </td>
-          </tr>
-        `;
-        return;
-      }
+       tbody.innerHTML =
+        '<tr>' +
+          '<td colspan="5" class="py-8 text-center text-slate-500 text-sm">' +
+            'No se encontraron vehículos con ese criterio de búsqueda.' +
+          '</td>' +
+        '</tr>';
+      return;
+    }
 
       tbody.innerHTML = filtered.map(v => {
         const isAm = state.amParked.some(r => r.vehicleId === v.id);
