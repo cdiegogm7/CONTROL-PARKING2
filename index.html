@@ -3105,21 +3105,17 @@ function startFirebasePolling() {
       const isEnabledToday = Boolean(state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]);
 
       if (isEnabledToday) {
-        return `
-          <div class="${heightClass} w-full rounded-lg bg-emerald-600 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-emerald-800 transition">
-            <div class="w-full flex items-center justify-between gap-1">
-              <span class="text-[9px] font-extrabold tracking-wide bg-emerald-950/50 px-1 py-0.5 rounded">${escapeHtml(code)}</span>
-              <button type="button" onclick="toggleExclusiveCcSpot('${escapeHtml(code)}')" class="text-[8px] font-bold bg-white text-emerald-900 hover:bg-emerald-100 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Volver a Exclusivo CC (Admin)">
-                Bloquear
-              </button>
-            </div>
-            <span class="text-[9px] font-extrabold uppercase bg-emerald-200 text-emerald-950 px-1 py-0.5 rounded">
-              Disponible Hoy
-            </span>
-            <span class="text-[8px] font-semibold leading-tight text-emerald-50">${escapeHtml(subCode)}</span>
-          </div>
-        `;
-      }
+    return (
+      '<div class="' + heightClass + ' w-full rounded-lg bg-emerald-600 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-emerald-800 transition">' +
+        '<div class="w-full flex items-center justify-between gap-1">' +
+          '<span class="text-[9px] font-extrabold tracking-wide bg-emerald-950/50 px-1 py-0.5 rounded">' + escapeHtml(code) + '</span>' +
+          '<button type="button" onclick="toggleExclusiveCcSpot(\'' + escapeHtml(code) + '\')" class="text-[8px] font-bold bg-white text-emerald-900 hover:bg-emerald-100 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Volver a Exclusivo CC (Admin)">Bloquear</button>' +
+        '</div>' +
+        '<span class="text-[9px] font-extrabold uppercase bg-emerald-200 text-emerald-950 px-1 py-0.5 rounded">Disponible Hoy</span>' +
+        '<span class="text-[8px] font-semibold leading-tight text-emerald-50">' + escapeHtml(subCode) + '</span>' +
+      '</div>'
+    );
+  }
 
       return `
         <div class="${heightClass} w-full rounded-lg bg-blue-700 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-blue-900 transition">
