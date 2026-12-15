@@ -3117,18 +3117,16 @@ function startFirebasePolling() {
     );
   }
 
-      return `
-        <div class="${heightClass} w-full rounded-lg bg-blue-700 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-blue-900 transition">
-          <div class="w-full flex items-center justify-between gap-1">
-            <span class="text-[9px] font-extrabold tracking-wide bg-blue-950/60 px-1 py-0.5 rounded">${escapeHtml(code)}</span>
-            <button type="button" onclick="toggleExclusiveCcSpot('${escapeHtml(code)}')" class="text-[8px] font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Habilitar hoy por disponibilidad (Admin)">
-              Habilitar
-            </button>
-          </div>
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-200"></i>
-          <span class="text-[8px] font-semibold leading-tight text-blue-100">${escapeHtml(subCode)}</span>
-        </div>
-      `;
+ return (
+    '<div class="' + heightClass + ' w-full rounded-lg bg-blue-700 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-blue-900 transition">' +
+      '<div class="w-full flex items-center justify-between gap-1">' +
+        '<span class="text-[9px] font-extrabold tracking-wide bg-blue-950/60 px-1 py-0.5 rounded">' + escapeHtml(code) + '</span>' +
+        '<button type="button" onclick="toggleExclusiveCcSpot(\'' + escapeHtml(code) + '\')" class="text-[8px] font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Habilitar hoy por disponibilidad (Admin)">Habilitar</button>' +
+      '</div>' +
+      '<i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-200"></i>' +
+      '<span class="text-[8px] font-semibold leading-tight text-blue-100">' + escapeHtml(subCode) + '</span>' +
+    '</div>'
+      );
     }
 
     function renderParkingMap() {
