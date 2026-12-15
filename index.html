@@ -3177,31 +3177,22 @@ function startFirebasePolling() {
           }
         }[status];
 
-        return `
-          <div class="${heightClass} w-full rounded-lg ${theme.box} p-1 flex flex-col justify-between items-center text-center shadow-sm transition">
-            <div class="w-full flex items-center justify-between gap-0.5 text-[9px] font-extrabold">
-              <span>#${slotNum}</span>
-              <span class="px-1 py-0.2 rounded ${theme.badgeCls}">${theme.badge}</span>
-            </div>
-
-            ${occ ? `
-              <div class="bg-amber-400 text-slate-950 font-extrabold text-[9px] px-1 py-0.5 rounded border border-slate-900 tracking-wider">
-                ${escapeHtml(occ.plate)}
-              </div>
-              <div class="text-[9px] font-semibold leading-tight line-clamp-1 w-full">
-                ${escapeHtml(occ.owner.split(' ')[0])} · ${escapeHtml(occ.exitTime)}
-              </div>
-            ` : `
-              <div class="text-[9px] font-bold leading-tight opacity-95">
-                ${status === 'AVAILABLE' ? 'Disponible' : status === 'OCCUPIED' ? 'Ocupado' : 'En espera'}
-              </div>
-            `}
-
-            <button type="button" onclick="cycleSlotStatus(${slotNum})" class="w-full py-0.5 px-1 rounded text-[8px] font-extrabold ${theme.btnCls} transition cursor-pointer">
-              ${theme.btnLabel}
-            </button>
-          </div>
-        `;
+     return (
+    '<div class="' + heightClass + ' w-full rounded-lg ' + theme.box + ' p-1 flex flex-col justify-between items-center text-center shadow-sm transition">' +
+      '<div class="w-full flex items-center justify-between gap-0.5 text-[9px] font-extrabold">' +
+        '<span>#' + slotNum + '</span>' +
+        '<span class="px-1 py-0.2 rounded ' + theme.badgeCls + '">' + theme.badge + '</span>' +
+      '</div>' +
+      (occ
+        ? '<div class="bg-amber-400 text-slate-950 font-extrabold text-[9px] px-1 py-0.5 rounded border border-slate-900 tracking-wider">' + escapeHtml(occ.plate) + '</div>' +
+          '<div class="text-[9px] font-semibold leading-tight line-clamp-1 w-full">' + escapeHtml(occ.owner.split(' ')[0]) + ' · ' + escapeHtml(occ.exitTime) + '</div>'
+        : '<div class="text-[9px] font-bold leading-tight opacity-95">' + (status === 'AVAILABLE' ? 'Disponible' : status === 'OCCUPIED' ? 'Ocupado' : 'En espera') + '</div>'
+      ) +
+      '<button type="button" onclick="cycleSlotStatus(' + slotNum + ')" class="w-full py-0.5 px-1 rounded text-[8px] font-extrabold ' + theme.btnCls + ' transition cursor-pointer">' +
+        theme.btnLabel +
+      '</button>' +
+    '</div>'
+  );
       };
 
       const topLeftEl = document.getElementById('map-top-left-slots');
