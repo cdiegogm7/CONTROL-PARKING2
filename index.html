@@ -3177,7 +3177,7 @@ function startFirebasePolling() {
 
       const topLeftEl = document.getElementById('map-top-left-slots');
       if (topLeftEl) {
-        topLeftEl.innerHTML = [20, 18, 21, 19].map(n => renderSlotCard(n, 'h-20', slotMap)).join('');
+        topLeftEl.innerHTML = [20, 18, 21, 19].map(n => renderSlotCard(n, 'h-20')).join('');
       }
 
       const slot1El = document.getElementById('map-slot-1');
@@ -3187,22 +3187,22 @@ function startFirebasePolling() {
 
       const topEl = document.getElementById('map-top-slots');
       if (topEl) {
-        topEl.innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => renderSlotCard(n, 'h-36', slotMap)).join('');
+        topEl.innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => renderSlotCard(n, 'h-36')).join('');
       }
 
       const midEl = document.getElementById('map-mid-slot');
       if (midEl) {
           midEl.innerHTML =
           '<div class="grid grid-cols-1 gap-1.5">' +
-          renderSlotCard(9, 'h-20', slotMap) +
-          renderSlotCard(10, 'h-20', slotMap) +
+          renderSlotCard(9, 'h-20') +
+          renderSlotCard(10, 'h-20') +
           '</div>';
               }
        }
 
       const botLeftEl = document.getElementById('map-bot-left-slots');
       if (botLeftEl) {
-        botLeftEl.innerHTML = [16, 14, 17, 15].map(n => renderSlotCard(n, 'h-20', slotMap)).join('');
+        botLeftEl.innerHTML = [16, 14, 17, 15].map(n => renderSlotCard(n, 'h-20')).join('');
       }
 
       const ccExclEl = document.getElementById('map-cc-exclusive-slots');
@@ -3214,7 +3214,7 @@ function startFirebasePolling() {
 
       const botEl = document.getElementById('map-bot-slots');
       if (botEl) {
-        botEl.innerHTML = [13, 12, 11].map(n => renderSlotCard(n, 'h-36', slotMap)).join('');
+        botEl.innerHTML = [13, 12, 11].map(n => renderSlotCard(n, 'h-36')).join('');
       }
  
    
