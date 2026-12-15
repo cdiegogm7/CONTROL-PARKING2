@@ -3095,9 +3095,9 @@ function startFirebasePolling() {
       renderAll();
 
       if (nextState) {
-        showToast(`✅ ${spotCode} habilitado en VERDE como disponible por hoy.`, 'success');
+        showToast(spotCode + ' habilitado en VERDE como disponible por hoy.', 'success');
       } else {
-        showToast(`🔒 ${spotCode} volvió a estado EXCLUSIVO CC (Azul).`, 'info');
+        showToast(spotCode + ' volvió a estado EXCLUSIVO CC (Azul).', 'info');
       }
     }
 
