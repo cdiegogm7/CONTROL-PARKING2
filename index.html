@@ -3198,7 +3198,6 @@ function startFirebasePolling() {
           renderSlotCard(10, 'h-20') +
           '</div>';
               }
-       }
 
       const botLeftEl = document.getElementById('map-bot-left-slots');
       if (botLeftEl) {
@@ -3216,6 +3215,7 @@ function startFirebasePolling() {
       if (botEl) {
         botEl.innerHTML = [13, 12, 11].map(n => renderSlotCard(n, 'h-36')).join('');
       }
+   }
  
    
     function renderDirectory() {
