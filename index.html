@@ -3108,27 +3108,7 @@ function startFirebasePolling() {
       );
     }
 
-    function renderParkingMap() {
-      const slotMap = {};
-      state.amParked.forEach(rec => {
-        slotMap[Number(rec.slot)] = rec;
-      });
-
-      const enabledSpots = ['CC #1', 'CC #2'].filter(
-        code => state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]
-      );
-      const alertEl = document.getElementById('cc-exclusive-alert');
-      if (alertEl) {
-        if (enabledSpots.length > 0) {
-          alertEl.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-semibold flex items-center gap-2';
-          alertEl.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span><strong>Aviso del día:</strong> Los cupos exclusivos <strong>' + enabledSpots.join(' y ') + '</strong> están habilitados en <strong>VERDE</strong> como disponibles hoy por autorización del administrador.</span>';
-        } else {
-          alertEl.className = 'hidden';
-          alertEl.innerHTML = '';
-        }
-      }
-
-       function renderSlotCard(slotNum, heightClass = 'h-24', slotMap = {}) {
+        function renderSlotCard(slotNum, heightClass = 'h-24', slotMap = {}) {
         const occ = slotMap[slotNum];
         const status = getEffectiveSlotStatus(slotNum, occ);
 
@@ -3173,6 +3153,27 @@ function startFirebasePolling() {
     '</div>'
   );
       }
+
+    function renderParkingMap() {
+      const slotMap = {};
+      state.amParked.forEach(rec => {
+        slotMap[Number(rec.slot)] = rec;
+      });
+
+      const enabledSpots = ['CC #1', 'CC #2'].filter(
+        code => state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]
+      );
+      const alertEl = document.getElementById('cc-exclusive-alert');
+      if (alertEl) {
+        if (enabledSpots.length > 0) {
+          alertEl.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-semibold flex items-center gap-2';
+          alertEl.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span><strong>Aviso del día:</strong> Los cupos exclusivos <strong>' + enabledSpots.join(' y ') + '</strong> están habilitados en <strong>VERDE</strong> como disponibles hoy por autorización del administrador.</span>';
+        } else {
+          alertEl.className = 'hidden';
+          alertEl.innerHTML = '';
+        }
+      }
+
 
       const topLeftEl = document.getElementById('map-top-left-slots');
       if (topLeftEl) {
