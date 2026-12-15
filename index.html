@@ -3387,8 +3387,8 @@ function startFirebasePolling() {
         error: 'bg-rose-900 text-white border-rose-700',
         info: 'bg-slate-900 text-white border-slate-700'
       };
-      toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all transform translate-y-0`;
-      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      toast.className = (styles[type] || styles.info) + ' border px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all transform translate-y-0';
+      toast.innerHTML = '<span>' + escapeHtml(message) + '</span>';
       container.appendChild(toast);
 
       setTimeout(() => {
@@ -3397,14 +3397,14 @@ function startFirebasePolling() {
       }, 3800);
     }
 
-    function renderPlateBadge(v, idAttr = '') {
-      const idStr = idAttr ? `id="${idAttr}"` : '';
-      if (!v.plate) {
-        return `<span ${idStr} class="placa-badge-sin px-2.5 py-0.5 rounded-md text-[11px] inline-block">SIN PLACA</span>`;
-      }
-      const cls = v.type === 'Moto' ? 'placa-badge-moto' : 'placa-badge';
-      return `<span ${idStr} class="${cls} px-2.5 py-0.5 rounded-md text-xs inline-block">${escapeHtml(v.plate)}</span>`;
-    }
+  function renderPlateBadge(v, idAttr = '') {
+  const idStr = idAttr ? 'id="' + idAttr + '"' : '';
+  if (!v.plate) {
+    return '<span ' + idStr + ' class="placa-badge-sin px-2.5 py-0.5 rounded-md text-[11px] inline-block">SIN PLACA</span>';
+  }
+  const cls = v.type === 'Moto' ? 'placa-badge-moto' : 'placa-badge';
+  return '<span ' + idStr + ' class="' + cls + ' px-2.5 py-0.5 rounded-md text-xs inline-block">' + escapeHtml(v.plate) + '</span>';
+}
 
     function escapeHtml(str) {
       if (!str) return '';
