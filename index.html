@@ -1612,7 +1612,7 @@
       });
     }
 
-    function renderDailyScheduleFromExcel() {
+   function renderDailyScheduleFromExcel() {
       const dateInput = document.getElementById('daily-schedule-date');
       const daySelect = document.getElementById('daily-schedule-day-select');
       const shiftFilter = document.getElementById('daily-schedule-shift-filter')?.value || 'ALL';
@@ -1627,7 +1627,7 @@
       }
 
       const schedule = state.weeklySchedule;
-      if (!schedule || !schedule.byDayShift) {
+      if (!schedule || (!schedule.dailyRowsByDay && !schedule.byDayShift)) {
         if (badge) badge.textContent = 'Sin programación';
         container.innerHTML = `
           <div class="p-8 text-center text-xs text-slate-500">
@@ -1637,7 +1637,11 @@
         return;
       }
 
-      const dayLabels = Array.isArray(schedule.dayLabels) ? schedule.dayLabels : Object.keys(schedule.byDayShift);
+      const sourceMap = schedule.dailyRowsByDay || {};
+      const dayLabels = Array.isArray(schedule.dayLabels) && schedule.dayLabels.length
+        ? schedule.dayLabels
+        : Object.keys(sourceMap).length ? Object.keys(sourceMap) : Object.keys(schedule.byDayShift || {});
+
       if (daySelect) {
         const prevVal = daySelect.value;
         daySelect.innerHTML = `<option value="">Automático por fecha</option>` + dayLabels.map(lbl =>
@@ -1674,63 +1678,65 @@
         badge.textContent = activeDayLabel || 'Día activo';
       }
 
-      const dayMap = schedule.byDayShift[activeDayLabel] || {};
-      const shiftsToShow = shiftFilter === 'ALL' ? ['MAÑANA', 'TARDE', 'NOCHE'] : [shiftFilter];
+      let rows = Array.isArray(sourceMap[activeDayLabel]) ? [...sourceMap[activeDayLabel]] : [];
 
-      // Agrupa por persona o zona a partir de byDayShift[activeDayLabel]
-      const rowsMap = new Map();
-      shiftsToShow.forEach(sh => {
-        const personObj = dayMap[sh] || {};
-        Object.entries(personObj).forEach(([personKey, zones]) => {
-          const zonesArr = Array.isArray(zones) ? zones : [zones];
-          const zonesText = zonesArr.join(', ');
-          if (!rowsMap.has(personKey)) {
-            rowsMap.set(personKey, {
-              person: personKey,
-              MAÑANA: [],
-              TARDE: [],
-              NOCHE: []
-            });
-          }
-          rowsMap.get(personKey)[sh] = zonesArr;
-          if (searchQ) {
-            const matchText = `${personKey} ${zonesText}`.toLowerCase();
-            if (!matchText.includes(searchQ)) {
-              rowsMap.delete(personKey);
-            }
-          }
+      if (searchQ) {
+        rows = rows.filter(r => {
+          const hay = [
+            r.zone,
+            r.morning?.person, r.morning?.cons,
+            r.afternoon?.person, r.afternoon?.cons,
+            r.night?.person, r.night?.cons
+          ].join(' ').toLowerCase();
+          return hay.includes(searchQ);
         });
-      });
+      }
 
-      const list = Array.from(rowsMap.values());
-      if (!list.length) {
+      if (!rows.length) {
         container.innerHTML = `
           <div class="p-6 text-center text-xs text-slate-500">
-            Sin asignaciones para el filtro seleccionado en <strong>${escapeHtml(activeDayLabel)}</strong>.
+            No se encontraron filas para el filtro en <strong>${escapeHtml(activeDayLabel)}</strong>.
           </div>
         `;
         return;
       }
 
+      const showM = shiftFilter === 'ALL' || shiftFilter === 'MAÑANA';
+      const showT = shiftFilter === 'ALL' || shiftFilter === 'TARDE';
+      const showN = shiftFilter === 'ALL' || shiftFilter === 'NOCHE';
+
       container.innerHTML = `
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] font-extrabold sticky top-0">
-            <tr>
-              <th class="py-2.5 px-3">Operador</th>
-              ${shiftsToShow.includes('MAÑANA') ? '<th class="py-2.5 px-3">Mañana</th>' : ''}
-              ${shiftsToShow.includes('TARDE') ? '<th class="py-2.5 px-3">Tarde</th>' : ''}
-              ${shiftsToShow.includes('NOCHE') ? '<th class="py-2.5 px-3">Noche</th>' : ''}
+        <table class="w-full text-left border-collapse text-[11px]">
+          <thead class="sticky top-0 z-10">
+            <tr class="bg-slate-800 text-white text-[10px] uppercase tracking-wider">
+              <th class="py-2 px-2.5 border border-slate-700">HORARIO</th>
+              ${showM ? '<th class="py-2 px-2.5 border border-slate-700 bg-sky-900 text-center">MAÑANA</th><th class="py-2 px-1.5 border border-slate-700 bg-sky-950 text-center">CONS</th>' : ''}
+              ${showT ? '<th class="py-2 px-2.5 border border-slate-700 bg-amber-800 text-center">TARDE</th><th class="py-2 px-1.5 border border-slate-700 bg-amber-950 text-center">CONS</th>' : ''}
+              ${showN ? '<th class="py-2 px-2.5 border border-slate-700 bg-indigo-900 text-center">NOCHE</th>' : ''}
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 bg-white">
-            ${list.map(item => `
-              <tr class="hover:bg-slate-50">
-                <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(item.person)}</td>
-                ${shiftsToShow.includes('MAÑANA') ? `<td class="py-2 px-3 text-slate-700">${escapeHtml(item.MAÑANA.map(abbreviateZone).join(' · ') || '—')}</td>` : ''}
-                ${shiftsToShow.includes('TARDE') ? `<td class="py-2 px-3 text-slate-700">${escapeHtml(item.TARDE.map(abbreviateZone).join(' · ') || '—')}</td>` : ''}
-                ${shiftsToShow.includes('NOCHE') ? `<td class="py-2 px-3 text-slate-700">${escapeHtml(item.NOCHE.map(abbreviateZone).join(' · ') || '—')}</td>` : ''}
-              </tr>
-            `).join('')}
+          <tbody class="divide-y divide-slate-200 bg-white">
+            ${rows.map((r, idx) => {
+              const zebra = idx % 2 === 1 ? 'bg-slate-50/80' : 'bg-white';
+              const isRoleSummary = /^(OPERADOR|INTEGRADOR)$/i.test((r.zone || '').trim());
+              const rowClass = isRoleSummary ? 'bg-slate-200/80 font-extrabold text-slate-900' : zebra;
+              return `
+                <tr class="${rowClass} hover:bg-blue-50/60">
+                  <td class="py-1.5 px-2.5 border border-slate-200 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.zone || '')}</td>
+                  ${showM ? `
+                    <td class="py-1.5 px-2.5 border border-slate-200 text-slate-800 whitespace-nowrap">${escapeHtml(r.morning?.person || '—')}</td>
+                    <td class="py-1.5 px-1.5 border border-slate-200 text-center font-bold text-slate-700 bg-sky-50/50">${escapeHtml(r.morning?.cons || '')}</td>
+                  ` : ''}
+                  ${showT ? `
+                    <td class="py-1.5 px-2.5 border border-slate-200 text-slate-800 whitespace-nowrap">${escapeHtml(r.afternoon?.person || '—')}</td>
+                    <td class="py-1.5 px-1.5 border border-slate-200 text-center font-bold text-slate-700 bg-amber-50/50">${escapeHtml(r.afternoon?.cons || '')}</td>
+                  ` : ''}
+                  ${showN ? `
+                    <td class="py-1.5 px-2.5 border border-slate-200 text-slate-800 whitespace-nowrap">${escapeHtml(r.night?.person || '—')}</td>
+                  ` : ''}
+                </tr>
+              `;
+            }).join('')}
           </tbody>
         </table>
       `;
