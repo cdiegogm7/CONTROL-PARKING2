@@ -1545,6 +1545,130 @@
         }
       });
     }
+
+    function renderDailyScheduleFromExcel() {
+      const dateInput = document.getElementById('daily-schedule-date');
+      const daySelect = document.getElementById('daily-schedule-day-select');
+      const shiftFilter = document.getElementById('daily-schedule-shift-filter')?.value || 'ALL';
+      const searchQ = (document.getElementById('daily-schedule-search')?.value || '').trim().toLowerCase();
+      const badge = document.getElementById('daily-schedule-day-badge');
+      const container = document.getElementById('daily-schedule-container');
+
+      if (!container) return;
+
+      if (dateInput && !dateInput.value) {
+        dateInput.value = getTodayDateKey();
+      }
+
+      const schedule = state.weeklySchedule;
+      if (!schedule || !schedule.byDayShift) {
+        if (badge) badge.textContent = 'Sin programación';
+        container.innerHTML = `
+          <div class="p-8 text-center text-xs text-slate-500">
+            No hay programación semanal cargada. Súbela desde <strong>Registro Rápido Vehículos</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      const dayLabels = Array.isArray(schedule.dayLabels) ? schedule.dayLabels : Object.keys(schedule.byDayShift);
+      if (daySelect) {
+        const prevVal = daySelect.value;
+        daySelect.innerHTML = `<option value="">Automático por fecha</option>` + dayLabels.map(lbl =>
+          `<option value="${escapeHtml(lbl)}">${escapeHtml(lbl)}</option>`
+        ).join('');
+        if (prevVal && dayLabels.includes(prevVal)) {
+          daySelect.value = prevVal;
+        }
+      }
+
+      let activeDayLabel = daySelect?.value || '';
+      if (!activeDayLabel) {
+        const chosenDate = dateInput?.value ? new Date(`${dateInput.value}T12:00:00-05:00`) : new Date();
+        const parts = new Intl.DateTimeFormat('es-CO', {
+          timeZone: 'America/Bogota',
+          weekday: 'long',
+          day: '2-digit',
+          month: 'short'
+        }).formatToParts(chosenDate);
+        const wk = normalizePersonKey((parts.find(p => p.type === 'weekday')?.value || '').split(',')[0]);
+        const dayNum = parts.find(p => p.type === 'day')?.value || '';
+        const monShort = normalizePersonKey((parts.find(p => p.type === 'month')?.value || '').replace('.', '')).slice(0, 3);
+        const dateToken = dayNum && monShort ? `${parseInt(dayNum, 10)}-${monShort}` : '';
+
+        activeDayLabel =
+          dayLabels.find(lbl => dateToken && normalizePersonKey(lbl).includes(dateToken)) ||
+          dayLabels.find(lbl => wk && normalizePersonKey(lbl).includes(wk)) ||
+          dayLabels[0] ||
+          '';
+      }
+
+      if (badge) {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800 w-fit';
+        badge.textContent = activeDayLabel || 'Día activo';
+      }
+
+      const dayMap = schedule.byDayShift[activeDayLabel] || {};
+      const shiftsToShow = shiftFilter === 'ALL' ? ['MAÑANA', 'TARDE', 'NOCHE'] : [shiftFilter];
+
+      // Agrupa por persona o zona a partir de byDayShift[activeDayLabel]
+      const rowsMap = new Map();
+      shiftsToShow.forEach(sh => {
+        const personObj = dayMap[sh] || {};
+        Object.entries(personObj).forEach(([personKey, zones]) => {
+          const zonesArr = Array.isArray(zones) ? zones : [zones];
+          const zonesText = zonesArr.join(', ');
+          if (!rowsMap.has(personKey)) {
+            rowsMap.set(personKey, {
+              person: personKey,
+              MAÑANA: [],
+              TARDE: [],
+              NOCHE: []
+            });
+          }
+          rowsMap.get(personKey)[sh] = zonesArr;
+          if (searchQ) {
+            const matchText = `${personKey} ${zonesText}`.toLowerCase();
+            if (!matchText.includes(searchQ)) {
+              rowsMap.delete(personKey);
+            }
+          }
+        });
+      });
+
+      const list = Array.from(rowsMap.values());
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="p-6 text-center text-xs text-slate-500">
+            Sin asignaciones para el filtro seleccionado en <strong>${escapeHtml(activeDayLabel)}</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] font-extrabold sticky top-0">
+            <tr>
+              <th class="py-2.5 px-3">Operador</th>
+              ${shiftsToShow.includes('MAÑANA') ? '<th class="py-2.5 px-3">Mañana</th>' : ''}
+              ${shiftsToShow.includes('TARDE') ? '<th class="py-2.5 px-3">Tarde</th>' : ''}
+              ${shiftsToShow.includes('NOCHE') ? '<th class="py-2.5 px-3">Noche</th>' : ''}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            ${list.map(item => `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(item.person)}</td>
+                ${shiftsToShow.includes('MAÑANA') ? `<td class="py-2 px-3 text-slate-700">${escapeHtml(item.MAÑANA.map(abbreviateZone).join(' · ') || '—')}</td>` : ''}
+                ${shiftsToShow.includes('TARDE') ? `<td class="py-2 px-3 text-slate-700">${escapeHtml(item.TARDE.map(abbreviateZone).join(' · ') || '—')}</td>` : ''}
+                ${shiftsToShow.includes('NOCHE') ? `<td class="py-2 px-3 text-slate-700">${escapeHtml(item.NOCHE.map(abbreviateZone).join(' · ') || '—')}</td>` : ''}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
     
 
     // 3. INICIALIZACIÓN
