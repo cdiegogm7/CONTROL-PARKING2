@@ -1375,8 +1375,70 @@
       const byDayShift = {};
       const dayLabels = [];
 
-      
-      
+      const dailyRowsByDay = {};
+      const dayColMap = {};
+
+    columns.forEach((col, idx) => {
+      if (!col.dayLabel) return;
+      if (!dayColMap[col.dayLabel]) {
+        dayColMap[col.dayLabel] = {
+          morningPersonCol: null,
+          morningConsCol: null,
+          afternoonPersonCol: null,
+          afternoonConsCol: null,
+          nightPersonCol: null,
+          nightConsCol: null
+        };
+      }
+      const nextCol = columns[idx + 1];
+      const nextIsCons = nextCol && nextCol.dayLabel === col.dayLabel && nextCol.shift === 'CONS';
+
+      if (col.shift === 'MANANA' || col.shift === 'MAÑANA') {
+        dayColMap[col.dayLabel].morningPersonCol = col.colIdx;
+        if (nextIsCons) dayColMap[col.dayLabel].morningConsCol = nextCol.colIdx;
+      } else if (col.shift === 'TARDE') {
+        dayColMap[col.dayLabel].afternoonPersonCol = col.colIdx;
+        if (nextIsCons) dayColMap[col.dayLabel].afternoonConsCol = nextCol.colIdx;
+      } else if (col.shift === 'NOCHE') {
+        dayColMap[col.dayLabel].nightPersonCol = col.colIdx;
+        if (nextIsCons) dayColMap[col.dayLabel].nightConsCol = nextCol.colIdx;
+      }
+    });
+
+    Object.entries(dayColMap).forEach(([dLabel, map]) => {
+      const listRows = [];
+      for (let r = 2; r < rows.length; r++) {
+        const zoneName = String(rows[r][0] || '').replace(/\s+/g, ' ').trim();
+        if (!zoneName) continue;
+
+        const mPerson = map.morningPersonCol != null ? String(rows[r][map.morningPersonCol] || '').replace(/\s+/g, ' ').trim() : '';
+        const mCons   = map.morningConsCol != null ? String(rows[r][map.morningConsCol] || '').replace(/\s+/g, ' ').trim() : '';
+        const tPerson = map.afternoonPersonCol != null ? String(rows[r][map.afternoonPersonCol] || '').replace(/\s+/g, ' ').trim() : '';
+        const tCons   = map.afternoonConsCol != null ? String(rows[r][map.afternoonConsCol] || '').replace(/\s+/g, ' ').trim() : '';
+        const nPerson = map.nightPersonCol != null ? String(rows[r][map.nightPersonCol] || '').replace(/\s+/g, ' ').trim() : '';
+        const nCons   = map.nightConsCol != null ? String(rows[r][map.nightConsCol] || '').replace(/\s+/g, ' ').trim() : '';
+
+        const cleanCons = v => (v === '0' ? '' : v);
+        const cleanPerson = v => (v === '0' ? '' : v);
+
+        const pM = cleanPerson(mPerson);
+        const cM = cleanCons(mCons);
+        const pT = cleanPerson(tPerson);
+        const cT = cleanCons(tCons);
+        const pN = cleanPerson(nPerson);
+        const cN = cleanCons(nCons);
+
+        if (!pM && !cM && !pT && !cT && !pN && !cN) continue;
+
+        listRows.push({
+          zone: zoneName,
+          morning: { person: pM, cons: cM },
+          afternoon: { person: pT, cons: cT },
+          night: { person: pN, cons: cN }
+        });
+      }
+      dailyRowsByDay[dLabel] = listRows;
+    });     
 
       columns.forEach(col => {
         if (!col.dayLabel || !['MANANA', 'MAÑANA', 'TARDE', 'NOCHE'].includes(col.shift)) return;
@@ -1410,7 +1472,8 @@
         sheetName,
         uploadedAt: getTodayDateKey(),
         dayLabels,
-        byDayShift
+        byDayShift,
+        dailyRowsByDay
       };
     }
 
