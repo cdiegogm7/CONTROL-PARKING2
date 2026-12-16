@@ -1466,6 +1466,20 @@
           const parsed = parseWeeklyScheduleExcel(buf, file.name);
           state.weeklySchedule = parsed;
           localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(parsed));
+          const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
+          if (baseUrl) {
+            try {
+              const res = await fetch(`${baseUrl}/cc_parking_weekly_schedule.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(parsed)
+              });
+              if (!res.ok) throw new Error('Error al guardar en Firebase');
+              updateSyncUI(true, 'Sincronizado');
+            } catch (err) {
+              showToast('Horario guardado aquí, pero no subió a Firebase.', 'info');
+            }
+          }
           renderScheduleStatus();
           renderAll();
           showToast(`Programación cargada desde "${file.name}".`, 'success');
@@ -1871,7 +1885,20 @@ async function pullFromFirebase(notify = false) {
         await pushToFirebase();
       }
     }
-
+    const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
+        if (baseUrl) {
+          const schedRes = await fetch(`${baseUrl}/cc_parking_weekly_schedule.json`, { cache: 'no-store' });
+          if (schedRes.ok) {
+            const schedData = await schedRes.json();
+            if (schedData && typeof schedData === 'object' && schedData.byDayShift) {
+              state.weeklySchedule = schedData;
+              localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(schedData));
+              renderScheduleStatus();
+              renderAll();
+            }
+          }
+        }
+   
     if (notify) showToast('¡Conectado en tiempo real con Firebase!', 'success');
   } catch (err) {
     updateSyncUI(false, 'Sin conexión nube');
