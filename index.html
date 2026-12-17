@@ -1755,8 +1755,114 @@
           </tbody>
         </table>
       `;
+     renderHandoff1330FromSchedule(activeDayLabel);
     }
-    
+
+    function matchTarget1330Zone(zoneText) {
+      const z = String(zoneText || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (z === 'MAGDALENA_FALLAS_PDL') return 'MAGDALENA_FALLAS_PDL';
+      if (z === 'RURAL_OCC_NOR_FALLAS_PDL') return 'RURAL_OCC_NOR_FALLAS_PDL';
+      if (z === 'RURAL_OCC_SUR_FALLAS_PDL') return 'RURAL_OCC_SUR_FALLAS_PDL';
+      return null;
+    }
+
+    function renderHandoff1330FromSchedule(activeDayLabelOverride = '') {
+      const listEl = document.getElementById('handoff-1330-list');
+      const badgeEl = document.getElementById('handoff-1330-badge');
+      if (!listEl) return;
+
+      const schedule = state.weeklySchedule;
+      const sourceMap = schedule?.dailyRowsByDay || {};
+      const dateVal = document.getElementById('daily-schedule-date')?.value || getTodayDateKey();
+
+      let activeDayLabel = activeDayLabelOverride || document.getElementById('daily-schedule-day-badge')?.textContent || '';
+      if (!activeDayLabel || activeDayLabel === 'Sin programación' || activeDayLabel === 'Día activo') {
+        const dayLabels = Array.isArray(schedule?.dayLabels) && schedule.dayLabels.length
+          ? schedule.dayLabels
+          : Object.keys(sourceMap);
+        const chosenDate = new Date(`${dateVal}T12:00:00-05:00`);
+        const parts = new Intl.DateTimeFormat('es-CO', {
+          timeZone: 'America/Bogota',
+          weekday: 'long',
+          day: '2-digit',
+          month: 'short'
+        }).formatToParts(chosenDate);
+        const wk = normalizePersonKey((parts.find(p => p.type === 'weekday')?.value || '').split(',')[0]);
+        const dayNum = parts.find(p => p.type === 'day')?.value || '';
+        const monShort = normalizePersonKey((parts.find(p => p.type === 'month')?.value || '').replace('.', '')).slice(0, 3);
+        const dateToken = dayNum && monShort ? `${parseInt(dayNum, 10)}-${monShort}` : '';
+
+        activeDayLabel =
+          dayLabels.find(lbl => dateToken && normalizePersonKey(lbl).includes(dateToken)) ||
+          dayLabels.find(lbl => wk && normalizePersonKey(lbl).includes(wk)) ||
+          dayLabels[0] ||
+          '';
+      }
+
+      if (!Object.keys(sourceMap).length) {
+        if (badgeEl) badgeEl.textContent = '0 personas';
+        listEl.innerHTML = `
+          <p class="text-xs text-slate-400">
+            Carga la programación semanal para ver los relevos de 13:30 (Turno Tarde, lunes a viernes).
+          </p>
+        `;
+        return;
+      }
+
+      if (!isWeekdayLabel(activeDayLabel, dateVal)) {
+        if (badgeEl) badgeEl.textContent = 'Fin de semana';
+        listEl.innerHTML = `
+          <p class="text-xs text-slate-400">
+            Aplica únicamente de lunes a viernes en turno de tarde (día seleccionado: <strong>${escapeHtml(activeDayLabel || 'Fin de semana')}</strong>).
+          </p>
+        `;
+        return;
+      }
+
+      const rows = Array.isArray(sourceMap[activeDayLabel]) ? sourceMap[activeDayLabel] : [];
+      const orderedTargets = [
+        'MAGDALENA_FALLAS_PDL',
+        'RURAL_OCC_NOR_FALLAS_PDL',
+        'RURAL_OCC_SUR_FALLAS_PDL'
+      ];
+
+      const items = orderedTargets.map(targetZone => {
+        const matchRow = rows.find(r => matchTarget1330Zone(r.zone) === targetZone);
+        const rawPerson = matchRow ? String(matchRow.afternoon?.person || '').trim() : '';
+        const person = rawPerson && rawPerson !== '—' && rawPerson !== '-' ? rawPerson : 'Sin asignar';
+        const cons = matchRow ? String(matchRow.afternoon?.cons || '').trim() : '';
+        return { targetZone, person, cons };
+      });
+
+      const activeCount = items.filter(x => x.person !== 'Sin asignar').length;
+      if (badgeEl) {
+        badgeEl.textContent = `${activeCount} ${activeCount === 1 ? 'persona' : 'personas'}`;
+        badgeEl.className = activeCount
+          ? 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800'
+          : 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600';
+      }
+
+      listEl.innerHTML = items.map(it => {
+        const consBadge = it.cons ? ` · CONS ${escapeHtml(it.cons)}` : '';
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(it.person)}</div>
+              <div class="text-[10px] font-semibold text-sky-700 truncate">Turno Tarde${consBadge}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 shrink-0">
+              ${escapeHtml(it.targetZone)}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
 
     // 3. INICIALIZACIÓN
     document.addEventListener('DOMContentLoaded', () => {
