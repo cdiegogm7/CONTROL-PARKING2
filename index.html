@@ -570,6 +570,157 @@
           </form>
         </div>
 
+      function computeVehicleCorrelations() {
+      const amList = Array.isArray(state.amParked) ? state.amParked : [];
+      const pmList = Array.isArray(state.pmIntents) ? state.pmIntents : [];
+      if (!amList.length || !pmList.length) return [];
+
+      const schedule = state.weeklySchedule;
+      const correlations = [];
+      const seenPairs = new Set();
+
+      // Resuelve el día activo del Excel igual que en la vista diaria
+      let activeDayLabel = '';
+      if (schedule) {
+        const dayLabels = Array.isArray(schedule.dayLabels) && schedule.dayLabels.length
+          ? schedule.dayLabels
+          : Object.keys(schedule.dailyRowsByDay || schedule.byDayShift || {});
+        const dateVal = document.getElementById('daily-schedule-date')?.value || getTodayDateKey();
+        const chosenDate = new Date(`${dateVal}T12:00:00-05:00`);
+        const parts = new Intl.DateTimeFormat('es-CO', {
+          timeZone: 'America/Bogota',
+          weekday: 'long',
+          day: '2-digit',
+          month: 'short'
+        }).formatToParts(chosenDate);
+        const wk = normalizePersonKey((parts.find(p => p.type === 'weekday')?.value || '').split(',')[0]);
+        const dayNum = parts.find(p => p.type === 'day')?.value || '';
+        const monShort = normalizePersonKey((parts.find(p => p.type === 'month')?.value || '').replace('.', '')).slice(0, 3);
+        const dateToken = dayNum && monShort ? `${parseInt(dayNum, 10)}-${monShort}` : '';
+
+        activeDayLabel =
+          dayLabels.find(lbl => dateToken && normalizePersonKey(lbl).includes(dateToken)) ||
+          dayLabels.find(lbl => wk && normalizePersonKey(lbl).includes(wk)) ||
+          dayLabels[0] ||
+          '';
+      }
+
+      const dailyRows = (schedule?.dailyRowsByDay?.[activeDayLabel]) || [];
+      const byDayShift = (schedule?.byDayShift?.[activeDayLabel]) || {};
+
+      amList.forEach(am => {
+        const amKey = normalizePersonKey(am.owner || '');
+        const amZonesToday = (typeof getPersonZonesForToday === 'function')
+          ? (getPersonZonesForToday(am.owner) || []).map(z => normalizePersonKey(z))
+          : [];
+
+        pmList.forEach(pm => {
+          const pmKey = normalizePersonKey(pm.owner || '');
+          if (!amKey || !pmKey || amKey === pmKey) return;
+
+          const pmZonesToday = (typeof getPersonZonesForToday === 'function')
+            ? (getPersonZonesForToday(pm.owner) || []).map(z => normalizePersonKey(z))
+            : [];
+
+          const reasons = [];
+
+          // 1. Zonas en común asignadas hoy a ambos
+          const sharedZones = amZonesToday.filter(z => z && pmZonesToday.includes(z));
+          if (sharedZones.length) {
+            reasons.push(...sharedZones.map(z => z.toUpperCase()));
+          }
+
+          // 2. Relevo directo en misma fila o misma consola del Excel del día
+          dailyRows.forEach(row => {
+            const mNorm = normalizePersonKey(row.morning?.person || '');
+            const tNorm = normalizePersonKey(row.afternoon?.person || '');
+            const mCons = String(row.morning?.cons || '').trim();
+            const tCons = String(row.afternoon?.cons || '').trim();
+
+            const directHandoff = (mNorm && mNorm.includes(amKey)) && (tNorm && tNorm.includes(pmKey));
+            const sameConsHandoff = (mCons && tCons && mCons === tCons) && (mNorm.includes(amKey) || tNorm.includes(pmKey));
+
+            if (directHandoff || sameConsHandoff) {
+              const label = row.zone + (mCons || tCons ? ` · CONS ${tCons || mCons}` : '');
+              reasons.push(label);
+            }
+          });
+
+          // 3. Respaldo si en byDayShift ambos aparecen en la misma zona en MAÑANA y TARDE
+          if (!reasons.length && byDayShift.MAÑANA && byDayShift.TARDE) {
+            const mZones = Object.entries(byDayShift.MAÑANA)
+              .filter(([p]) => p.includes(amKey) || amKey.includes(p))
+              .flatMap(([, zs]) => zs || []);
+            const tZones = Object.entries(byDayShift.TARDE)
+              .filter(([p]) => p.includes(pmKey) || pmKey.includes(p))
+              .flatMap(([, zs]) => zs || []);
+            const common = mZones.filter(z => tZones.includes(z));
+            if (common.length) reasons.push(...common);
+          }
+
+          if (reasons.length) {
+            const pairId = `${am.id || amKey}__${pm.id || pmKey}`;
+            if (!seenPairs.has(pairId)) {
+              seenPairs.add(pairId);
+              correlations.push({
+                am,
+                pm,
+                reasons: [...new Set(reasons)]
+              });
+            }
+          }
+        });
+      });
+
+      return correlations;
+    }
+
+    function renderVehicleCorrelations() {
+      const container = document.getElementById('correlations-container');
+      const badge = document.getElementById('correlations-count-badge');
+      if (!container) return;
+
+      const list = computeVehicleCorrelations();
+      if (badge) {
+        badge.textContent = `${list.length} ${list.length === 1 ? 'caso' : 'casos'}`;
+        badge.className = list.length
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600';
+      }
+
+      if (!list.length) {
+        container.innerHTML = `
+          <p class="text-[11px] text-slate-400">
+            Sin correlaciones activas entre compañeros de Mañana y Tarde con vehículo.
+          </p>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(({ am, pm, reasons }) => `
+        <div class="p-2.5 rounded-xl border border-amber-200/90 bg-amber-50/40 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+              ${escapeHtml(reasons.map(abbreviateZone).join(' · '))}
+            </span>
+            <span class="text-[10px] font-bold text-slate-500">Relevo AM/PM</span>
+          </div>
+          <div class="flex items-center justify-between text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+            <span class="font-bold text-slate-800 truncate">${escapeHtml(am.owner || '')}</span>
+            <span class="text-[10px] font-semibold text-sky-700 shrink-0 ml-2">
+              AM · ${escapeHtml(am.plate || 'SIN PLACA')} · Sale ${escapeHtml(am.exitTime || '—')}
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+            <span class="font-bold text-slate-800 truncate">${escapeHtml(pm.owner || '')}</span>
+            <span class="text-[10px] font-semibold text-amber-700 shrink-0 ml-2">
+              PM · ${escapeHtml(pm.plate || 'SIN PLACA')} · Llega ${escapeHtml(pm.arrivalTime || '—')}
+            </span>
+          </div>
+        </div>
+      `).join('');
+    }
+
         <!-- Listados Activos en Tiempo Real (7 columnas) -->
         <div class="lg:col-span-7 space-y-6">
           
