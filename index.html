@@ -1081,7 +1081,7 @@
           </div>
 
           <!-- Contenedor donde se pintará la tabla del día -->
-          <div id="daily-schedule-container" class="overflow-x-auto max-h-[420px] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/50">
+          <div id="daily-schedule-container" class="overflow-x-auto max-h-[520px] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/50">
             <div class="p-8 text-center text-xs text-slate-500">
               Carga el archivo Excel de programación semanal para ver aquí la distribución por zona y turno del día.
             </div>
@@ -1091,8 +1091,32 @@
         </section>
         </main>
 
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <!-- Tarjeta Relevos 13:30 según Programación de Zonas -->
+        <div id="handoff-1330-card" class="min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3 h-full">
+        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+        <div class="p-2.5 rounded-xl bg-sky-100 text-sky-700">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Relevos 13:30</h3>
+          <p class="text-[11px] text-slate-500">Según la programación de zonas del día</p>
+        </div>
+      </div>
+      <span id="handoff-1330-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600">
+        0 personas
+      </span>
+    </div>
+    <div id="handoff-1330-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+      <p class="text-xs text-slate-400">
+        Aquí se mostrarán las personas que llegan a relevo a las 13:30 según la programación cargada.
+      </p>
+    </div>
+  </div>
+
           <!-- Tarjeta Conexión Firebase Realtime Database -->
-         <div class="max-w-2xl mx-auto bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="min-w-0 w-full h-full bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
           <div class="flex items-center gap-3">
             <div class="p-3 rounded-xl bg-amber-100 text-amber-600">
               <i data-lucide="database" class="w-6 h-6"></i>
@@ -1128,6 +1152,7 @@
               </button>
             </div>
           </div>
+        </div>
         </div>
 
   <!-- PIE DE PÁGINA -->
