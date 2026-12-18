@@ -1747,14 +1747,23 @@
 
       container.innerHTML = `
         <table class="w-full text-left border-collapse text-[11px]">
-          <thead class="sticky top-0 z-10">
-            <tr class="bg-slate-800 text-white text-[10px] uppercase tracking-wider">
-              <th class="py-2 px-2.5 border border-slate-700">HORARIO</th>
-              ${showM ? '<th class="py-2 px-2.5 border border-slate-700 bg-sky-900 text-center">MAÑANA</th><th class="py-2 px-1.5 border border-slate-700 bg-sky-950 text-center">CONS</th>' : ''}
-              ${showT ? '<th class="py-2 px-2.5 border border-slate-700 bg-amber-800 text-center">TARDE</th><th class="py-2 px-1.5 border border-slate-700 bg-amber-950 text-center">CONS</th>' : ''}
-              ${showN ? '<th class="py-2 px-2.5 border border-slate-700 bg-indigo-900 text-center">NOCHE</th>' : ''}
-            </tr>
-          </thead>
+              <thead class="sticky top-0 z-20">
+          <tr class="text-white text-[10px] uppercase tracking-wider">
+            <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 sticky left-0 z-30 min-w-[210px] text-left">HORARIO</th>
+            ${showM ? `
+              <th class="py-2 px-2.5 border border-slate-700 bg-sky-900 text-center min-w-[135px]">MAÑANA</th>
+              <th class="py-2 px-1.5 border border-slate-700 bg-sky-950 text-center w-14 min-w-[54px]">CONS</th>
+            ` : ''}
+            ${showT ? `
+              <th class="py-2 px-2.5 border border-slate-700 bg-amber-800 text-center min-w-[135px]">TARDE</th>
+              <th class="py-2 px-1.5 border border-slate-700 bg-amber-950 text-center w-14 min-w-[54px]">CONS</th>
+            ` : ''}
+            ${showN ? `
+              <th class="py-2 px-2.5 border border-slate-700 bg-indigo-900 text-center min-w-[135px]">NOCHE</th>
+              <th class="py-2 px-1.5 border border-slate-700 bg-indigo-950 text-center w-14 min-w-[54px]">CONS</th>
+            ` : ''}
+          </tr>
+        </thead
           <tbody class="divide-y divide-slate-200 bg-white">
           ${rows.map((r, idx) => {
             const palette = getExcelRowPalette(r.zone);
