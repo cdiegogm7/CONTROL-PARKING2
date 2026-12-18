@@ -1605,6 +1605,53 @@
       });
     }
 
+  function getExcelRowPalette(zoneName) {
+  const z = String(zoneName || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (z.includes('ALTA TENSION') || z.includes('ALTA_TENSION')) {
+    return {
+      rowStyle: 'background:#b91c1c;color:#ffffff;font-weight:700;',
+      zoneStyle: 'background:#991b1b;color:#ffffff;',
+      consM: 'background:#7f1d1d;color:#ffffff;',
+      consT: 'background:#7f1d1d;color:#ffffff;',
+      consN: 'background:#7f1d1d;color:#ffffff;'
+    };
+  }
+  if (z === 'COORDINADOR' || z.startsWith('COORDINADOR ')) {
+    return {
+      rowStyle: 'background:#1e3a8a;color:#ffffff;font-weight:700;',
+      zoneStyle: 'background:#172554;color:#ffffff;',
+      consM: 'background:#1e40af;color:#ffffff;',
+      consT: 'background:#1e40af;color:#ffffff;',
+      consN: 'background:#1e40af;color:#ffffff;'
+    };
+   }
+  if (z.includes('PRIMER IMPACTO AT') || z.includes('PRIMER_IMPACTO_AT')) {
+    return {
+      rowStyle: 'background:#5c4d1e;color:#ffffff;font-weight:700;',
+      zoneStyle: 'background:#453914;color:#ffffff;',
+      consM: 'background:#3f3412;color:#fef08a;',
+      consT: 'background:#3f3412;color:#fef08a;',
+      consN: 'background:#3f3412;color:#fef08a;'
+    };
+    }
+  if (z.includes('PRIMER IMPACTO') || z.includes('PRIMER_IMPACTO')) {
+    return {
+      rowStyle: 'background:#15803d;color:#ffffff;font-weight:700;',
+      zoneStyle: 'background:#166534;color:#ffffff;',
+      consM: 'background:#14532d;color:#dcfce7;',
+      consT: 'background:#14532d;color:#dcfce7;',
+      consN: 'background:#14532d;color:#dcfce7;'
+    };
+    }
+    return null;
+    }
+
    function renderDailyScheduleFromExcel() {
       const dateInput = document.getElementById('daily-schedule-date');
       const daySelect = document.getElementById('daily-schedule-day-select');
@@ -1709,33 +1756,42 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200 bg-white">
-            ${rows.map((r, idx) => {
-              const zebra = idx % 2 === 1 ? 'bg-slate-50/80' : 'bg-white';
-              const isRoleSummary = /^(OPERADOR|INTEGRADOR)$/i.test((r.zone || '').trim());
-              const rowClass = isRoleSummary ? 'bg-slate-200/80 font-extrabold text-slate-900' : zebra;
-              return `
-                <tr class="${rowClass} hover:bg-blue-50/60">
-                  <td class="py-1.5 px-2.5 border border-slate-200 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.zone || '')}</td>
-                  ${showM ? `
-                    <td class="py-1.5 px-2.5 border border-slate-200 text-slate-800 whitespace-nowrap">${escapeHtml(r.morning?.person || '—')}</td>
-                    <td class="py-1.5 px-1.5 border border-slate-200 text-center font-bold text-slate-700 bg-sky-50/50">${escapeHtml(r.morning?.cons || '')}</td>
-                  ` : ''}
-                  ${showT ? `
-                    <td class="py-1.5 px-2.5 border border-slate-200 text-slate-800 whitespace-nowrap">${escapeHtml(r.afternoon?.person || '—')}</td>
-                    <td class="py-1.5 px-1.5 border border-slate-200 text-center font-bold text-slate-700 bg-amber-50/50">${escapeHtml(r.afternoon?.cons || '')}</td>
-                  ` : ''}
-                  ${showN ? `
-                    <td class="py-1.5 px-2.5 border border-slate-200 text-slate-800 whitespace-nowrap">${escapeHtml(r.night?.person || '—')}</td>
-                  ` : ''}
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
+          ${rows.map((r, idx) => {
+            const palette = getExcelRowPalette(r.zone);
+            const zebraBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+            const isRoleSummary = /^(OPERADOR|INTEGRADOR)$/i.test((r.zone || '').trim());
+            const rowAttr = palette
+              ? `style="${palette.rowStyle}"`
+              : `class="${isRoleSummary ? 'bg-slate-200/80 font-extrabold text-slate-900' : 'text-slate-800'}" style="background:${zebraBg};"`;
+            const zoneAttr = palette ? `style="${palette.zoneStyle}"` : `class="bg-inherit"`;
+            const consMAttr = palette ? `style="${palette.consM}"` : `class="bg-sky-50 text-slate-700 font-bold"`;
+            const consTAttr = palette ? `style="${palette.consT}"` : `class="bg-amber-50 text-slate-700 font-bold"`;
+            const consNAttr = palette ? `style="${palette.consN}"` : `class="bg-indigo-50 text-slate-700 font-bold"`;
+
+            return `
+              <tr ${rowAttr}>
+                <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap sticky left-0 z-10 min-w-[200px]" ${zoneAttr}>${escapeHtml(r.zone || '')}</td>
+                ${showM ? `
+                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.morning?.person || '-')}</td>
+                  <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consMAttr}>${escapeHtml(r.morning?.cons || '')}</td>
+                ` : ''}
+                ${showT ? `
+                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.afternoon?.person || '-')}</td>
+                  <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consTAttr}>${escapeHtml(r.afternoon?.cons || '')}</td>
+                ` : ''}
+                ${showN ? `
+                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.night?.person || '-')}</td>
+                  <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consNAttr}>${escapeHtml(r.night?.cons || '')}</td>
+                ` : ''}
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
         </table>
       `;
      renderHandoff1330FromSchedule(activeDayLabel);
     }
-
+   
     function matchTarget1330Zone(zoneText) {
       const z = String(zoneText || '')
         .normalize('NFD')
