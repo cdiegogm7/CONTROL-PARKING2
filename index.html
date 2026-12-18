@@ -1352,6 +1352,21 @@
       const dayRow = rows[0] || [];
       const shiftRow = rows[1] || [];
 
+      const normalizeShiftHeader = (val) => {
+      const s = String(val || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, ' ')
+        .trim();
+
+      if (s === 'CONS' || s === 'CON' || s.startsWith('CONS ') || s.startsWith('CONSOLA')) return 'CONS';
+      if (s.includes('MANANA')) return 'MAÑANA';
+      if (s.includes('TARDE')) return 'TARDE';
+      if (s.includes('NOCHE')) return 'NOCHE';
+      return normalizePersonKey(val);
+    }
+
       let currentDay = '';
       const columns = shiftRow.map((shiftVal, colIdx) => {
         const rawDay = String(dayRow[colIdx] || '').replace(/\s+/g, ' ').trim().toUpperCase();
@@ -1361,7 +1376,7 @@
         return {
           colIdx,
           dayLabel: currentDay,
-          shift: normalizePersonKey(shiftVal)
+          shift: normalizeShiftHeader(shiftVal)
         };
       });
 
@@ -1383,20 +1398,24 @@
           nightConsCol: null
         };
       }
+      const prevCol = columns[idx - 1];
       const nextCol = columns[idx + 1];
+      const prevIsCons = prevCol && prevCol.dayLabel === col.dayLabel && prevCol.shift === 'CONS';
       const nextIsCons = nextCol && nextCol.dayLabel === col.dayLabel && nextCol.shift === 'CONS';
+      const consColIdx = prevIsCons ? prevCol.colIdx : (nextIsCons ? nextCol.colIdx : null);
 
       if (col.shift === 'MANANA' || col.shift === 'MAÑANA') {
         dayColMap[col.dayLabel].morningPersonCol = col.colIdx;
-        if (nextIsCons) dayColMap[col.dayLabel].morningConsCol = nextCol.colIdx;
+        if (consColIdx !== null) dayColMap[col.dayLabel].morningConsCol = consColIdx;
       } else if (col.shift === 'TARDE') {
         dayColMap[col.dayLabel].afternoonPersonCol = col.colIdx;
-        if (nextIsCons) dayColMap[col.dayLabel].afternoonConsCol = nextCol.colIdx;
+        if (consColIdx !== null) dayColMap[col.dayLabel].afternoonConsCol = consColIdx;
       } else if (col.shift === 'NOCHE') {
         dayColMap[col.dayLabel].nightPersonCol = col.colIdx;
-        if (nextIsCons) dayColMap[col.dayLabel].nightConsCol = nextCol.colIdx;
-      }
-    });
+        if (consColIdx !== null) dayColMap[col.dayLabel].nightConsCol = consColIdx;
+       }
+       }
+      });
 
     Object.entries(dayColMap).forEach(([dLabel, map]) => {
       const listRows = [];
