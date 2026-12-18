@@ -1605,7 +1605,7 @@
       });
     }
 
-  function getExcelRowPalette(zoneName) {
+function getExcelRowPalette(zoneName) {
   const z = String(zoneName || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -1617,40 +1617,40 @@
     return {
       rowStyle: 'background:#b91c1c;color:#ffffff;font-weight:700;',
       zoneStyle: 'background:#991b1b;color:#ffffff;',
-      consM: 'background:#7f1d1d;color:#ffffff;',
-      consT: 'background:#7f1d1d;color:#ffffff;',
-      consN: 'background:#7f1d1d;color:#ffffff;'
+      consM: 'background:#dbeafe;color:#0f172a;font-weight:800;',
+      consT: 'background:#fef3c7;color:#0f172a;font-weight:800;',
+      consN: 'background:#e0e7ff;color:#0f172a;font-weight:800;'
     };
   }
   if (z === 'COORDINADOR' || z.startsWith('COORDINADOR ')) {
     return {
       rowStyle: 'background:#1e3a8a;color:#ffffff;font-weight:700;',
       zoneStyle: 'background:#172554;color:#ffffff;',
-      consM: 'background:#1e40af;color:#ffffff;',
-      consT: 'background:#1e40af;color:#ffffff;',
-      consN: 'background:#1e40af;color:#ffffff;'
+      consM: 'background:#dbeafe;color:#0f172a;font-weight:800;',
+      consT: 'background:#fef3c7;color:#0f172a;font-weight:800;',
+      consN: 'background:#e0e7ff;color:#0f172a;font-weight:800;'
     };
-   }
+  }
   if (z.includes('PRIMER IMPACTO AT') || z.includes('PRIMER_IMPACTO_AT')) {
     return {
       rowStyle: 'background:#5c4d1e;color:#ffffff;font-weight:700;',
       zoneStyle: 'background:#453914;color:#ffffff;',
-      consM: 'background:#3f3412;color:#fef08a;',
-      consT: 'background:#3f3412;color:#fef08a;',
-      consN: 'background:#3f3412;color:#fef08a;'
+      consM: 'background:#dbeafe;color:#0f172a;font-weight:800;',
+      consT: 'background:#fef3c7;color:#0f172a;font-weight:800;',
+      consN: 'background:#e0e7ff;color:#0f172a;font-weight:800;'
     };
-    }
+  }
   if (z.includes('PRIMER IMPACTO') || z.includes('PRIMER_IMPACTO')) {
     return {
       rowStyle: 'background:#15803d;color:#ffffff;font-weight:700;',
       zoneStyle: 'background:#166534;color:#ffffff;',
-      consM: 'background:#14532d;color:#dcfce7;',
-      consT: 'background:#14532d;color:#dcfce7;',
-      consN: 'background:#14532d;color:#dcfce7;'
+      consM: 'background:#dbeafe;color:#0f172a;font-weight:800;',
+      consT: 'background:#fef3c7;color:#0f172a;font-weight:800;',
+      consN: 'background:#e0e7ff;color:#0f172a;font-weight:800;'
     };
-    }
-    return null;
-    }
+  }
+  return null;
+}
 
    function renderDailyScheduleFromExcel() {
       const dateInput = document.getElementById('daily-schedule-date');
