@@ -1672,33 +1672,53 @@ function getExcelRowPalette(zoneName) {
   return null;
 }
 
-function fillMissingConsFromSchedule(rows = []) {
+   function fillMissingConsFromSchedule(rows = []) {
+  const skipZones = new Set([
+    'MONITOREO_SEMANA',
+    'FLEXIBLE_SEMANA',
+    'ACTUALIZACIÓN STM',
+    'ACTUALIZACION STM',
+    'SEGUIMIENTO',
+    'ACOMPAÑAMIENTO PI',
+    'ACOMPANAMIENTO PI',
+    'ACOMPAÑAMIENTO AT',
+    'ACOMPANAMIENTO AT',
+    'INTEGRADOR',
+    'APOYO BT'
+  ]);
+
   const fallbackByShift = { morning: '', afternoon: '', night: '' };
 
   rows.forEach(r => {
+    const zoneKey = String(r?.zone || '').trim().toUpperCase();
+    if (skipZones.has(zoneKey)) return;
+
     ['morning', 'afternoon', 'night'].forEach(shiftKey => {
       const c = String(r?.[shiftKey]?.cons || '').trim();
-      if (c && c !== '-' && c !== '—') {
+      if (c && c !== '-' && c !== '–' && c !== '0') {
         fallbackByShift[shiftKey] = c;
       }
     });
   });
 
-  return rows.map(r => ({
-    ...r,
-    morning: {
-      ...(r.morning || {}),
-      cons: String(r?.morning?.cons || '').trim() || fallbackByShift.morning
-    },
-    afternoon: {
-      ...(r.afternoon || {}),
-      cons: String(r?.afternoon?.cons || '').trim() || fallbackByShift.afternoon
-    },
-    night: {
-      ...(r.night || {}),
-      cons: String(r?.night?.cons || '').trim() || fallbackByShift.night
+  return rows.map(r => {
+    const zoneKey = String(r?.zone || '').trim().toUpperCase();
+    if (skipZones.has(zoneKey)) {
+      return {
+        ...r,
+        morning: { ...(r.morning || {}), cons: '' },
+        afternoon: { ...(r.afternoon || {}), cons: '' },
+        night: { ...(r.night || {}), cons: '' }
+      };
     }
-  }));
+
+    return {
+      ...r,
+      morning: { ...(r.morning || {}), cons: String(r?.morning?.cons || '').trim() || fallbackByShift.morning },
+      afternoon: { ...(r.afternoon || {}), cons: String(r?.afternoon?.cons || '').trim() || fallbackByShift.afternoon },
+      night: { ...(r.night || {}), cons: String(r?.night?.cons || '').trim() || fallbackByShift.night }
+    };
+  });
 }
     
    function renderDailyScheduleFromExcel() {
