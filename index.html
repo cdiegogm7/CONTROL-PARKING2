@@ -1815,7 +1815,17 @@
         return;
       }
 
-      if (!isWeekdayLabel(activeDayLabel, dateVal)) {
+      const dayNorm = String(activeDayLabel || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+      const dObj = dateVal ? new Date(`${dateVal}T12:00:00-05:00`) : new Date();
+      const isWeekend =
+        /\b(sabado|domingo)\b/.test(dayNorm) ||
+        (!/\b(lunes|martes|miercoles|jueves|viernes)\b/.test(dayNorm) &&
+        (dObj.getDay() === 0 || dObj.getDay() === 6));
+
+      if (isWeekend) {
         if (badgeEl) badgeEl.textContent = 'Fin de semana';
         listEl.innerHTML = `
           <p class="text-xs text-slate-400">
