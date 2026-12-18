@@ -1652,6 +1652,35 @@ function getExcelRowPalette(zoneName) {
   return null;
 }
 
+function fillMissingConsFromSchedule(rows = []) {
+  const fallbackByShift = { morning: '', afternoon: '', night: '' };
+
+  rows.forEach(r => {
+    ['morning', 'afternoon', 'night'].forEach(shiftKey => {
+      const c = String(r?.[shiftKey]?.cons || '').trim();
+      if (c && c !== '-' && c !== '—') {
+        fallbackByShift[shiftKey] = c;
+      }
+    });
+  });
+
+  return rows.map(r => ({
+    ...r,
+    morning: {
+      ...(r.morning || {}),
+      cons: String(r?.morning?.cons || '').trim() || fallbackByShift.morning
+    },
+    afternoon: {
+      ...(r.afternoon || {}),
+      cons: String(r?.afternoon?.cons || '').trim() || fallbackByShift.afternoon
+    },
+    night: {
+      ...(r.night || {}),
+      cons: String(r?.night?.cons || '').trim() || fallbackByShift.night
+    }
+  }));
+}
+    
    function renderDailyScheduleFromExcel() {
       const dateInput = document.getElementById('daily-schedule-date');
       const daySelect = document.getElementById('daily-schedule-day-select');
@@ -1731,7 +1760,8 @@ function getExcelRowPalette(zoneName) {
           return hay.includes(searchQ);
         });
       }
-
+     rows = fillMissingConsFromSchedule(rows);
+     
       if (!rows.length) {
         container.innerHTML = `
           <div class="p-6 text-center text-xs text-slate-500">
