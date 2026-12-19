@@ -1811,8 +1811,14 @@ function getExcelRowPalette(zoneName) {
         return;
       }
 
-      const showM = shiftFilter === 'ALL' || shiftFilter === 'MAÑANA';
-      const showT = shiftFilter === 'ALL' || shiftFilter === 'TARDE';
+     const hasAfternoonData = rows.some(r => {
+        const person = String(r?.afternoon?.person || '').trim();
+        const cons = String(r?.afternoon?.cons || '').trim();
+        return (person && person !== '-' && person !== '–') || (cons && cons !== '-' && cons !== '–');
+      });
+
+      const showM = shiftFilter === 'ALL' || shiftFilter === 'MANANA' || shiftFilter === 'MAÑANA';
+      const showT = (shiftFilter === 'ALL' || shiftFilter === 'TARDE') && hasAfternoonData;
       const showN = shiftFilter === 'ALL' || shiftFilter === 'NOCHE';
 
       container.innerHTML = `
