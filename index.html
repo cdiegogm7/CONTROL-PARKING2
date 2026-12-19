@@ -1787,6 +1787,109 @@ function getExcelRowPalette(zoneName) {
         badge.textContent = activeDayLabel || 'Día activo';
       }
 
+     const weeklyMap = schedule?.dailyRowsByDay || sourceMap || {};
+      const rawDayOrder = Array.isArray(schedule?.dayLabels) && schedule.dayLabels.length
+        ? schedule.dayLabels
+        : Object.keys(weeklyMap);
+
+      const seenDayKeys = new Set();
+      const orderedDays = rawDayOrder.filter(label => {
+        const key = String(label || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        if (!key || seenDayKeys.has(key)) return false;
+        seenDayKeys.add(key);
+        return true;
+      });
+
+      const isWeeklyOperatorView = Boolean(
+        searchQ &&
+        searchQ.trim().length >= 2 &&
+        Object.keys(weeklyMap).length
+      );
+
+      if (isWeeklyOperatorView) {
+        const norm = (s) => String(s || '')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        const nq = norm(searchQ);
+
+        if (badge) {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 w-fit';
+          badge.textContent = 'VISTA SEMANAL · OPERADOR';
+        }
+
+        const dayEntries = orderedDays
+          .map(dayLabel => {
+            const sourceRows = weeklyMap[dayLabel] || weeklyMap[dayLabel.replace(/\s+/g, ' ').trim()] || [];
+            const rawRows = fillMissingConsFromSchedule(Array.isArray(sourceRows) ? sourceRows : []);
+            const matches = rawRows.filter(r => {
+              const z = norm(r.zone);
+              const mP = norm(r.morning?.person), mC = norm(r.morning?.cons);
+              const tP = norm(r.afternoon?.person), tC = norm(r.afternoon?.cons);
+              const nP = norm(r.night?.person), nC = norm(r.night?.cons);
+              const shiftOk =
+                shiftFilter === 'ALL' ||
+                ((shiftFilter === 'MANANA' || shiftFilter === 'MAÑANA') && (mP.includes(nq) || mC.includes(nq))) ||
+                (shiftFilter === 'TARDE' && (tP.includes(nq) || tC.includes(nq))) ||
+                (shiftFilter === 'NOCHE' && (nP.includes(nq) || nC.includes(nq)));
+
+              return shiftOk && (
+                z.includes(nq) || mP.includes(nq) || mC.includes(nq) ||
+                tP.includes(nq) || tC.includes(nq) || nP.includes(nq) || nC.includes(nq)
+              );
+            });
+            return { dayLabel, matches };
+          })
+          .filter(d => d.matches.length > 0);
+
+        if (!dayEntries.length) {
+          container.innerHTML = `
+            <div class="p-6 text-center text-xs text-slate-500">
+              Sin asignaciones en la semana para <strong>${escapeHtml(searchQ)}</strong>.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = dayEntries.map(({ dayLabel, matches }) => {
+          const hasT = matches.some(r => {
+            const p = String(r?.afternoon?.person || '').trim();
+            const c = String(r?.afternoon?.cons || '').trim();
+            return (p && p !== '-' && p !== '–') || (c && c !== '-' && c !== '–');
+          });
+          const sM = shiftFilter === 'ALL' || shiftFilter === 'MANANA' || shiftFilter === 'MAÑANA';
+          const sT = (shiftFilter === 'ALL' || shiftFilter === 'TARDE') && hasT;
+          const sN = shiftFilter === 'ALL' || shiftFilter === 'NOCHE';
+
+          return `
+            <div class="mb-5">
+              <div class="text-sm font-extrabold text-slate-900 mb-1.5 px-1">${escapeHtml(dayLabel)}</div>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead>
+                    <tr class="text-white text-[10px] uppercase tracking-wider">
+                      <th class="py-2 px-2.5 bg-slate-900 min-w-[210px]">HORARIO</th>
+                      ${sM ? `<th class="py-2 px-2 bg-sky-900 text-center">MAÑANA</th><th class="py-2 px-1.5 bg-sky-950 text-center w-14">CONS</th>` : ''}
+                      ${sT ? `<th class="py-2 px-2 bg-amber-800 text-center">TARDE</th><th class="py-2 px-1.5 bg-amber-950 text-center w-14">CONS</th>` : ''}
+                      ${sN ? `<th class="py-2 px-2 bg-indigo-900 text-center">NOCHE</th><th class="py-2 px-1.5 bg-indigo-950 text-center w-14" style="background-color:#1e1b4b;color:#ffffff;">CONS</th>` : ''}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 bg-white">
+                    ${matches.map(r => `
+                      <tr>
+                        <td class="py-1.5 px-2.5 font-semibold text-slate-800">${escapeHtml(r.zone)}</td>
+                        ${sM ? `<td class="py-1.5 px-2">${escapeHtml(r.morning?.person || '-')}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.morning?.cons || '')}</td>` : ''}
+                        ${sT ? `<td class="py-1.5 px-2">${escapeHtml(r.afternoon?.person || '-')}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.afternoon?.cons || '')}</td>` : ''}
+                        ${sN ? `<td class="py-1.5 px-2">${escapeHtml(r.night?.person || '-')}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.night?.cons || '')}</td>` : ''}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
       let rows = Array.isArray(sourceMap[activeDayLabel]) ? [...sourceMap[activeDayLabel]] : [];
 
       if (searchQ) {
