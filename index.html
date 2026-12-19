@@ -1814,7 +1814,12 @@ function getExcelRowPalette(zoneName) {
         return true;
       });
 
+      const operatorScope = String(
+        document.getElementById('operator-scope-filter')?.value || 'WEEK'
+      ).toUpperCase();
+
       const isWeeklyOperatorView = Boolean(
+        operatorScope === 'WEEK' &&
         searchQ &&
         searchQ.trim().length >= 2 &&
         Object.keys(weeklyMap).length
