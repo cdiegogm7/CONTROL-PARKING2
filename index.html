@@ -4269,73 +4269,110 @@ function showConsoleDetail(consNum) {
     <b>Tarde:</b> ${fmt(info.afternoon)} ·
     <b>Noche:</b> ${fmt(info.night)}
   `;
-}   
-(function enableConsolePinCalibration() {
-  const section = document.getElementById('console-map-section');
+} 
+    (function fixConsolePinDrag() {
   const canvas = document.getElementById('console-map-canvas');
-  if (!section || !canvas) return;
+  const pinsWrap = document.getElementById('console-map-pins');
+  if (!canvas || !pinsWrap || typeof CONSOLE_ZONES_MAP === 'undefined') return;
+
+  let calibrating = false;
+  let draggingPin = null;
+  let dragNum = null;
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.id = 'btn-calibrate-pins';
   btn.textContent = 'Calibrar pines';
-  btn.className = 'text-xs px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+  btn.style.cssText =
+    'position:fixed;bottom:16px;right:16px;z-index:9999;padding:8px 12px;border-radius:8px;' +
+    'background:#0f172a;color:#fff;font-size:12px;font-weight:700;border:1px solid #38bdf8;cursor:pointer;';
+  document.body.appendChild(btn);
 
-  const headerControls = section.querySelector('select')?.parentElement;
-  if (headerControls) headerControls.appendChild(btn);
+  // Evita que renderConsoleMapFromSchedule pise las posiciones mientras arrastras
+  const origRender = window.renderConsoleMapFromSchedule;
+  if (typeof origRender === 'function') {
+    window.renderConsoleMapFromSchedule = function (...args) {
+      const res = origRender.apply(this, args);
+      if (calibrating) markCalibratingPins();
+      return res;
+    };
+  }
 
-  let calibrating = false;
-  let activePin = null;
+  function markCalibratingPins() {
+    pinsWrap.querySelectorAll('.cons-pin').forEach((p) => {
+      p.dataset.origOnclick = p.dataset.origOnclick || p.getAttribute('onclick') || '';
+      p.removeAttribute('onclick');
+      p.style.outline = '2px dashed #f59e0b';
+      p.style.touchAction = 'none';
+    });
+  }
+
+  function restorePins() {
+    pinsWrap.querySelectorAll('.cons-pin').forEach((p) => {
+      if (p.dataset.origOnclick) p.setAttribute('onclick', p.dataset.origOnclick);
+      p.style.outline = '';
+      p.style.touchAction = '';
+    });
+  }
 
   btn.addEventListener('click', () => {
     calibrating = !calibrating;
-    btn.classList.toggle('bg-sky-600', calibrating);
-    btn.classList.toggle('text-white', calibrating);
     btn.textContent = calibrating ? 'Copiar JSON y salir' : 'Calibrar pines';
+    btn.style.background = calibrating ? '#0284c7' : '#0f172a';
 
-    if (!calibrating) {
-      const exported = {};
-      Object.entries(CONSOLE_ZONES_MAP).forEach(([num, cfg]) => {
-        exported[num] = {
-          top: Number(cfg.top.toFixed(1)),
-          left: Number(cfg.left.toFixed(1)),
-          zone: cfg.zone
-        };
-      });
-      const text = 'const CONSOLE_ZONES_MAP = ' + JSON.stringify(exported, null, 2) + ';';
-      navigator.clipboard?.writeText(text).catch(() => {});
-      console.log(text);
+    if (calibrating) {
+      markCalibratingPins();
+    } else {
+      restorePins();
+      const out = {};
+      Object.keys(CONSOLE_ZONES_MAP)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .forEach((k) => {
+          const cfg = CONSOLE_ZONES_MAP[k];
+          out[k] = {
+            top: Number(Number(cfg.top).toFixed(1)),
+            left: Number(Number(cfg.left).toFixed(1)),
+            zone: cfg.zone
+          };
+        });
+      const snippet = 'const CONSOLE_ZONES_MAP = ' + JSON.stringify(out, null, 2) + ';';
+      navigator.clipboard?.writeText(snippet).catch(() => {});
+      console.log(snippet);
+      alert('Coordenadas copiadas al portapapeles (y mostradas en Console).');
     }
   });
 
-  canvas.addEventListener('pointerdown', (e) => {
+  pinsWrap.addEventListener('pointerdown', (e) => {
     if (!calibrating) return;
     const pin = e.target.closest('.cons-pin');
     if (!pin) return;
-    activePin = pin;
-    pin.setPointerCapture(e.pointerId);
     e.preventDefault();
+    e.stopPropagation();
+    draggingPin = pin;
+    dragNum = Number(pin.dataset.consPin);
+    pin.setPointerCapture(e.pointerId);
   });
 
-  canvas.addEventListener('pointermove', (e) => {
-    if (!calibrating || !activePin) return;
+  pinsWrap.addEventListener('pointermove', (e) => {
+    if (!calibrating || !draggingPin || !dragNum) return;
     const rect = canvas.getBoundingClientRect();
     const left = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
     const top = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
-    const num = Number(activePin.dataset.consPin);
 
-    activePin.style.left = `${left.toFixed(1)}%`;
-    activePin.style.top = `${top.toFixed(1)}%`;
-    if (CONSOLE_ZONES_MAP[num]) {
-      CONSOLE_ZONES_MAP[num].left = left;
-      CONSOLE_ZONES_MAP[num].top = top;
+    draggingPin.style.left = left.toFixed(1) + '%';
+    draggingPin.style.top = top.toFixed(1) + '%';
+    if (CONSOLE_ZONES_MAP[dragNum]) {
+      CONSOLE_ZONES_MAP[dragNum].left = left;
+      CONSOLE_ZONES_MAP[dragNum].top = top;
     }
   });
 
-  canvas.addEventListener('pointerup', () => {
-    activePin = null;
+  pinsWrap.addEventListener('pointerup', () => {
+    draggingPin = null;
+    dragNum = null;
   });
 })();
+
   </script>
 </body>
 </html>
