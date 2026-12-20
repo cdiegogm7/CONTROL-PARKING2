@@ -72,6 +72,53 @@
       background: #94a3b8;
       border-radius: 9999px;
     }
+ 
+   /* Estilos del Mapa Interactivo de Consolas */
+#console-map-section .cons-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  padding: 2px 5px;
+  min-width: 44px;
+  max-width: 78px;
+  text-align: center;
+  line-height: 1.08;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+  z-index: 10;
+}
+#console-map-section .cons-pin:hover,
+#console-map-section .cons-pin.is-active {
+  transform: translate(-50%, -50%) scale(1.1);
+  background: #1d4ed8;
+  border-color: #bae6fd;
+  z-index: 20;
+}
+#console-map-section .cons-pin.is-empty {
+  background: rgba(100, 116, 139, 0.55);
+  border-color: #cbd5e1;
+  opacity: 0.72;
+}
+#console-map-section .pin-top {
+  display: block;
+  font-size: 9px;
+  font-weight: 900;
+  color: #7dd3fc;
+}
+#console-map-section .pin-name {
+  display: block;
+  font-size: 8px;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+    
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
