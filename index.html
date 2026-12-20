@@ -1173,12 +1173,12 @@
   </div>
 
   <!-- Contenedor con el plano de fondo y pines encima -->
-  <div class="relative w-full overflow-x-auto rounded-xl border border-slate-200 bg-slate-50">
-    <div id="console-map-canvas" class="relative w-full min-w-[780px]">
+  <div class="relative w-full max-h-[540px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 flex justify-center">
+    <div id="console-map-canvas" class="relative w-full max-w-[960px]">
       <img
         src="CONSOLAS_CC.jpg"
         alt="Distribución de consolas del Control Center"
-        class="w-full h-auto block select-none opacity-90"
+        class="w-full max-h-[540px] object-contain block select-none opacity-95"
       />
       <!-- Aquí JS inyecta las etiquetas de cada consola (1 a 18) -->
       <div id="console-map-pins" class="absolute inset-0"></div>
@@ -1199,14 +1199,14 @@
     color: #fff;
     border: 1.5px solid #38bdf8;
     border-radius: 8px;
-    padding: 3px 6px;
+    padding: 2px 4px;
     text-align: center;
     line-height: 1.05;
     cursor: pointer;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
     transition: transform 0.12s ease, background 0.12s ease;
-    min-width: 58px;
-    max-width: 96px;
+    min-width: 46px;
+    max-width: 78px;
   }
   .cons-pin:hover {
     transform: translate(-50%, -50%) scale(1.08);
@@ -1214,19 +1214,19 @@
     z-index: 20;
   }
   .cons-pin .pin-head {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 900;
     color: #7dd3fc;
     display: block;
   }
   .cons-pin .pin-init {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 900;
     letter-spacing: 0.3px;
     display: block;
   }
   .cons-pin .pin-name {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     color: #e2e8f0;
     white-space: nowrap;
