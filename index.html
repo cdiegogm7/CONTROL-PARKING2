@@ -4212,6 +4212,120 @@ const CONSOLE_ZONES_MAP = {
   18: { top: 42.6, left: 36.2, zone: 'METRO-SUR-OCCI' }
 };
 
+const CALIB_PIN_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
+const CALIB_PIN_SESSION = 'cc_calib_pin_ok_v1';
+let calibrationModeActive = false;
+let calibrationDragBound = false;
+
+async function hashPinSha256(pin) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function isCalibrationUnlocked() {
+  return sessionStorage.getItem(CALIB_PIN_SESSION) === '1';
+}
+
+function exportConsoleZonesMap() {
+  const output = `const CONSOLE_ZONES_MAP = ${JSON.stringify(CONSOLE_ZONES_MAP, null, 2)};`;
+  console.log(output);
+  navigator.clipboard?.writeText(output).catch(() => {});
+  alert('Coordenadas copiadas al portapapeles (y mostradas en Console).');
+}
+
+function enableConsolePinDragging() {
+  const mapEl =
+    document.getElementById('console-map-pins')?.parentElement ||
+    document.querySelector('#console-map-container, .console-map-container, [data-console-map]') ||
+    document.querySelector('img[src*="CONSOLAS_CC1_2"]')?.parentElement;
+  if (!mapEl) return;
+
+  if (!calibrationDragBound) {
+    let activePin = null;
+    let activeId = null;
+
+    mapEl.addEventListener('pointerdown', (e) => {
+      if (!calibrationModeActive || !isCalibrationUnlocked()) return;
+      const pin = e.target.closest('[data-console], [data-pin], .console-pin');
+      if (!pin || !mapEl.contains(pin)) return;
+
+      activePin = pin;
+      activeId = String(pin.dataset.console || pin.dataset.pin || '').trim();
+      if (!activeId || !CONSOLE_ZONES_MAP[activeId]) return;
+
+      e.preventDefault();
+      pin.setPointerCapture?.(e.pointerId);
+    });
+
+    mapEl.addEventListener('pointermove', (e) => {
+      if (!activePin || !activeId || !calibrationModeActive) return;
+      const rect = mapEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const left = Math.min(100, Math.max(0, Number((((e.clientX - rect.left) / rect.width) * 100).toFixed(1))));
+      const top = Math.min(100, Math.max(0, Number((((e.clientY - rect.top) / rect.height) * 100).toFixed(1))));
+
+      CONSOLE_ZONES_MAP[activeId].left = left;
+      CONSOLE_ZONES_MAP[activeId].top = top;
+      activePin.style.left = `${left}%`;
+      activePin.style.top = `${top}%`;
+    });
+
+    const releasePin = () => {
+      if (!activePin) return;
+      activePin = null;
+      activeId = null;
+    };
+
+    mapEl.addEventListener('pointerup', releasePin);
+    mapEl.addEventListener('pointercancel', releasePin);
+    calibrationDragBound = true;
+  }
+}
+
+function setCalibrationState(active) {
+  calibrationModeActive = active;
+  const btn = document.getElementById('btn-calibrate-pins');
+  const label = document.getElementById('btn-calibrate-pins-label');
+  document.body.classList.toggle('calib-mode-active', active);
+
+  if (btn) {
+    btn.classList.toggle('ring-2', active);
+    btn.classList.toggle('ring-amber-400', active);
+    btn.classList.toggle('text-amber-200', active);
+  }
+  if (label) {
+    label.textContent = active ? 'Guardar y salir' : 'Calibrar pines';
+  }
+
+  if (active) {
+    enableConsolePinDragging();
+  }
+}
+
+async function handleCalibrateButtonClick() {
+  if (calibrationModeActive) {
+    setCalibrationState(false);
+    exportConsoleZonesMap();
+    showToast?.('Calibración exportada y modo desactivado.', 'success');
+    return;
+  }
+
+  if (!isCalibrationUnlocked()) {
+    const pin = window.prompt('Ingresa el PIN para calibrar pines:');
+    if (!pin) return;
+    const digest = await hashPinSha256(pin.trim());
+    if (digest !== CALIB_PIN_HASH) {
+      showToast?.('PIN incorrecto.', 'error');
+      return;
+    }
+    sessionStorage.setItem(CALIB_PIN_SESSION, '1');
+  }
+
+  setCalibrationState(true);
+  showToast?.('Modo calibración activo: arrastra los pines y pulsa "Guardar y salir".', 'info');
+}   
+    
 function getOperatorInitials(name) {
   const key = normalizePersonKey(name);
   if (!key || key === '-' || key === '\u2013' || key === '\u2014') return '--';
