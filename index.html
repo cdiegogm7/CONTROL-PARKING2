@@ -1080,8 +1080,8 @@
           </div>
         </div>
         </div>
-
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          
         <!-- Tarjeta Relevos 13:30 según Programación de Zonas -->
         <div id="handoff-1330-card" class="min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3 h-full">
         <div class="flex items-center justify-between gap-2">
@@ -1118,7 +1118,7 @@
           </div>
 
           <p class="text-sm text-slate-600 leading-relaxed">
-            Por defecto, la app guarda los datos en tu navegador (<strong>Modo Local</strong>). Compartir información con los compañeros del turno de mañana y tarde, pega aquí la URL de una base de datos gratuita de <strong>Firebase Realtime Database que te comparte el administrador</strong>:
+            Por defecto, la app guarda los datos en tu navegador (<strong>Modo Local</strong>). Para compartir información con los compañeros del turno de mañana y tarde, pega aquí la URL de una base de datos gratuita de <strong>Firebase Realtime Database que te comparte el administrador</strong>:
           </p>
 
           <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -1144,6 +1144,52 @@
           </div>
         </div>
         </div>
+
+        <!-- Plano Interactivo de Consolas (Solo Programación de Zonas) -->
+        <div id="console-map-section" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">
+                Mapa de Consolas por Zonas (1–18)
+              </h3>
+              <p class="text-[11px] text-slate-500">
+                Iniciales y nombre según el día y turno activos (sin lecturas extra a Firebase).
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label for="map-shift-select" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                Turno
+              </label>
+              <select
+                id="map-shift-select"
+                onchange="renderConsoleMapFromSchedule()"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="morning">Mañana</option>
+                <option value="afternoon">Tarde</option>
+                <option value="night">Noche</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="relative w-full max-h-[300px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
+            <div id="console-map-canvas" class="relative inline-block max-w-full">
+              <img
+                src="CONSOLAS_CC.jpg"
+                alt="Distribución de consolas del Control Center"
+                class="max-h-[300px] w-auto max-w-full object-contain block select-none"
+              />
+              <div id="console-map-pins" class="absolute inset-0"></div>
+            </div>
+          </div>
+
+          <div id="console-map-detail" class="text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            Toca o haz clic en una consola (1–18) para ver su zona y los operadores de Mañana, Tarde y Noche.
+          </div>
+        </div>
+    </section>
+      
+      
         </section>
         </main>
 
