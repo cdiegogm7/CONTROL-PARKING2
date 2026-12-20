@@ -1697,7 +1697,29 @@
       clearBtn?.classList.remove('hidden');
       summary.innerHTML = `Hoja <strong>${escapeHtml(state.weeklySchedule.sheetName)}</strong> · Día detectado: <strong>${escapeHtml(activeDay)}</strong>.`;
     }
-
+    function sanitizeForRtdb(value, fallbackPrefix = 'k') {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'number' && !Number.isFinite(value)) return null;
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) {
+    return value.map((item, i) => sanitizeForRtdb(item, `${fallbackPrefix}_${i}`));
+  }
+    if (typeof value === 'object') {
+    const out = {};
+    let idx = 0;
+    for (const [rawKey, rawVal] of Object.entries(value)) {
+      const normalized = String(rawKey ?? '')
+        .replace(/[.$#[\]/]/g, '_')
+        .trim();
+      const key = normalized || `${fallbackPrefix}_${idx}`;
+      idx += 1;
+      out[key] = sanitizeForRtdb(rawVal, key);
+    }
+    return out;
+  }
+  return value;
+}
+  
     function setupWeeklyScheduleUploader() {
       const input = document.getElementById('weekly-schedule-file');
       if (!input) return;
@@ -1712,10 +1734,11 @@
           const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
           if (baseUrl) {
             try {
+              const safeSchedule = sanitizeForRtdb(parsed);
               const res = await fetch(`${baseUrl}/cc_parking_weekly_schedule.json`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(parsed)
+                body: JSON.stringify(safeSchedule)
               });
               if (!res.ok) throw new Error('Error al guardar en Firebase');
               updateSyncUI(true, 'Sincronizado');
