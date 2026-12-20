@@ -4420,13 +4420,14 @@ function showConsoleDetail(consNum) {
   let draggingPin = null;
   let dragNum = null;
 
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.textContent = 'Calibrar pines';
-  btn.style.cssText =
-    'position:fixed;bottom:16px;right:16px;z-index:9999;padding:8px 12px;border-radius:8px;' +
-    'background:#0f172a;color:#fff;font-size:12px;font-weight:700;border:1px solid #38bdf8;cursor:pointer;';
-  document.body.appendChild(btn);
+const btn = document.createElement('button');
+btn.id = 'btn-floating-calibrate-legacy';
+btn.type = 'button';
+btn.textContent = 'Calibrar pines';
+btn.style.cssText =
+  'position:fixed;bottom:16px;right:16px;z-index:9999;padding:8px 12px;border-radius:8px;' +
+  'background:#0f172a;color:#fff;font-size:12px;font-weight:700;border:1px solid #38bdf8;cursor:pointer;display:none;';
+document.body.appendChild(btn);
 
   // Evita que renderConsoleMapFromSchedule pise las posiciones mientras arrastras
   const origRender = window.renderConsoleMapFromSchedule;
