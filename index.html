@@ -4270,6 +4270,72 @@ function showConsoleDetail(consNum) {
     <b>Noche:</b> ${fmt(info.night)}
   `;
 }   
+(function enableConsolePinCalibration() {
+  const section = document.getElementById('console-map-section');
+  const canvas = document.getElementById('console-map-canvas');
+  if (!section || !canvas) return;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btn-calibrate-pins';
+  btn.textContent = 'Calibrar pines';
+  btn.className = 'text-xs px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+
+  const headerControls = section.querySelector('select')?.parentElement;
+  if (headerControls) headerControls.appendChild(btn);
+
+  let calibrating = false;
+  let activePin = null;
+
+  btn.addEventListener('click', () => {
+    calibrating = !calibrating;
+    btn.classList.toggle('bg-sky-600', calibrating);
+    btn.classList.toggle('text-white', calibrating);
+    btn.textContent = calibrating ? 'Copiar JSON y salir' : 'Calibrar pines';
+
+    if (!calibrating) {
+      const exported = {};
+      Object.entries(CONSOLE_ZONES_MAP).forEach(([num, cfg]) => {
+        exported[num] = {
+          top: Number(cfg.top.toFixed(1)),
+          left: Number(cfg.left.toFixed(1)),
+          zone: cfg.zone
+        };
+      });
+      const text = 'const CONSOLE_ZONES_MAP = ' + JSON.stringify(exported, null, 2) + ';';
+      navigator.clipboard?.writeText(text).catch(() => {});
+      console.log(text);
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!calibrating) return;
+    const pin = e.target.closest('.cons-pin');
+    if (!pin) return;
+    activePin = pin;
+    pin.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!calibrating || !activePin) return;
+    const rect = canvas.getBoundingClientRect();
+    const left = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const top = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    const num = Number(activePin.dataset.consPin);
+
+    activePin.style.left = `${left.toFixed(1)}%`;
+    activePin.style.top = `${top.toFixed(1)}%`;
+    if (CONSOLE_ZONES_MAP[num]) {
+      CONSOLE_ZONES_MAP[num].left = left;
+      CONSOLE_ZONES_MAP[num].top = top;
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    activePin = null;
+  });
+})();
   </script>
 </body>
 </html>
