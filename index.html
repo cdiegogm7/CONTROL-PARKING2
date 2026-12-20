@@ -4304,14 +4304,18 @@ function setCalibrationState(active) {
 }
 
 async function handleCalibrateButtonClick() {
-  if (calibrationModeActive) {
-    setCalibrationState(false);
-    exportConsoleZonesMap();
-    showToast?.('Calibración exportada y modo desactivado.', 'success');
+  const legacyBtn = document.getElementById('btn-floating-calibrate-legacy');
+  const label = document.getElementById('btn-calibrate-pins-label');
+  const btn = document.getElementById('btn-calibrate-pins');
+
+  if (!legacyBtn) {
+    showToast?.('No se encontró el motor de calibración.', 'error');
     return;
   }
 
-  if (!isCalibrationUnlocked()) {
+  const isOpen = legacyBtn.textContent.trim() === 'Copiar JSON y salir';
+
+  if (!isOpen && !isCalibrationUnlocked()) {
     const pin = window.prompt('Ingresa el PIN para calibrar pines:');
     if (!pin) return;
     const digest = await hashPinSha256(pin.trim());
@@ -4322,9 +4326,21 @@ async function handleCalibrateButtonClick() {
     sessionStorage.setItem(CALIB_PIN_SESSION, '1');
   }
 
-  setCalibrationState(true);
-  showToast?.('Modo calibración activo: arrastra los pines y pulsa "Guardar y salir".', 'info');
-}   
+  legacyBtn.click();
+
+  const active = legacyBtn.textContent.trim() === 'Copiar JSON y salir';
+  calibrationModeActive = active;
+  document.body.classList.toggle('calib-mode-active', active);
+
+  if (btn) {
+    btn.classList.toggle('ring-2', active);
+    btn.classList.toggle('ring-amber-400', active);
+    btn.classList.toggle('text-amber-200', active);
+  }
+  if (label) {
+    label.textContent = active ? 'Guardar y salir' : 'Calibrar pines';
+  }
+}
     
 function getOperatorInitials(name) {
   const key = normalizePersonKey(name);
