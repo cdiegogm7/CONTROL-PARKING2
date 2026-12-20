@@ -72,6 +72,14 @@
       background: #94a3b8;
       border-radius: 9999px;
     }
+
+    .op-match-bold {
+    font-weight: 800;
+    color: #0f172a;
+    background: rgba(250, 204, 21, 0.25);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
  
    /* Estilos del Mapa Interactivo de Consolas */
 #console-map-section .cons-pin {
@@ -1854,6 +1862,27 @@ function getExcelRowPalette(zoneName) {
     };
   });
 }
+
+    function normalizeOpSearchText(text) {
+    return String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+  function formatOperatorCellHtml(personName, filterQuery) {
+  const raw = String(personName ?? '').trim();
+  const safe = typeof escapeHtml === 'function' ? escapeHtml(raw || '-') : (raw || '-');
+  if (!raw || raw === '-' || raw === '—' || raw === '–') return safe;
+
+  const q = normalizeOpSearchText(filterQuery);
+  if (!q) return safe;
+
+  return normalizeOpSearchText(raw).includes(q)
+    ? `<span class="op-match-bold">${safe}</span>`
+    : safe;
+}
     
    function renderDailyScheduleFromExcel() {
       const dateInput = document.getElementById('daily-schedule-date');
@@ -2015,9 +2044,9 @@ function getExcelRowPalette(zoneName) {
                     ${matches.map(r => `
                       <tr>
                         <td class="py-1.5 px-2.5 font-semibold text-slate-800">${escapeHtml(r.zone)}</td>
-                        ${sM ? `<td class="py-1.5 px-2">${escapeHtml(r.morning?.person || '-')}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.morning?.cons || '')}</td>` : ''}
-                        ${sT ? `<td class="py-1.5 px-2">${escapeHtml(r.afternoon?.person || '-')}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.afternoon?.cons || '')}</td>` : ''}
-                        ${sN ? `<td class="py-1.5 px-2">${escapeHtml(r.night?.person || '-')}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.night?.cons || '')}</td>` : ''}
+                       ${sM ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.morning?.person || '-', searchQ)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.morning?.cons || '')}</td>` : ''}
+                      ${sT ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.afternoon?.person || '-', searchQ)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.afternoon?.cons || '')}</td>` : ''}
+                      ${sN ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.night?.person || '-', searchQ)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.night?.cons || '')}</td>` : ''}
                       </tr>
                     `).join('')}
                   </tbody>
