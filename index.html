@@ -2089,6 +2089,8 @@ function getExcelRowPalette(zoneName) {
         </tbody>
         </table>
       `;
+      window.__lastDailyRows = rows;
+      renderConsoleMapFromSchedule(rows);
      renderHandoff1330FromSchedule(activeDayLabel);
     }
    
