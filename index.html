@@ -4141,6 +4141,133 @@ function startFirebasePolling() {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
     }
+  
+ const OPERATOR_INITIALS = {
+  'OSCAR BULLA': 'OB', 'NESTOR GARCIA': 'NJG', 'MANUEL ABRIL': 'MA',
+  'LEONARDO SANCHEZ': 'LS', 'PABLO MUÑOZ': 'PM', 'GERMAN FIGUEROA': 'GF',
+  'LUIS FERNEY BLANCO': 'LFB', 'LUIS BLANCO': 'LFB', 'LINA PEÑA': 'LMP',
+  'NESTOR LOZANO': 'NDL', 'YEISON TORO': 'YT', 'DARVIS CARDONA': 'DC',
+  'DEYVID CASTILLO': 'DHC', 'EDWIND SANCHEZ': 'ES', 'JULIAN CADAUID': 'JCR',
+  'JEISON SIERRA': 'JS', 'DANIEL HERNANDEZ': 'DHB', 'ANDRES ESCOBAR': 'JAE',
+  'JHON GUEVARA': 'JJG', 'SEBASTIAN RODAS': 'SRO',
+  'DIEGO GUZMAN': 'DG', 'CESAR PABON': 'CAP', 'FREDY BOHORQUEZ': 'FBR',
+  'GIOVANI SUAREZ': 'GSB', 'JULIO PACHON': 'JAP', 'YECID BELTRAN': 'YBP',
+  'JHON ESQUIVEL': 'JES', 'GERMAN HERNANDEZ': 'GH', 'ERIKA VANEGAS': 'KVG',
+  'HERNAN GALLEGO': 'HG', 'CRISTIAN MORENO': 'CMC', 'BISMARK FLOREZ': 'BK',
+  'EDWIN RODRIGUEZ': 'EMR', 'JUAN GARZON': 'JEG', 'LUIS CAGUA': 'LAC',
+  'MAGDA GARCIA': 'MGT', 'MARCO MERCHAN': 'MM', 'CARLOS BARRIOS': 'CBD',
+  'HANIER DAVILA': 'HD', 'ARNOL CHAVEZ': 'ARN', 'JUAN HENAO': 'JLH',
+  'CARLOS DUQUE': 'CED', 'CAMILO MOYA': 'CMG', 'MAIKOL LINARES': 'MLR',
+  'CAROLINA GARCIA': 'CG', 'LAURA ROMERO': 'LRM', 'PAULA RAMIREZ': 'MPR',
+  'FELIPE MARTINEZ': 'JFM'
+};
+
+const CONSOLE_ZONES_MAP = {
+  1:  { top: 28, left: 36, zone: 'OPERADOR FLEXIBLE' },
+  2:  { top: 30, left: 45, zone: 'INTEGRADOR' },
+  3:  { top: 28, left: 54, zone: 'RURAL-ORI-NORTE' },
+  4:  { top: 47, left: 26, zone: 'RURAL-ORI-SUR' },
+  5:  { top: 50, left: 37, zone: 'MAGDALENA' },
+  6:  { top: 50, left: 49, zone: 'PRIMER IMPACTO AT' },
+  7:  { top: 46, left: 60, zone: 'PRIMER IMPACTO' },
+  8:  { top: 69, left: 25, zone: 'RURAL-OCCI-SUR' },
+  9:  { top: 73, left: 36, zone: 'RURAL-OCCI-NORTE' },
+  10: { top: 74, left: 49, zone: 'COORDINADOR' },
+  11: { top: 70, left: 61, zone: 'ALTA TENSIÓN' },
+  12: { top: 88, left: 67, zone: 'METRO-NOR-ORI' },
+  13: { top: 76, left: 77, zone: 'METRO-NOR-OCCI' },
+  14: { top: 20, left: 85, zone: 'METRO-CEN-OCCI' },
+  15: { top: 42, left: 85, zone: 'METRO-CEN-ORI' },
+  16: { top: 86, left: 89, zone: 'INTEGRADOR DE SEGUIMIENTO' },
+  17: { top: 22, left: 12, zone: 'METRO-SUR-ORI' },
+  18: { top: 22, left: 19, zone: 'METRO-SUR-OCCI' }
+};
+
+function getOperatorInitials(name) {
+  const key = normalizePersonKey(name);
+  if (!key || key === '-' || key === '\u2013' || key === '\u2014') return '--';
+  if (OPERATOR_INITIALS[key]) return OPERATOR_INITIALS[key];
+  return key.split(' ').slice(0, 3).map(p => p[0]).join('');
+}
+
+function formatCompactOperatorName(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length || parts[0] === '-' || parts[0] === '\u2013' || parts[0] === '\u2014') return 'Libre'; 
+  return parts.length >= 2 ? `${parts[0]} ${parts[1][0]}.` : parts[0];
+}
+
+function parseConsoleNumbers(rawCons) {
+  return String(rawCons || '')
+    .split(/[,/;&-]+/)
+    .map(tok => parseInt(tok.replace(/\D+/g, ''), 10))
+    .filter(n => Number.isInteger(n) && n >= 1 && n <= 18);
+}
+
+function renderConsoleMapFromSchedule(rowsArg) {
+  const pinsEl = document.getElementById('console-map-pins');
+  if (!pinsEl) return;
+
+  const shiftKey = document.getElementById('map-shift-select')?.value || 'morning';
+  const rows = Array.isArray(rowsArg) ? rowsArg : (window.__lastDailyRows || []);
+  const byCons = {};
+
+  rows.forEach(row => {
+    [['morning', row.morning], ['afternoon', row.afternoon], ['night', row.night]].forEach(([slot, data]) => {
+      const person = String(data?.person || '').trim();
+      if (!person || person === '-' || person === '\u2013' || person === '\u2014') return;
+      parseConsoleNumbers(data?.cons).forEach(consNum => {
+        byCons[consNum] = {
+          ...(byCons[consNum] || {}),
+          zone: row.zone || CONSOLE_ZONES_MAP[consNum]?.zone || '',
+          [slot]: person
+        };
+      });
+    });
+  });
+
+  window.__lastConsoleByNum = byCons;
+
+  pinsEl.innerHTML = Object.entries(CONSOLE_ZONES_MAP).map(([num, cfg]) => {
+    const info = byCons[num] || {};
+    const person = info[shiftKey] || '';
+    const initials = getOperatorInitials(person);
+    const shortName = formatCompactOperatorName(person);
+    const stateCls = person ? 'is-assigned' : 'is-empty';
+
+    return `
+      <button
+        type="button"
+        class="cons-pin ${stateCls}"
+        data-cons-pin="${num}"
+        style="top: ${cfg.top}%; left: ${cfg.left}%;"
+        onclick="showConsoleDetail(${num})"
+        title="Consola ${num} · ${escapeHtml(info.zone || cfg.zone)}: ${escapeHtml(person || 'Sin asignar')}"
+      >
+        <span class="pin-top">C${num} · ${escapeHtml(initials)}</span>
+        <span class="pin-name">${escapeHtml(shortName)}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function showConsoleDetail(consNum) {
+  const detailEl = document.getElementById('console-map-detail');
+  const cfg = CONSOLE_ZONES_MAP[consNum];
+  const info = (window.__lastConsoleByNum || {})[consNum] || {};
+  if (!detailEl || !cfg) return;
+
+  document.querySelectorAll('#console-map-section .cons-pin').forEach(btn => {
+    btn.classList.toggle('is-active', Number(btn.dataset.consPin) === Number(consNum));
+  });
+
+  const fmt = p => p ? `${escapeHtml(p)} (${escapeHtml(getOperatorInitials(p))})` : 'Sin asignar';
+  detailEl.innerHTML = `
+    <strong class="text-slate-900">Consola ${consNum} · ${escapeHtml(info.zone || cfg.zone)}</strong> —
+    <b>Mañana:</b> ${fmt(info.morning)} ·
+    <b>Tarde:</b> ${fmt(info.afternoon)} ·
+    <b>Noche:</b> ${fmt(info.night)}
+  `;
+}   
   </script>
 </body>
 </html>
