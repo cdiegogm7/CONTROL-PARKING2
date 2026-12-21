@@ -94,7 +94,14 @@
 #console-map-section .cons-pin.is-dual-right {
   transform: translate(calc(-50% + 34px), -50%);
 }
- 
+
+#console-map-section .cons-pin.is-dual-offset {
+  transform: translate(
+    calc(-50% + var(--dual-dx, 0px)),
+    calc(-50% + var(--dual-dy, 0px))
+  );
+}    
+    
    /* Estilos del Mapa Interactivo de Consolas */
 #console-map-section .cons-pin {
   position: absolute;
@@ -4419,7 +4426,26 @@ function isWeekendDate(dateStr, dayLabel = '') {
   const d = new Date(`${dateStr}T12:00:00-05:00`);
   const day = d.getDay(); // 0 = domingo, 6 = sábado
   return day === 0 || day === 6;
-}    
+}   
+
+  // Offsets extra (en px) SOLO para la vista dual "Mañana + Tarde"
+// dx: horizontal, dy: vertical (negativo sube, positivo baja)
+window.DUAL_MT_OFFSETS = {
+  // Base general dual 
+  default: {
+    morning:   { dx: -34, dy: 0 },
+    afternoon: { dx:  34, dy: 0 }
+  },
+  // Ajustes finos para evitar choques en el plano
+  4:  { morning: { dx: -36, dy: 4  }, afternoon: { dx: 26, dy: 4  } },
+  8:  { morning: { dx:  44, dy: 4  }, afternoon: { dx: 96, dy: 4  } },
+  11: { morning: { dx: -40, dy: 0  }, afternoon: { dx: 26, dy: 0  } },
+  12: { morning: { dx:  42, dy: 0  }, afternoon: { dx: 98, dy: 0  } },
+  14: { morning: { dx: -40, dy: 0  }, afternoon: { dx: 24, dy: 0  } },
+  15: { morning: { dx:  42, dy: 0  }, afternoon: { dx: 98, dy: 0  } },
+  17: { morning: { dx: -40, dy: 0  }, afternoon: { dx: 24, dy: 0  } },
+  18: { morning: { dx:  42, dy: 0  }, afternoon: { dx: 98, dy: 0  } }
+};  
     
 function renderConsoleMapFromSchedule(rowsArg) {
   const pinsEl = document.getElementById('console-map-pins');
@@ -4460,39 +4486,46 @@ function renderConsoleMapFromSchedule(rowsArg) {
 
     const isDualMT = shiftKey === 'morning_afternoon' && !isCalibratingActive;
 
-    function buildPinHtml(num, cfg, info, slotKey, extraClass = '') {
-    const person = String(info?.[slotKey] || '').trim();
-    const initials = getOperatorInitials(person);
-    const shortName = formatCompactOperatorName(person);
-    const stateCls = person ? 'is-assigned' : 'is-empty';
-    const slotTag = slotKey === 'afternoon' ? 'T' : 'M';
-    const zoneLabel = info?.zone || cfg.zone || '';
+  function buildPinHtml(num, cfg, info, slotKey, extraClass = '', offset = { dx: 0, dy: 0 }) {
+  const person = String(info?.[slotKey] || '').trim();
+  const initials = getOperatorInitials(person);
+  const shortName = formatCompactOperatorName(person);
+  const stateCls = person ? 'is-assigned' : 'is-empty';
+  const slotTag = slotKey === 'afternoon' ? 'T' : 'M';
+  const zoneLabel = info?.zone || cfg.zone || '';
 
-    return `
-      <button
-        type="button"
-        class="cons-pin ${stateCls} ${extraClass}"
-        data-cons-pin="${num}"
-        data-pin-slot="${slotKey}"
-        style="top: ${cfg.top}%; left: ${cfg.left}%;"
-        onclick="showConsoleDetail(${num})"
-        title="Consola ${num} (${slotTag}) · ${escapeHtml(zoneLabel)}: ${escapeHtml(person || 'Sin asignar')}"
-      >
-        <span class="pin-top">C${num}·${slotTag} · ${escapeHtml(initials)}</span>
-        <span class="pin-name">${escapeHtml(shortName)}</span>
-      </button>
-    `;
-  }
+  return `
+    <button
+      type="button"
+      class="cons-pin ${stateCls} ${extraClass}"
+      data-cons-pin="${num}"
+      data-pin-slot="${slotKey}"
+      style="top: ${cfg.top}%; left: ${cfg.left}%; --dual-dx: ${offset.dx}px; --dual-dy: ${offset.dy}px;"
+      onclick="showConsoleDetail(${num})"
+      title="Consola ${num} (${slotTag}) · ${escapeHtml(zoneLabel)}: ${escapeHtml(person || 'Sin asignar')}"
+    >
+      <span class="pin-top">C${num}·${slotTag} · ${escapeHtml(initials)}</span>
+      <span class="pin-name">${escapeHtml(shortName)}</span>
+    </button>
+  `;
+}
 
   pinsEl.innerHTML = Object.entries(CONSOLE_ZONES_MAP).map(([num, cfg]) => {
     const info = byCons[num] || {};
 
     if (isDualMT) {
-      return (
-        buildPinHtml(num, cfg, info, 'morning', 'is-dual-left') +
-        buildPinHtml(num, cfg, info, 'afternoon', 'is-afternoon-dual is-dual-right')
-      );
-    }
+        const offsets = window.DUAL_MT_OFFSETS || {
+          default: { morning: { dx: -34, dy: 0 }, afternoon: { dx: 34, dy: 0 } }
+        };
+        const custom = offsets[Number(num)] || {};
+        const mOff = custom.morning   || offsets.default.morning;
+        const tOff = custom.afternoon || offsets.default.afternoon;
+
+        return (
+          buildPinHtml(num, cfg, info, 'morning', 'is-dual-offset', mOff) +
+          buildPinHtml(num, cfg, info, 'afternoon', 'is-afternoon-dual is-dual-offset', tOff)
+        );
+      }
 
     const slotKey = shiftKey === 'morning_afternoon' ? 'morning' : shiftKey;
     return buildPinHtml(num, cfg, info, slotKey);
