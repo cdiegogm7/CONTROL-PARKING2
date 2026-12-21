@@ -80,6 +80,20 @@
     padding: 0;
     border-radius: 0;
   }
+
+  #console-map-section .cons-pin.is-afternoon-dual {
+  background: rgba(185, 28, 28, 0.94);
+  border-color: #fecaca;
+  color: #ffffff;
+}
+
+#console-map-section .cons-pin.is-dual-left {
+  transform: translate(calc(-50% - 34px), -50%);
+}
+
+#console-map-section .cons-pin.is-dual-right {
+  transform: translate(calc(-50% + 34px), -50%);
+}
  
    /* Estilos del Mapa Interactivo de Consolas */
 #console-map-section .cons-pin {
@@ -1226,6 +1240,7 @@
               >
                 <option value="morning">Mañana</option>
                 <option value="afternoon">Tarde</option>
+                <option value="morning_afternoon">Mañana + Tarde</option>
                 <option value="night">Noche</option>
               </select>
             </div>
@@ -4443,26 +4458,44 @@ function renderConsoleMapFromSchedule(rowsArg) {
 
   window.__lastConsoleByNum = byCons;
 
-  pinsEl.innerHTML = Object.entries(CONSOLE_ZONES_MAP).map(([num, cfg]) => {
-    const info = byCons[num] || {};
-    const person = info[shiftKey] || '';
+    const isDualMT = shiftKey === 'morning_afternoon' && !isCalibratingActive;
+
+    function buildPinHtml(num, cfg, info, slotKey, extraClass = '') {
+    const person = String(info?.[slotKey] || '').trim();
     const initials = getOperatorInitials(person);
     const shortName = formatCompactOperatorName(person);
     const stateCls = person ? 'is-assigned' : 'is-empty';
+    const slotTag = slotKey === 'afternoon' ? 'T' : 'M';
+    const zoneLabel = info?.zone || cfg.zone || '';
 
     return `
       <button
         type="button"
-        class="cons-pin ${stateCls}"
+        class="cons-pin ${stateCls} ${extraClass}"
         data-cons-pin="${num}"
+        data-pin-slot="${slotKey}"
         style="top: ${cfg.top}%; left: ${cfg.left}%;"
         onclick="showConsoleDetail(${num})"
-        title="Consola ${num} · ${escapeHtml(info.zone || cfg.zone)}: ${escapeHtml(person || 'Sin asignar')}"
+        title="Consola ${num} (${slotTag}) · ${escapeHtml(zoneLabel)}: ${escapeHtml(person || 'Sin asignar')}"
       >
-        <span class="pin-top">C${num} · ${escapeHtml(initials)}</span>
+        <span class="pin-top">C${num}·${slotTag} · ${escapeHtml(initials)}</span>
         <span class="pin-name">${escapeHtml(shortName)}</span>
       </button>
     `;
+  }
+
+  pinsEl.innerHTML = Object.entries(CONSOLE_ZONES_MAP).map(([num, cfg]) => {
+    const info = byCons[num] || {};
+
+    if (isDualMT) {
+      return (
+        buildPinHtml(num, cfg, info, 'morning', 'is-dual-left') +
+        buildPinHtml(num, cfg, info, 'afternoon', 'is-afternoon-dual is-dual-right')
+      );
+    }
+
+    const slotKey = shiftKey === 'morning_afternoon' ? 'morning' : shiftKey;
+    return buildPinHtml(num, cfg, info, slotKey);
   }).join('');
 }
 
@@ -4484,7 +4517,7 @@ function showConsoleDetail(consNum) {
     <b>Noche:</b> ${fmt(info.night)}
   `;
 } 
-    (function fixConsolePinDrag() {
+  (function fixConsolePinDrag() {
   const canvas = document.getElementById('console-map-canvas');
   const pinsWrap = document.getElementById('console-map-pins');
   if (!canvas || !pinsWrap || typeof CONSOLE_ZONES_MAP === 'undefined') return;
