@@ -4557,15 +4557,15 @@ function renderConsoleMapFromSchedule(rowsArg) {
 
   entries.sort((a, b) => a.priority - b.priority);
 
+  const zonesByCons = {};
+
   entries.forEach(({ row, slot, data, person, targetCons, priority }) => {
     if (!Number.isFinite(targetCons)) return;
     if (!byCons[targetCons]) byCons[targetCons] = {};
     if (byCons[targetCons][slot] && priority === 1) return;
 
-    byCons[targetCons][slot] = {
-      person,
-      zone: row?.zone || data?.zone || CONSOLE_ZONES_MAP[targetCons]?.zone || ''
-    };
+    byCons[targetCons][slot] = person;
+    zonesByCons[targetCons] = row?.zone || data?.zone || CONSOLE_ZONES_MAP[targetCons]?.zone || zonesByCons[targetCons] || '';
   });
 
   window.__lastConsoleByNum = byCons;
