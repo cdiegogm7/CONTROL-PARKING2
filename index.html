@@ -4391,10 +4391,38 @@ function parseConsoleNumbers(rawCons) {
     .filter(n => Number.isInteger(n) && n >= 1 && n <= 18);
 }
 
+function isWeekendDate(dateStr, dayLabel = '') {
+  const normLabel = String(dayLabel || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  if (/\b(sabado|domingo)\b/.test(normLabel)) return true;
+  if (/\b(lunes|martes|miercoles|jueves|viernes)\b/.test(normLabel)) return false;
+
+  if (!dateStr) return false;
+  const d = new Date(`${dateStr}T12:00:00-05:00`);
+  const day = d.getDay(); // 0 = domingo, 6 = sábado
+  return day === 0 || day === 6;
+}    
+    
 function renderConsoleMapFromSchedule(rowsArg) {
   const pinsEl = document.getElementById('console-map-pins');
   if (!pinsEl) return;
+  const selectedDate = document.getElementById('daily-schedule-date')?.value || '';
+  const selectedDayLabel = document.getElementById('daily-schedule-day-select')?.value || '';
+  const isCalibratingActive = Boolean(
+    window.isCalibrating ||
+    document.body.classList.contains('is-calibrating')
+  );
 
+  if (isWeekendDate(selectedDate, selectedDayLabel) && !isCalibratingActive) {
+    pinsEl.innerHTML = '';
+    pinsEl.style.display = 'none';
+    return;
+  }
+
+  pinsEl.style.display = '';
   const shiftKey = document.getElementById('map-shift-select')?.value || 'morning';
   const rows = Array.isArray(rowsArg) ? rowsArg : (window.__lastDailyRows || []);
   const byCons = {};
