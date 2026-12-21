@@ -4503,11 +4503,14 @@ const FORCED_CONSOLE_BY_ROLE = {
   MAGDALENA_FALLAS_PDL: 5,
 };
 
-function resolveConsoleForRow(row, slot, data, fallbackConsNum) {
-  const roleKey = String(
-    data?.role || data?.key || row?.role || row?.key || row?.zona || data?.zone || ''
+function getConsoleRowRole(row, data) {
+  return String(
+    row?.zone || data?.role || data?.key || row?.role || row?.key || row?.zona || data?.zone || ''
   ).trim().toUpperCase();
+}
 
+function resolveConsoleForRow(row, slot, data, fallbackConsNum) {
+  const roleKey = getConsoleRowRole(row, data);
   if (Object.prototype.hasOwnProperty.call(FORCED_CONSOLE_BY_ROLE, roleKey)) {
     return FORCED_CONSOLE_BY_ROLE[roleKey];
   }
@@ -4515,9 +4518,7 @@ function resolveConsoleForRow(row, slot, data, fallbackConsNum) {
 }
 
 function isFallasPdlRow(row, data) {
-  const roleKey = String(
-    data?.role || data?.key || row?.role || row?.key || row?.zona || data?.zone || ''
-  ).trim().toUpperCase();
+  const roleKey = getConsoleRowRole(row, data);
   return roleKey.includes('FALLAS_PDL');
 }
     
