@@ -4496,6 +4496,30 @@ window.DUAL_MT_OFFSETS = {
     "afternoon": { "dx": 34, "dy": 0 }
   }
 };
+
+const FORCED_CONSOLE_BY_ROLE = {
+  RURAL_OCC_SUR_FALLAS_PDL: 8,
+  RURAL_OCC_NOR_FALLAS_PDL: 9,
+  MAGDALENA_FALLAS_PDL: 5,
+};
+
+function resolveConsoleForRow(row, slot, data, fallbackConsNum) {
+  const roleKey = String(
+    data?.role || data?.key || row?.role || row?.key || row?.zona || data?.zone || ''
+  ).trim().toUpperCase();
+
+  if (Object.prototype.hasOwnProperty.call(FORCED_CONSOLE_BY_ROLE, roleKey)) {
+    return FORCED_CONSOLE_BY_ROLE[roleKey];
+  }
+  return Number(data?.console ?? data?.consola ?? row?.console ?? row?.consola ?? fallbackConsNum);
+}
+
+function isFallasPdlRow(row, data) {
+  const roleKey = String(
+    data?.role || data?.key || row?.role || row?.key || row?.zona || data?.zone || ''
+  ).trim().toUpperCase();
+  return roleKey.includes('FALLAS_PDL');
+}
     
 function renderConsoleMapFromSchedule(rowsArg) {
   const pinsEl = document.getElementById('console-map-pins');
@@ -4518,18 +4542,30 @@ function renderConsoleMapFromSchedule(rowsArg) {
   const rows = Array.isArray(rowsArg) ? rowsArg : (window.__lastDailyRows || []);
   const byCons = {};
 
+  const entries = [];
   rows.forEach(row => {
     [['morning', row.morning], ['afternoon', row.afternoon], ['night', row.night]].forEach(([slot, data]) => {
       const person = String(data?.person || '').trim();
       if (!person || person === '-' || person === '\u2013' || person === '\u2014') return;
       parseConsoleNumbers(data?.cons).forEach(consNum => {
-        byCons[consNum] = {
-          ...(byCons[consNum] || {}),
-          zone: row.zone || CONSOLE_ZONES_MAP[consNum]?.zone || '',
-          [slot]: person
-        };
+        const targetCons = resolveConsoleForRow(row, slot, data, consNum);
+        const priority = isFallasPdlRow(row, data) ? 0 : 1;
+        entries.push({ row, slot, data, person, targetCons, priority });
       });
     });
+  });
+
+  entries.sort((a, b) => a.priority - b.priority);
+
+  entries.forEach(({ row, slot, data, person, targetCons, priority }) => {
+    if (!Number.isFinite(targetCons)) return;
+    if (!byCons[targetCons]) byCons[targetCons] = {};
+    if (byCons[targetCons][slot] && priority === 1) return;
+
+    byCons[targetCons][slot] = {
+      person,
+      zone: row?.zone || data?.zone || CONSOLE_ZONES_MAP[targetCons]?.zone || ''
+    };
   });
 
   window.__lastConsoleByNum = byCons;
