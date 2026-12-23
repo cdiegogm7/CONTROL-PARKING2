@@ -1162,28 +1162,85 @@
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           
-        <!-- Tarjeta Relevos 13:30 según Programación de Zonas -->
-        <div id="handoff-1330-card" class="min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3 h-full">
-        <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-        <div class="p-2.5 rounded-xl bg-sky-100 text-sky-700">
-          <i data-lucide="clock" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h3 class="text-sm font-bold text-slate-900">Relevos 13:30</h3>
-          <p class="text-[11px] text-slate-500">Según la programación de zonas del día</p>
-        </div>
-      </div>
-      <span id="handoff-1330-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600">
-        0 personas
-      </span>
+    <!-- Sub-pestañas Relevos: 1. Cambio Turno Noche/Día | 2. Relevos 13:30 -->
+    <div id="handoff-tabs-wrapper" class="min-w-0 w-full h-full space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+    <div class="flex items-center gap-2" role="tablist" aria-label="Tipos de relevo">
+      <button
+        type="button"
+        id="handoff-tab-night-morning"
+        data-handoff-tab="night-morning"
+        onclick="switchHandoffTab('night-morning')"
+        class="handoff-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm"
+      >
+        Cambio Turno Noche / Día (06:00)
+      </button>
+      <button
+        type="button"
+        id="handoff-tab-1330"
+        data-handoff-tab="1330"
+        onclick="switchHandoffTab('1330')"
+        class="handoff-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100"
+      >
+        Relevos 13:30
+      </button>
     </div>
-    <div id="handoff-1330-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-      <p class="text-xs text-slate-400">
-        Aquí se mostrarán las personas que llegan a relevo a las 13:30 según la programación cargada.
-      </p>
+
+    <select
+      id="handoff-nm-filter"
+      onchange="if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();"
+      class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-700"
+    >
+      <option value="changes">Solo cambios de operador</option>
+      <option value="all">Todas las entregas</option>
+    </select>
+  </div>
+
+  <!-- Pestaña 1 (activa por defecto): Cambio Turno Noche / Día -->
+  <div id="handoff-panel-night-morning" class="handoff-tab-panel">
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">Cambio de Turno Noche → Día (06:00)</h3>
+          <p id="handoff-nm-subtitle" class="text-xs text-slate-500">
+            Zonas que entrega el turno noche del día anterior a la mañana activa
+          </p>
+        </div>
+        <span id="handoff-nm-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700">
+          0 entregas
+        </span>
+      </div>
+      <div id="handoff-nm-list" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs text-slate-600">
+        Cargando entrega de turno...
+      </div>
     </div>
   </div>
+
+  <!-- Pestaña 2: Relevos 13:30 -->
+  <div id="handoff-panel-1330" class="handoff-tab-panel hidden">
+    <div id="handoff-1330-card" class="min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3 h-full">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2.5 rounded-xl bg-sky-100 text-sky-700">
+            <i data-lucide="clock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Relevos 13:30</h3>
+            <p class="text-[11px] text-slate-500">Según la programación de zonas del día</p>
+          </div>
+        </div>
+        <span id="handoff-1330-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600">
+          0 personas
+        </span>
+      </div>
+      <div id="handoff-1330-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+        <p class="text-xs text-slate-400">
+          Aquí se mostrarán las personas que llegan a relevo a las 13:30 según la programación cargada.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
 
           <!-- Tarjeta Conexión Firebase Realtime Database -->
           <div class="min-w-0 w-full h-full bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
@@ -2170,6 +2227,8 @@ function getExcelRowPalette(zoneName) {
       window.__lastDailyRows = rows;
       renderConsoleMapFromSchedule(rows);
      renderHandoff1330FromSchedule(activeDayLabel);
+     renderNightToMorningHandoff(activeDayLabel);
+     switchHandoffTab(getActiveHandoffTab());
     }
    
     function matchTarget1330Zone(zoneText) {
@@ -2303,6 +2362,9 @@ function getExcelRowPalette(zoneName) {
       }
       if (typeof renderDailyScheduleFromExcel === 'function') {
         renderDailyScheduleFromExcel();
+      }
+      if (typeof switchHandoffTab === 'function') {
+        switchHandoffTab(getActiveHandoffTab());
       }
       if (state.firebaseUrl) {
         startFirebasePolling();
@@ -2844,6 +2906,160 @@ function startFirebasePolling() {
       }
       lucide.createIcons();
     }
+
+const HANDOFF_TAB_STORAGE_KEY = 'cc_parking_handoff_tab_v1';
+
+function getActiveHandoffTab() {
+  try {
+    const saved = sessionStorage.getItem(HANDOFF_TAB_STORAGE_KEY);
+    return saved === '1330' ? '1330' : 'night-morning';
+  } catch (e) {
+    return 'night-morning';
+  }
+}
+
+function switchHandoffTab(tabName) {
+  const target = tabName === '1330' ? '1330' : 'night-morning';
+  try {
+    sessionStorage.setItem(HANDOFF_TAB_STORAGE_KEY, target);
+  } catch (e) {}
+
+  const panelNM = document.getElementById('handoff-panel-night-morning');
+  const panel1330 = document.getElementById('handoff-panel-1330');
+  if (panelNM) panelNM.classList.toggle('hidden', target !== 'night-morning');
+  if (panel1330) panel1330.classList.toggle('hidden', target !== '1330');
+
+  document.querySelectorAll('.handoff-tab-btn').forEach(btn => {
+    const isActive = btn.dataset.handoffTab === target;
+    btn.classList.toggle('bg-blue-600', isActive);
+    btn.classList.toggle('text-white', isActive);
+    btn.classList.toggle('shadow-sm', isActive);
+    btn.classList.toggle('text-slate-600', !isActive);
+    btn.classList.toggle('hover:bg-slate-100', !isActive);
+  });
+
+  const filterEl = document.getElementById('handoff-nm-filter');
+  if (filterEl) filterEl.classList.toggle('hidden', target !== 'night-morning');
+
+  if (typeof lucide !== 'undefined' && lucide.createIcons) {
+    lucide.createIcons();
+  }
+}
+
+function isEmptyOperatorValue(val) {
+  const s = String(val ?? '').trim();
+  return !s || s === '-' || s === '\u2013' || s === '\u2014';
+}
+
+function getPreviousScheduleDayLabel(activeDayLabel) {
+  const weekly = state?.weeklySchedule;
+  const byDay = weekly?.dailyRowsByDay || {};
+  const ordered = Array.isArray(weekly?.dayLabels) && weekly.dayLabels.length
+    ? weekly.dayLabels
+    : Object.keys(byDay);
+
+  if (!ordered.length) return '';
+  const idx = ordered.indexOf(activeDayLabel);
+  if (idx > 0) return ordered[idx - 1];
+
+  const dateVal = document.getElementById('daily-schedule-date')?.value || '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+    const [y, m, d] = dateVal.split('-').map(Number);
+    const prevDate = new Date(Date.UTC(y, m - 1, d - 1));
+    const prevDayNum = String(prevDate.getUTCDate());
+    const match = ordered.find(lbl => new RegExp(`(^|\\D)${prevDayNum}(\\D|$)`).test(String(lbl)));
+    if (match) return match;
+  }
+  return '';
+}
+
+function renderNightToMorningHandoff(activeDayLabel) {
+  const listEl = document.getElementById('handoff-nm-list');
+  const badgeEl = document.getElementById('handoff-nm-badge');
+  const subtitleEl = document.getElementById('handoff-nm-subtitle');
+  if (!listEl) return;
+
+  const byDay = state?.weeklySchedule?.dailyRowsByDay || {};
+  const currRows = Array.isArray(byDay[activeDayLabel]) ? byDay[activeDayLabel] : [];
+  const prevDayLabel = getPreviousScheduleDayLabel(activeDayLabel);
+  const prevRows = prevDayLabel && Array.isArray(byDay[prevDayLabel]) ? byDay[prevDayLabel] : [];
+
+  if (subtitleEl) {
+    subtitleEl.textContent = prevDayLabel
+      ? `Noche ${prevDayLabel} → Mañana ${activeDayLabel} (06:00)`
+      : `Sin día anterior cargado para cruzar con ${activeDayLabel}`;
+  }
+
+  if (!currRows.length || !prevRows.length) {
+    if (badgeEl) badgeEl.textContent = '0 entregas';
+    listEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 p-3 text-slate-500">No hay programación del día anterior para calcular la entrega nocturna.</div>';
+    return;
+  }
+
+  const prevByZone = new Map();
+  prevRows.forEach(r => {
+    const zoneKey = String(r?.zone || '').trim().toUpperCase();
+    if (zoneKey) prevByZone.set(zoneKey, r);
+  });
+
+  const filterMode = document.getElementById('handoff-nm-filter')?.value || 'changes';
+  const groupedByNight = new Map();
+  let totalItems = 0;
+
+  currRows.forEach(currRow => {
+    const zone = String(currRow?.zone || '').trim();
+    if (!zone) return;
+    const prevRow = prevByZone.get(zone.toUpperCase());
+    const nightPerson = String(prevRow?.night?.person || '').trim();
+    const nightCons = String(prevRow?.night?.cons || '').trim();
+    const morningPerson = String(currRow?.morning?.person || '').trim();
+    const morningCons = String(currRow?.morning?.cons || '').trim();
+
+    if (isEmptyOperatorValue(nightPerson)) return;
+    const isSamePerson = nightPerson.toLowerCase() === morningPerson.toLowerCase();
+    if (filterMode === 'changes' && isSamePerson) return;
+
+    const groupKey = `${nightPerson}||${nightCons}`;
+    if (!groupedByNight.has(groupKey)) {
+      groupedByNight.set(groupKey, { nightPerson, nightCons, items: [] });
+    }
+    groupedByNight.get(groupKey).items.push({
+      zone,
+      morningPerson: isEmptyOperatorValue(morningPerson) ? 'Sin asignar' : morningPerson,
+      morningCons
+    });
+    totalItems += 1;
+  });
+
+  if (badgeEl) {
+    badgeEl.textContent = `${groupedByNight.size} op. · ${totalItems} zonas`;
+  }
+
+  if (!groupedByNight.size) {
+    listEl.innerHTML = '<div class="rounded-xl border border-slate-200 p-3 text-slate-500">Todos los operadores de la noche continúan en las mismas zonas en la mañana.</div>';
+    return;
+  }
+
+  listEl.innerHTML = Array.from(groupedByNight.values()).map(group => {
+    const consTag = group.nightCons ? ` · CONS ${group.nightCons}` : '';
+    const rowsHtml = group.items.map(it => `
+      <div class="flex items-center justify-between gap-2 py-1 border-t border-slate-100 first:border-t-0">
+        <span class="font-medium text-slate-700">${it.zone}</span>
+        <span class="text-slate-600">→ <b>${it.morningPerson}</b>${it.morningCons ? ` (C${it.morningCons})` : ''}</span>
+      </div>
+    `).join('');
+
+    return `
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="font-bold text-slate-800">${group.nightPerson}${consTag}</span>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${group.items.length} zonas</span>
+        </div>
+        <div>${rowsHtml}</div>
+      </div>
+    `;
+  }).join('');
+}
 
     // 7. AUTOCOMPLETADO Y SELECCIÓN DE VEHÍCULO EN REGISTRO RÁPIDO
     function setupAutocomplete() {
