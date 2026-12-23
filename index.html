@@ -1186,6 +1186,14 @@
       </button>
     </div>
 
+    <div class="flex flex-wrap items-center gap-2">
+    <input
+      type="search"
+      id="handoff-nm-search"
+      placeholder="Filtrar operador (noche o mañana)..."
+      oninput="if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();"
+      class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-700 w-52"
+    />
     <select
       id="handoff-nm-filter"
       onchange="if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();"
@@ -1194,6 +1202,7 @@
       <option value="changes">Solo cambios de operador</option>
       <option value="all">Todas las entregas</option>
     </select>
+  </div>
   </div>
 
   <!-- Pestaña 1 (activa por defecto): Cambio Turno Noche / Día -->
@@ -2973,6 +2982,19 @@ function getPreviousScheduleDayLabel(activeDayLabel) {
   return '';
 }
 
+  function normalizeFilterText(val) {
+  return String(val ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+ function isEscaladasZone(zone) {
+  return normalizeFilterText(zone).includes('escaladas');
+}
+
+    
 function renderNightToMorningHandoff(activeDayLabel) {
   const listEl = document.getElementById('handoff-nm-list');
   const badgeEl = document.getElementById('handoff-nm-badge');
@@ -3003,12 +3025,13 @@ function renderNightToMorningHandoff(activeDayLabel) {
   });
 
   const filterMode = document.getElementById('handoff-nm-filter')?.value || 'changes';
+  const searchQuery = normalizeFilterText(document.getElementById('handoff-nm-search')?.value || '');
   const groupedByNight = new Map();
   let totalItems = 0;
 
   currRows.forEach(currRow => {
     const zone = String(currRow?.zone || '').trim();
-    if (!zone) return;
+   if (!zone || isEscaladasZone(zone)) return;
     const prevRow = prevByZone.get(zone.toUpperCase());
     const nightPerson = String(prevRow?.night?.person || '').trim();
     const nightCons = String(prevRow?.night?.cons || '').trim();
@@ -3016,8 +3039,14 @@ function renderNightToMorningHandoff(activeDayLabel) {
     const morningCons = String(currRow?.morning?.cons || '').trim();
 
     if (isEmptyOperatorValue(nightPerson)) return;
-    const isSamePerson = nightPerson.toLowerCase() === morningPerson.toLowerCase();
+    const isSamePerson = normalizeFilterText(nightPerson) === normalizeFilterText(morningPerson);
     if (filterMode === 'changes' && isSamePerson) return;
+
+    const morningDisplay = isEmptyOperatorValue(morningPerson) ? 'Sin asignar' : morningPerson;
+    if (searchQuery) {
+      const haystack = normalizeFilterText(`${nightPerson} ${morningDisplay} ${zone}`);
+      if (!haystack.includes(searchQuery)) return;
+    }
 
     const groupKey = `${nightPerson}||${nightCons}`;
     if (!groupedByNight.has(groupKey)) {
@@ -3025,7 +3054,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
     }
     groupedByNight.get(groupKey).items.push({
       zone,
-      morningPerson: isEmptyOperatorValue(morningPerson) ? 'Sin asignar' : morningPerson,
+      morningPerson: morningDisplay,
       morningCons
     });
     totalItems += 1;
