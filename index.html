@@ -2297,6 +2297,13 @@ function getExcelRowPalette(zoneName) {
       setupWeeklyScheduleUploader();
       renderScheduleStatus();
       renderAll();
+      const dailyDateInput = document.getElementById('daily-schedule-date');
+      if (dailyDateInput && !dailyDateInput.value) {
+        dailyDateInput.value = getTodayDateKey();
+      }
+      if (typeof renderDailyScheduleFromExcel === 'function') {
+        renderDailyScheduleFromExcel();
+      }
       if (state.firebaseUrl) {
         startFirebasePolling();
       }
@@ -2820,6 +2827,13 @@ function startFirebasePolling() {
       if (activeBtn) {
         activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
         activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+      }
+       if (tabName === 'sync' && typeof renderDailyScheduleFromExcel === 'function') {
+        const dailyDateInput = document.getElementById('daily-schedule-date');
+        if (dailyDateInput && !dailyDateInput.value) {
+          dailyDateInput.value = getTodayDateKey();
+        }
+        renderDailyScheduleFromExcel();
       }
       lucide.createIcons();
     }
