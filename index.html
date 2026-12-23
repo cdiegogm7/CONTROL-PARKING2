@@ -4535,7 +4535,7 @@ function renderConsoleMapFromSchedule(rowsArg) {
   const isCalibratingActive = Boolean(
     window.isCalibrating ||
     calibrationModeActive ||
-    document.body.classList.contains('is-calibrating')
+    document.body.classList.contains('is-calibrating') ||
     document.body.classList.contains('calib-mode-active')
   );
 
