@@ -2769,6 +2769,13 @@ function startFirebasePolling() {
       if (typeof renderAll === 'function') {
         renderAll();
       }
+      const dailyDateInput = document.getElementById('daily-schedule-date');
+      if (dailyDateInput) {
+        dailyDateInput.value = todayBogota;
+      }
+      if (typeof renderDailyScheduleFromExcel === 'function') {
+        renderDailyScheduleFromExcel();
+      }
       if (typeof showToast === 'function') {
         showToast('Nueva jornada iniciada automáticamente (hora Colombia).', 'info');
       }
