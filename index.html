@@ -4335,6 +4335,7 @@ function enableConsolePinDragging() {
 }
 
 function setCalibrationState(active) {
+  window.isCalibrating = Boolean(active);
   calibrationModeActive = active;
   const btn = document.getElementById('btn-calibrate-pins');
   const label = document.getElementById('btn-calibrate-pins-label');
@@ -4381,6 +4382,7 @@ async function handleCalibrateButtonClick() {
 
   const active = legacyBtn.textContent.trim() === 'Copiar JSON y salir';
   calibrationModeActive = active;
+  window.isCalibrating = active;
   document.body.classList.toggle('calib-mode-active', active);
 
   if (btn) {
@@ -4391,6 +4393,9 @@ async function handleCalibrateButtonClick() {
   if (label) {
     label.textContent = active ? 'Guardar y salir' : 'Calibrar pines';
   }
+  if (!active && typeof renderConsoleMapFromSchedule === 'function') {
+  renderConsoleMapFromSchedule();
+}
 }
     
 function getOperatorInitials(name) {
@@ -4529,7 +4534,9 @@ function renderConsoleMapFromSchedule(rowsArg) {
   const selectedDayLabel = document.getElementById('daily-schedule-day-select')?.value || '';
   const isCalibratingActive = Boolean(
     window.isCalibrating ||
+    calibrationModeActive ||
     document.body.classList.contains('is-calibrating')
+    document.body.classList.contains('calib-mode-active')
   );
 
   if (isWeekendDate(selectedDate, selectedDayLabel) && !isCalibratingActive) {
@@ -4684,6 +4691,8 @@ document.body.appendChild(btn);
 
   btn.addEventListener('click', () => {
     calibrating = !calibrating;
+    window.isCalibrating = calibrating;
+    document.body.classList.toggle('calib-mode-active', calibrating);
     btn.textContent = calibrating ? 'Copiar JSON y salir' : 'Calibrar pines';
     btn.style.background = calibrating ? '#0284c7' : '#0f172a';
 
@@ -4707,6 +4716,9 @@ document.body.appendChild(btn);
       navigator.clipboard?.writeText(snippet).catch(() => {});
       console.log(snippet);
       alert('Coordenadas copiadas al portapapeles (y mostradas en Console).');
+      if (typeof renderConsoleMapFromSchedule === 'function') {
+        renderConsoleMapFromSchedule();
+      }
     }
   });
 
