@@ -3028,6 +3028,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
   const searchQuery = normalizeFilterText(document.getElementById('handoff-nm-search')?.value || '');
   const groupedByNight = new Map();
   let totalItems = 0;
+  const flexibleMorningItems = [];
 
   currRows.forEach(currRow => {
     const zone = String(currRow?.zone || '').trim();
@@ -3037,6 +3038,24 @@ function renderNightToMorningHandoff(activeDayLabel) {
     const nightCons = String(prevRow?.night?.cons || '').trim();
     const morningPerson = String(currRow?.morning?.person || '').trim();
     const morningCons = String(currRow?.morning?.cons || '').trim();
+
+    const morningDisplay = isEmptyOperatorValue(morningPerson) ? 'Sin asignar' : morningPerson;
+
+    if (normalizeFilterText(zone) === 'operador flexible') {
+      if (!isEmptyOperatorValue(morningPerson)) {
+        const matchesSearch = !searchQuery
+          || normalizeFilterText(`${morningDisplay} ${nightPerson} ${zone}`).includes(searchQuery);
+        if (matchesSearch) {
+          flexibleMorningItems.push({
+            zone,
+            morningPerson: morningDisplay,
+            morningCons,
+            nightPerson: isEmptyOperatorValue(nightPerson) ? '' : nightPerson
+          });
+        }
+      }
+      return;
+    }
 
     if (isEmptyOperatorValue(nightPerson)) return;
     const isSamePerson = normalizeFilterText(nightPerson) === normalizeFilterText(morningPerson);
@@ -3059,36 +3078,67 @@ function renderNightToMorningHandoff(activeDayLabel) {
     });
     totalItems += 1;
   });
-
   if (badgeEl) {
-    badgeEl.textContent = `${groupedByNight.size} op. · ${totalItems} zonas`;
+    badgeEl.textContent = groupedByNight.size
+      ? `${groupedByNight.size} op. · ${totalItems} zonas`
+      : `${flexibleMorningItems.length} flexible`;
   }
 
-  if (!groupedByNight.size) {
-    listEl.innerHTML = '<div class="rounded-xl border border-slate-200 p-3 text-slate-500">Todos los operadores de la noche continúan en las mismas zonas en la mañana.</div>';
+  if (!groupedByNight.size && !flexibleMorningItems.length) {
+    const emptyMsg = searchQuery
+      ? `No hay entregas que coincidan con "${document.getElementById('handoff-nm-search')?.value?.trim() || ''}".`
+      : 'Todos los operadores de la noche continúan en las mismas zonas en la mañana.';
+    listEl.innerHTML = `<div class="rounded-xl border border-slate-200 p-3 text-slate-500">${emptyMsg}</div>`;
     return;
   }
 
-  listEl.innerHTML = Array.from(groupedByNight.values()).map(group => {
-    const consTag = group.nightCons ? ` · CONS ${group.nightCons}` : '';
+  const nightCardsHtml = Array.from(groupedByNight.values()).map(group => {
+    const constTag = group.nightCons ? ` · CONS ${group.nightCons}` : '';
     const rowsHtml = group.items.map(it => `
       <div class="flex items-center justify-between gap-2 py-1 border-t border-slate-100 first:border-t-0">
-        <span class="font-medium text-slate-700">${it.zone}</span>
-        <span class="text-slate-600">→ <b>${it.morningPerson}</b>${it.morningCons ? ` (C${it.morningCons})` : ''}</span>
+        <span class="font-medium text-slate-700">${escapeHtml(it.zone)}</span>
+        <span class="text-slate-600">→ <b>${escapeHtml(it.morningPerson)}</b>${it.morningCons ? ` (C${escapeHtml(it.morningCons)})` : ''}</span>
       </div>
     `).join('');
 
     return `
       <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
         <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="font-bold text-slate-800">${group.nightPerson}${consTag}</span>
+          <span class="font-bold text-slate-800">${escapeHtml(group.nightPerson)}${escapeHtml(constTag)}</span>
           <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${group.items.length} zonas</span>
         </div>
         <div>${rowsHtml}</div>
       </div>
     `;
   }).join('');
+
+  const flexibleHtml = flexibleMorningItems.length
+    ? `
+      <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="font-bold text-slate-800">Ingreso Mañana · Flexible</span>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+            ${flexibleMorningItems.length} ingreso
+          </span>
+        </div>
+        <div>
+          ${flexibleMorningItems.map(it => `
+            <div class="flex items-center justify-between gap-2 py-1 border-t border-sky-100 first:border-t-0">
+              <span class="font-medium text-slate-700">${escapeHtml(it.zone)}</span>
+              <span class="text-slate-600">
+                Entra: <b>${escapeHtml(it.morningPerson)}</b>${it.morningCons ? ` (C${escapeHtml(it.morningCons)})` : ''}
+                ${it.nightPerson ? ` · <span class="text-slate-400">Noche prev: ${escapeHtml(it.nightPerson)}</span>` : ''}
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  listEl.innerHTML = nightCardsHtml + flexibleHtml;
 }
+ 
 
     // 7. AUTOCOMPLETADO Y SELECCIÓN DE VEHÍCULO EN REGISTRO RÁPIDO
     function setupAutocomplete() {
