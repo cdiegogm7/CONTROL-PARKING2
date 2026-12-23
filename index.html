@@ -3061,7 +3061,6 @@ function renderNightToMorningHandoff(activeDayLabel) {
     const isSamePerson = normalizeFilterText(nightPerson) === normalizeFilterText(morningPerson);
     if (filterMode === 'changes' && isSamePerson) return;
 
-    const morningDisplay = isEmptyOperatorValue(morningPerson) ? 'Sin asignar' : morningPerson;
     if (searchQuery) {
       const haystack = normalizeFilterText(`${nightPerson} ${morningDisplay} ${zone}`);
       if (!haystack.includes(searchQuery)) return;
