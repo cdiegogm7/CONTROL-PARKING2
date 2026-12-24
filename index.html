@@ -2306,7 +2306,7 @@ function getExcelRowPalette(zoneName) {
 
             return `
               <tr ${rowAttr}>
-          ${showPrevNightCol ? (() => {
+         ${showPrevNightCol ? (() => {
             const zoneKey = String(r?.zone || '').trim().toUpperCase();
             const prevNightPerson = prevNightByZone.get(zoneKey) || '-';
             const specialBg =
@@ -2318,7 +2318,15 @@ function getExcelRowPalette(zoneName) {
             const isSpecial = Boolean(specialBg);
             const bgCss = isSpecial ? specialBg : fallbackBg;
             const textCss = isSpecial ? '#ffffff' : '#0f172a';
-            return `<td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[112px] max-w-[112px] w-[112px] sticky left-0 z-20 font-semibold shift-handoff-col overflow-hidden text-ellipsis" style="background-color:${bgCss};color:${textCss};">${escapeHtml(prevNightPerson)}</td>`;
+            return (
+              '<td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[112px] max-w-[112px] w-[112px] sticky left-0 z-20 font-semibold shift-handoff-col overflow-hidden text-ellipsis" style="background-color:' +
+              bgCss +
+              ';color:' +
+              textCss +
+              ';">' +
+              escapeHtml(prevNightPerson) +
+              '</td>'
+            );
           })() : ''}
             <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[112px] z-10' : 'sticky left-0 z-10'}">
               ${showM ? `
