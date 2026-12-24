@@ -167,6 +167,13 @@ body.hide-shift-handoff .shift-handoff-col,
 body.hide-shift-handoff [data-shift-handoff="true"] {
   display: none !important;
 }
+    body.hide-shift-handoff #btn-show-handoff-col,
+    body.handoff-col-off #btn-show-handoff-col {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    }
+    
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2251,7 +2258,12 @@ function getExcelRowPalette(zoneName) {
               <button id="btn-toggle-handoff-col" type="button" title="Mostrar / ocultar cambio de turno" aria-expanded="true" style="margin-left:6px;padding:0 6px;line-height:1.2;font-weight:700;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;">−</button>
               </th>
               ` : ''}
-            <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 ${showPrevNightCol ? 'sticky left-[145px] z-30' : 'sticky left-0 z-30'} min-w-[210px] text-left">HORARIO</th>
+            <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 ${showPrevNightCol ? 'sticky left-[145px] z-30' : 'sticky left-0 z-30'} min-w-[210px] text-left">
+            <span class="inline-flex items-center gap-1.5">
+            <span>HORARIO</span>
+            <button id="btn-show-handoff-col" type="button" title="Mostrar columna Noche día anterior" aria-label="Mostrar columna Noche día anterior" style="display:none;padding:0 5px;line-height:1.15;font-size:11px;font-weight:700;border-radius:4px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.10);color:#cbd5e1;cursor:pointer;">+</button>
+            </span>
+            </th>
             ${showM ? `
               <th class="py-2 px-2.5 border border-slate-700 bg-sky-900 text-center min-w-[135px]">MAÑANA</th>
               <th class="py-2 px-1.5 border border-slate-700 bg-sky-950 text-center w-14 min-w-[54px]">CONS</th>
@@ -2330,24 +2342,42 @@ function getExcelRowPalette(zoneName) {
      renderNightToMorningHandoff(activeDayLabel);
      switchHandoffTab(getActiveHandoffTab());
     
-     const toggleBtn = document.getElementById('btn-toggle-handoff-col');
-          if (toggleBtn) {
-    const syncToggleUi = () => {
-    const hidden = document.body.classList.contains('hide-shift-handoff');
-    toggleBtn.textContent = hidden ? '+' : '−';
-    toggleBtn.setAttribute('aria-expanded', String(!hidden));
-      };
+   const prevNightCheckbox = document.getElementById('toggle-prev-night-col');
+  const isHandoffVisible = Boolean(showPrevNightCol && !document.body.classList.contains('hide-shift-handoff'));
+  document.body.classList.toggle('handoff-col-off', !isHandoffVisible);
 
-  syncToggleUi();
-  toggleBtn.onclick = (e) => {
+  const hideBtn = document.getElementById('btn-toggle-handoff-col');
+  if (hideBtn) {
+  hideBtn.textContent = '−';
+  hideBtn.setAttribute('aria-expanded', 'true');
+  hideBtn.onclick = (e) => {
     e.stopPropagation();
-    const hidden = document.body.classList.toggle('hide-shift-handoff');
-    try {
-      localStorage.setItem('cc_hide_handoff_col', hidden ? '1' : '0');
-    } catch {}
-    syncToggleUi();
+    document.body.classList.add('hide-shift-handoff');
+    document.body.classList.add('handoff-col-off');
+    try { localStorage.setItem('cc_hide_handoff_col', '1'); } catch {}
+    if (typeof renderDailyScheduleFromExcel === 'function') {
+      renderDailyScheduleFromExcel();
+    }
   };
-  }
+}
+
+const showBtn = document.getElementById('btn-show-handoff-col');
+if (showBtn) {
+  showBtn.onclick = (e) => {
+    e.stopPropagation();
+    document.body.classList.remove('hide-shift-handoff');
+    document.body.classList.remove('handoff-col-off');
+    try { localStorage.setItem('cc_hide_handoff_col', '0'); } catch {}
+    if (prevNightCheckbox && !prevNightCheckbox.checked) {
+      prevNightCheckbox.checked = true;
+      prevNightCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    if (typeof renderDailyScheduleFromExcel === 'function') {
+      renderDailyScheduleFromExcel();
+    }
+  };
+ }
 }     
 
     function toggleTvScheduleMode(enabled) {
