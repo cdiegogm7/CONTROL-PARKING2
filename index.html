@@ -1152,33 +1152,31 @@
         <option value="DAY">Solo fecha seleccionada</option>
       </select>
     </div>
-    <div>
+   <div>
   <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-    Relevo 06:00
+    Vista / Relevo 06:00
   </span>
-  <label class="inline-flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer select-none">
-    <input
-      type="checkbox"
-      id="toggle-prev-night-col"
-      onchange="if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();"
-      class="rounded border-slate-300 text-indigo-950 focus:ring-indigo-950"
-    />
-    <span>Noche día anterior</span>
-  <div>
-      <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-        Pantalla TV
-      </span>
-      <label class="inline-flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          id="tv-mode-toggle"
-          onchange="if (typeof toggleTvScheduleMode === 'function') toggleTvScheduleMode(this.checked);"
-          class="rounded border-slate-300 text-indigo-950 focus:ring-indigo-950"
-        />
-        <span>Modo TV (ver hasta OPERADOR FLEXIBLE)</span>
-  </label>
-  </div> 
-  </div>  
+  <div class="inline-flex flex-wrap items-center gap-4 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 w-fit">
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+      <input
+        type="checkbox"
+        id="toggle-prev-night-col"
+        onchange="if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();"
+        class="rounded border-slate-300 text-indigo-950 focus:ring-indigo-950"
+      />
+      <span>Noche día anterior</span>
+    </label>
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+      <input
+        type="checkbox"
+        id="tv-mode-toggle"
+        onchange="if (typeof toggleTvScheduleMode === 'function') toggleTvScheduleMode(this.checked);"
+        class="rounded border-slate-300 text-indigo-950 focus:ring-indigo-950"
+      />
+      <span>Modo TV</span>
+    </label>
+  </div>
+  </div>
   </div>
 
 
