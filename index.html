@@ -2328,8 +2328,7 @@ function getExcelRowPalette(zoneName) {
                   >
                   ${escapeHtml(prevNightPerson)}
                   </td>
-                  `;
-                })() : ''}
+               })() : ''}
             <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[112px] z-10' : 'sticky left-0 z-10'}">
               ${showM ? `
             <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="MAÑANA" data-current-person="${escapeHtml(r.morning?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.morning?.person || '-')}</td>
