@@ -2235,19 +2235,6 @@ function getExcelRowPalette(zoneName) {
      const prevDayLabel = showPrevNightCol && typeof getPreviousScheduleDayLabel === 'function'
       ? getPreviousScheduleDayLabel(activeDayLabel)
       : '';
-     const shortPrevDayLabel = String(prevDayLabel || 'ANT.')
-          .toUpperCase()
-          .replace(/\bLUNES\b/g, 'LUN')
-          .replace(/\bMARTES\b/g, 'MAR')
-           .replace(/\bMI[EÉ]RCOLES\b/g, 'MIE')
-          .replace(/\bJUEVES\b/g, 'JUE')
-          .replace(/\bVIERNES\b/g, 'VIE')
-          .replace(/\bS[ÁA]BADO\b/g, 'SAB')
-          .replace(/\bDOMINGO\b/g, 'DOM')
-          .replace(/-/g, ' ')
-          .trim();
-
-     
     const prevRows = prevDayLabel && Array.isArray(sourceMap[prevDayLabel]) ? sourceMap[prevDayLabel] : [];
     const prevNightByZone = new Map();
 
@@ -2266,12 +2253,12 @@ function getExcelRowPalette(zoneName) {
               <thead class="sticky top-0 z-20">
           <tr class="text-white text-[10px] uppercase tracking-wider">
           ${showPrevNightCol ? `
-          <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 text-white whitespace-nowrap sticky left-0 z-30 min-w-[112px] max-w-[112px] w-[112px] text-left shift-handoff-col" style="background-color:#1e1b4b;color:#ffffff;">
-                    ${escapeHtml(shortPrevDayLabel)}
-                    <button id="btn-toggle-handoff-col" type="button" title="Mostrar / ocultar cambio de turno" aria-expanded="true" style="margin-left:4px;padding:0 4px;line-height:1.15;font-size:10px;font-weight:700;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;">−</button>
-                  </th>
-                  : ''}
-                <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 ${showPrevNightCol ? 'sticky left-[112px] z-30' : 'sticky left-0 z-30'} min-w-[210px] text-left">
+              <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 text-white whitespace-nowrap sticky left-0 z-30 min-w-[145px] text-left shift-handoff-col" style="background-color:#1e1b4b;color:#ffffff;">
+              NOCHE (${escapeHtml(prevDayLabel || 'ANT.')})
+              <button id="btn-toggle-handoff-col" type="button" title="Mostrar / ocultar cambio de turno" aria-expanded="true" style="margin-left:6px;padding:0 6px;line-height:1.2;font-weight:700;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;">−</button>
+              </th>
+              ` : ''}
+            <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 ${showPrevNightCol ? 'sticky left-[145px] z-30' : 'sticky left-0 z-30'} min-w-[210px] text-left">
             <span class="inline-flex items-center gap-1.5">
             <span>HORARIO</span>
             <button id="btn-show-handoff-col" type="button" title="Mostrar columna Noche día anterior" aria-label="Mostrar columna Noche día anterior" style="display:none;padding:0 5px;line-height:1.15;font-size:11px;font-weight:700;border-radius:4px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.10);color:#cbd5e1;cursor:pointer;">+</button>
@@ -2304,25 +2291,33 @@ function getExcelRowPalette(zoneName) {
             const consTAttr = palette ? `style="${palette.consT}"` : `class="bg-amber-50 text-slate-700 font-bold"`;
             const consNAttr = palette ? `style="${palette.consN}"` : `class="bg-indigo-50 text-slate-700 font-bold"`;
 
-            const prevNightCellHtml = showPrevNightCol ? (() => {
-            const zoneKey = String(r?.zone || '').trim().toUpperCase();
-            const prevNightPerson = prevNightByZone.get(zoneKey) || '-';
-            const specialBg =
-            zoneKey.includes('ALTA TENSION') ? '#991b1b' :
-            zoneKey.includes('COORDINADOR') ? '#1e3a8a' :
-            zoneKey === 'PRIMER IMPACTO' ? '#166534' :
-            zoneKey.includes('PRIMER IMPACTO AT') ? '#5c4d16' : '';
-          const fallbackBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
-          const isSpecial = Boolean(specialBg);
-          const bgCss = isSpecial ? specialBg : fallbackBg;
-          const textCss = isSpecial ? '#ffffff' : '#0f172a';
-          return '<td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[112px] max-w-[112px] w-[112px] sticky left-0 z-20 font-semibold shift-handoff-col overflow-hidden text-ellipsis" style="background-color:' + bgCss + ';color:' + textCss + ';">' + escapeHtml(prevNightPerson) + '</td>';
-        })() : '';
-            
             return `
               <tr ${rowAttr}>
-              ${prevNightCellHtml}
-            <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[112px] z-10' : 'sticky left-0 z-10'}">
+               ${showPrevNightCol ? (() => {
+                  const zoneKey = String(r?.zone || '').trim().toUpperCase();
+                  const prevNightPerson = prevNightByZone.get(zoneKey) || '-';
+
+                  const specialBg =
+                  zoneKey.includes('ALTA TENSION') ? '#991b1b' :
+                  zoneKey.includes('COORDINADOR') ? '#1e3a8a' :
+                  zoneKey === 'PRIMER IMPACTO' ? '#166534' :
+                  zoneKey.includes('PRIMER IMPACTO AT') ? '#5c4d16' :
+                  '';
+
+                  const fallbackBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+                  const isSpecial = Boolean(specialBg);
+                  const bgCss = isSpecial ? specialBg : fallbackBg;
+                 const textCss = isSpecial ? '#ffffff' : '#0f172a';
+
+                 return `
+                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[145px] sticky left-0 z-20 font-semibold shift-handoff-col"
+                  style="background-color:${bgCss};color:${textCss};"
+                  >
+                  ${escapeHtml(prevNightPerson)}
+                  </td>
+                  `;
+                })() : ''}
+            <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[145px] z-10' : 'sticky left-0 z-10'} min-w-[200px]" ${zoneAttr}>${escapeHtml(r.zone || '')}</td>
               ${showM ? `
             <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="MAÑANA" data-current-person="${escapeHtml(r.morning?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.morning?.person || '-')}</td>
             <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consMAttr}>${escapeHtml(r.morning?.cons || '')}</td>
