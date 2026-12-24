@@ -2214,7 +2214,7 @@ function getExcelRowPalette(zoneName) {
               <thead class="sticky top-0 z-20">
           <tr class="text-white text-[10px] uppercase tracking-wider">
             ${showPrevNightCol ? `
-            <th class="py-2 px-2.5 border border-slate-700 bg-indigo-950 text-white whitespace-nowrap sticky left-0 z-30 min-w-[145px] text-left">
+            <th class="py-2 px-2.5 border border-slate-700 text-white whitespace-nowrap sticky left-0 z-30 min-w-[145px] text-left" style="background-color:#1e1b4b;color:#ffffff;">
             NOCHE (${escapeHtml(prevDayLabel || 'ANT.')})
             </th>
             ` : ''}
@@ -2249,21 +2249,30 @@ function getExcelRowPalette(zoneName) {
             return `
               <tr ${rowAttr}>
                ${showPrevNightCol ? (() => {
-                      const zoneKey = String(r?.zone || '').trim().toUpperCase();
-                      const prevNightPerson = prevNightByZone.get(zoneKey) || '-';
-                      const morningPerson = String(r?.morning?.person || '').trim();
-                      const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-                      const isChanged = prevNightPerson !== '-' && morningPerson && morningPerson !== '-'
-                              && norm(prevNightPerson) !== norm(morningPerson);
+                  const zoneKey = String(r?.zone || '').trim().toUpperCase();
+                  const prevNightPerson = prevNightByZone.get(zoneKey) || '-';
 
-                  return `
-                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[145px] sticky left-0 z-20 font-semibold ${
-                  isChanged ? 'bg-amber-50 text-amber-950' : 'bg-slate-100 text-slate-800'
-                   }">
+                  const specialBg =
+                  zoneKey.includes('ALTA TENSION') ? '#991b1b' :
+                  zoneKey.includes('COORDINADOR') ? '#1e3a8a' :
+                  zoneKey === 'PRIMER IMPACTO' ? '#166534' :
+                  zoneKey.includes('PRIMER IMPACTO AT') ? '#5c4d16' :
+                  '';
+
+                  const fallbackBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+                  const isSpecial = Boolean(specialBg);
+                  const bgCss = isSpecial ? specialBg : fallbackBg;
+                 const textCss = isSpecial ? '#ffffff' : '#0f172a';
+
+                 return `
+                  <td
+                  class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[145px] sticky left-0 z-20 font-semibold"
+                  style="background-color:${bgCss};color:${textCss};"
+                   >
                   ${escapeHtml(prevNightPerson)}
                   </td>
                   `;
-                  })() : ''}
+                })() : ''}
             <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[145px] z-10' : 'sticky left-0 z-10'} min-w-[200px]" ${zoneAttr}>${escapeHtml(r.zone || '')}</td>
                 ${showM ? `
                   <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.morning?.person || '-')}</td>
