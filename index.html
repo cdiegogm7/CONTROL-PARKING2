@@ -147,7 +147,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-    
+ .tv-compact-table table {
+  font-size: 10px;
+  line-height: 1.05;
+}
+.tv-compact-table th,
+.tv-compact-table td {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+}
+.tv-compact-table .overflow-x-auto,
+.tv-compact-table [class*="max-h-"] {
+  max-height: none !important;
+  overflow-y: visible !important;
+}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
