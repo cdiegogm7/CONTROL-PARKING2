@@ -2304,30 +2304,24 @@ function getExcelRowPalette(zoneName) {
             const consTAttr = palette ? `style="${palette.consT}"` : `class="bg-amber-50 text-slate-700 font-bold"`;
             const consNAttr = palette ? `style="${palette.consN}"` : `class="bg-indigo-50 text-slate-700 font-bold"`;
 
-            return `
-              <tr ${rowAttr}>
-         ${showPrevNightCol ? (() => {
+            const prevNightCellHtml = showPrevNightCol ? (() => {
             const zoneKey = String(r?.zone || '').trim().toUpperCase();
             const prevNightPerson = prevNightByZone.get(zoneKey) || '-';
             const specialBg =
-              zoneKey.includes('ALTA TENSION') ? '#991b1b' :
-              zoneKey.includes('COORDINADOR') ? '#1e3a8a' :
-              zoneKey === 'PRIMER IMPACTO' ? '#166534' :
-              zoneKey.includes('PRIMER IMPACTO AT') ? '#5c4d16' : '';
-            const fallbackBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
-            const isSpecial = Boolean(specialBg);
-            const bgCss = isSpecial ? specialBg : fallbackBg;
-            const textCss = isSpecial ? '#ffffff' : '#0f172a';
-            return (
-              '<td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[112px] max-w-[112px] w-[112px] sticky left-0 z-20 font-semibold shift-handoff-col overflow-hidden text-ellipsis" style="background-color:' +
-              bgCss +
-              ';color:' +
-              textCss +
-              ';">' +
-              escapeHtml(prevNightPerson) +
-              '</td>'
-            );
-          })() : ''}
+            zoneKey.includes('ALTA TENSION') ? '#991b1b' :
+            zoneKey.includes('COORDINADOR') ? '#1e3a8a' :
+            zoneKey === 'PRIMER IMPACTO' ? '#166534' :
+            zoneKey.includes('PRIMER IMPACTO AT') ? '#5c4d16' : '';
+          const fallbackBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+          const isSpecial = Boolean(specialBg);
+          const bgCss = isSpecial ? specialBg : fallbackBg;
+          const textCss = isSpecial ? '#ffffff' : '#0f172a';
+          return '<td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[112px] max-w-[112px] w-[112px] sticky left-0 z-20 font-semibold shift-handoff-col overflow-hidden text-ellipsis" style="background-color:' + bgCss + ';color:' + textCss + ';">' + escapeHtml(prevNightPerson) + '</td>';
+        })() : '';
+            
+            return `
+              <tr ${rowAttr}>
+              ${prevNightCellHtml}
             <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[112px] z-10' : 'sticky left-0 z-10'}">
               ${showM ? `
             <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="MAÑANA" data-current-person="${escapeHtml(r.morning?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.morning?.person || '-')}</td>
