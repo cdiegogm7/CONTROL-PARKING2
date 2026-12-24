@@ -2235,6 +2235,8 @@ function getExcelRowPalette(zoneName) {
         }
     });
 
+     const displayRows = applyDayOverrides(rows, getSelectedScheduleDateKey());
+
       container.innerHTML = `
         <table class="w-full text-left border-collapse text-[11px]">
               <thead class="sticky top-0 z-20">
@@ -2260,7 +2262,7 @@ function getExcelRowPalette(zoneName) {
           </tr>
         </thead
           <tbody class="divide-y divide-slate-200 bg-white">
-          ${rows.map((r, idx) => {
+          ${displayRows.map((r, idx) => {
             const palette = getExcelRowPalette(r.zone);
             const zebraBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
             const isRoleSummary = /^(OPERADOR|INTEGRADOR)$/i.test((r.zone || '').trim());
@@ -2300,18 +2302,18 @@ function getExcelRowPalette(zoneName) {
                   `;
                 })() : ''}
             <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[145px] z-10' : 'sticky left-0 z-10'} min-w-[200px]" ${zoneAttr}>${escapeHtml(r.zone || '')}</td>
-                ${showM ? `
-                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.morning?.person || '-')}</td>
-                  <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consMAttr}>${escapeHtml(r.morning?.cons || '')}</td>
-                ` : ''}
-                ${showT ? `
-                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.afternoon?.person || '-')}</td>
-                  <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consTAttr}>${escapeHtml(r.afternoon?.cons || '')}</td>
-                ` : ''}
-                ${showN ? `
-                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.night?.person || '-')}</td>
-                  <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consNAttr}>${escapeHtml(r.night?.cons || '')}</td>
-                ` : ''}
+              ${showM ? `
+            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="MAÑANA" data-current-person="${escapeHtml(r.morning?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.morning?.person || '-')}</td>
+            <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consMAttr}>${escapeHtml(r.morning?.cons || '')}</td>
+          ` : ''}
+          ${showT ? `
+            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="TARDE" data-current-person="${escapeHtml(r.afternoon?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.afternoon?.person || '-')}</td>
+            <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consTAttr}>${escapeHtml(r.afternoon?.cons || '')}</td>
+          ` : ''}
+          ${showN ? `
+            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="NOCHE" data-current-person="${escapeHtml(r.night?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.night?.person || '-')}</td>
+            <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consNAttr}>${escapeHtml(r.night?.cons || '')}</td>
+          ` : ''}
               </tr>
             `;
           }).join('')}
@@ -2351,6 +2353,169 @@ function getExcelRowPalette(zoneName) {
     }
   });
 }
+
+    const CC_OVERRIDES_KEY = 'cc_schedule_overrides_v1';
+    let __opPickerCtx = null;
+
+function getScheduleOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(CC_OVERRIDES_KEY) || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveScheduleOverrides(data) {
+  try {
+    localStorage.setItem(CC_OVERRIDES_KEY, JSON.stringify(data || {}));
+  } catch (e) {
+    console.warn('No se pudo guardar overrides en localStorage:', e);
+  }
+}
+
+function getSelectedScheduleDateKey() {
+  const input = document.querySelector('input[type="date"]');
+  if (input && input.value) return input.value;
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function applyDayOverrides(rows, dateKey) {
+  if (!Array.isArray(rows)) return rows;
+  const key = dateKey || getSelectedScheduleDateKey();
+  const dayMap = getScheduleOverrides()[key];
+  if (!dayMap) return rows;
+
+  const shiftProp = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' };
+  return rows.map((r) => {
+    const clone = {
+      ...r,
+      morning: r.morning ? { ...r.morning } : undefined,
+      afternoon: r.afternoon ? { ...r.afternoon } : undefined,
+      night: r.night ? { ...r.night } : undefined
+    };
+    Object.keys(shiftProp).forEach((shift) => {
+      const ovKey = `${r.zone || ''}__${shift}`;
+      if (Object.prototype.hasOwnProperty.call(dayMap, ovKey)) {
+        const prop = shiftProp[shift];
+        if (!clone[prop]) clone[prop] = { person: '', cons: '' };
+        clone[prop].person = dayMap[ovKey];
+      }
+    });
+    return clone;
+  });
+}
+
+function collectAllOperators(rows) {
+  const set = new Set();
+  (rows || []).forEach((r) => {
+    [r.morning?.person, r.afternoon?.person, r.night?.person].forEach((p) => {
+      const clean = String(p || '').trim();
+      if (clean && clean !== '-') set.add(clean);
+    });
+  });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+function openOpPicker(td) {
+  const pop = document.getElementById('op-picker-popover');
+  const input = document.getElementById('op-picker-input');
+  const datalist = document.getElementById('op-picker-datalist');
+  const meta = document.getElementById('op-picker-meta');
+  const applyAll = document.getElementById('op-picker-apply-all');
+  if (!pop || !input || !datalist) return;
+
+  const zone = td.dataset.zone || '';
+  const shift = td.dataset.shift || '';
+  const current = td.dataset.currentPerson || '';
+  const dateKey = getSelectedScheduleDateKey();
+
+  __opPickerCtx = { zone, shift, current, dateKey };
+
+  if (meta) meta.textContent = `${zone} · ${shift} · ${dateKey}`;
+  input.value = current === '-' ? '' : current;
+  if (applyAll) applyAll.checked = false;
+
+  const ops = collectAllOperators(window.__lastDailyRows || []);
+  datalist.innerHTML = ops.map((name) => `<option value="${escapeHtml(name)}"></option>`).join('');
+
+  pop.classList.remove('hidden');
+
+  const rect = td.getBoundingClientRect();
+  const popW = pop.offsetWidth || 288;
+  const popH = pop.offsetHeight || 190;
+  let left = rect.left;
+  let top = rect.bottom + 6;
+  if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+  if (top + popH > window.innerHeight - 12) top = rect.top - popH - 6;
+  pop.style.left = `${Math.max(8, left)}px`;
+  pop.style.top = `${Math.max(8, top)}px`;
+
+  setTimeout(() => input.focus(), 20);
+}
+
+function closeOpPicker() {
+  const pop = document.getElementById('op-picker-popover');
+  if (pop) pop.classList.add('hidden');
+  __opPickerCtx = null;
+}
+
+function saveOpOverrideFromPicker() {
+  if (!__opPickerCtx) return;
+  const input = document.getElementById('op-picker-input');
+  const applyAll = document.getElementById('op-picker-apply-all');
+  const newPerson = String(input?.value || '').trim();
+  if (!newPerson) return;
+
+  const { zone, shift, current, dateKey } = __opPickerCtx;
+  const all = getScheduleOverrides();
+  if (!all[dateKey]) all[dateKey] = {};
+
+  if (applyAll && applyAll.checked && current && current !== '-') {
+    const shiftProp = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' }[shift];
+    (window.__lastDailyRows || []).forEach((r) => {
+      if (shiftProp && String(r[shiftProp]?.person || '').trim() === current) {
+        all[dateKey][`${r.zone || ''}__${shift}`] = newPerson;
+      }
+    });
+  } else {
+    all[dateKey][`${zone}__${shift}`] = newPerson;
+  }
+
+  saveScheduleOverrides(all);
+  closeOpPicker();
+  if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();
+}
+
+function restoreOpOverride() {
+  if (!__opPickerCtx) return;
+  const { zone, shift, dateKey } = __opPickerCtx;
+  const all = getScheduleOverrides();
+  if (all[dateKey]) {
+    delete all[dateKey][`${zone}__${shift}`];
+    if (Object.keys(all[dateKey]).length === 0) delete all[dateKey];
+    saveScheduleOverrides(all);
+  }
+  closeOpPicker();
+  if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();
+}
+
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('op-picker-popover');
+  if (!pop) return;
+  const td = e.target.closest('td[data-editable-op="1"]');
+  if (td) {
+    e.stopPropagation();
+    openOpPicker(td);
+    return;
+  }
+  if (!pop.classList.contains('hidden') && !pop.contains(e.target)) {
+    closeOpPicker();
+  }
+});
     
    
     function matchTarget1330Zone(zoneText) {
