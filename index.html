@@ -1137,6 +1137,20 @@
         <option value="DAY">Solo fecha seleccionada</option>
       </select>
     </div>
+    <div>
+  <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+    Relevo 06:00
+  </span>
+  <label class="inline-flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer select-none">
+    <input
+      type="checkbox"
+      id="toggle-prev-night-col"
+      onchange="if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();"
+      class="rounded border-slate-300 text-indigo-950 focus:ring-indigo-950"
+    />
+    <span>Noche día anterior</span>
+  </label>
+</div>            
   </div>
 
 
@@ -2180,11 +2194,31 @@ function getExcelRowPalette(zoneName) {
       const showT = (shiftFilter === 'ALL' || shiftFilter === 'TARDE') && hasAfternoonData;
       const showN = shiftFilter === 'ALL' || shiftFilter === 'NOCHE';
 
+     const showPrevNightCol = Boolean(document.getElementById('toggle-prev-night-col')?.checked);
+     const prevDayLabel = showPrevNightCol && typeof getPreviousScheduleDayLabel === 'function'
+      ? getPreviousScheduleDayLabel(activeDayLabel)
+      : '';
+    const prevRows = prevDayLabel && Array.isArray(sourceMap[prevDayLabel]) ? sourceMap[prevDayLabel] : [];
+    const prevNightByZone = new Map();
+
+      prevRows.forEach(p => {
+    const zoneKey = String(p?.zone || '').trim().toUpperCase();
+    const nightPerson = String(p?.night?.person || '').trim();
+          if (zoneKey && nightPerson && nightPerson !== '-') {
+          prevNightByZone.set(zoneKey, nightPerson);
+        }
+    });
+
       container.innerHTML = `
         <table class="w-full text-left border-collapse text-[11px]">
               <thead class="sticky top-0 z-20">
           <tr class="text-white text-[10px] uppercase tracking-wider">
-            <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 sticky left-0 z-30 min-w-[210px] text-left">HORARIO</th>
+            ${showPrevNightCol ? `
+            <th class="py-2 px-2.5 border border-slate-700 bg-indigo-950 text-white whitespace-nowrap sticky left-0 z-30 min-w-[145px] text-left">
+            NOCHE (${escapeHtml(prevDayLabel || 'ANT.')})
+            </th>
+            ` : ''}
+            <th class="py-2 px-2.5 border border-slate-700 bg-slate-900 ${showPrevNightCol ? 'sticky left-[145px] z-30' : 'sticky left-0 z-30'} min-w-[210px] text-left">HORARIO</th>
             ${showM ? `
               <th class="py-2 px-2.5 border border-slate-700 bg-sky-900 text-center min-w-[135px]">MAÑANA</th>
               <th class="py-2 px-1.5 border border-slate-700 bg-sky-950 text-center w-14 min-w-[54px]">CONS</th>
@@ -2207,14 +2241,30 @@ function getExcelRowPalette(zoneName) {
             const rowAttr = palette
               ? `style="${palette.rowStyle}"`
               : `class="${isRoleSummary ? 'bg-slate-200/80 font-extrabold text-slate-900' : 'text-slate-800'}" style="background:${zebraBg};"`;
-            const zoneAttr = palette ? `style="${palette.zoneStyle}"` : `class="bg-inherit"`;
+            const zoneAttr = palette ? `style="${palette.zoneStyle}"` : 'class="bg-white"';
             const consMAttr = palette ? `style="${palette.consM}"` : `class="bg-sky-50 text-slate-700 font-bold"`;
             const consTAttr = palette ? `style="${palette.consT}"` : `class="bg-amber-50 text-slate-700 font-bold"`;
             const consNAttr = palette ? `style="${palette.consN}"` : `class="bg-indigo-50 text-slate-700 font-bold"`;
 
             return `
               <tr ${rowAttr}>
-                <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap sticky left-0 z-10 min-w-[200px]" ${zoneAttr}>${escapeHtml(r.zone || '')}</td>
+               ${showPrevNightCol ? (() => {
+                      const zoneKey = String(r?.zone || '').trim().toUpperCase();
+                      const prevNightPerson = prevNightByZone.get(zoneKey) || '-';
+                      const morningPerson = String(r?.morning?.person || '').trim();
+                      const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+                      const isChanged = prevNightPerson !== '-' && morningPerson && morningPerson !== '-'
+                              && norm(prevNightPerson) !== norm(morningPerson);
+
+                  return `
+                  <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[145px] sticky left-0 z-20 font-semibold ${
+                  isChanged ? 'bg-amber-50 text-amber-950' : 'bg-slate-100 text-slate-800'
+                   }">
+                  ${escapeHtml(prevNightPerson)}
+                  </td>
+                  `;
+                  })() : ''}
+            <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[145px] z-10' : 'sticky left-0 z-10'} min-w-[200px]" ${zoneAttr}>${escapeHtml(r.zone || '')}</td>
                 ${showM ? `
                   <td class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px]">${escapeHtml(r.morning?.person || '-')}</td>
                   <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consMAttr}>${escapeHtml(r.morning?.cons || '')}</td>
