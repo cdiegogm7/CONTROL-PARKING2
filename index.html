@@ -5346,6 +5346,109 @@ document.body.appendChild(btn);
   });
 })();
 
+// Cambio automático de #daily-schedule-date a medianoche sin cerrar #op-picker-popover
+(() => {
+  if (window.__ccMidnightRolloverInstalled) return;
+  window.__ccMidnightRolloverInstalled = true;
+
+  let rolloverTimer = null;
+
+  function formatLocalDateKey(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function isPopoverOpen() {
+    const pop = document.getElementById('op-picker-popover');
+    if (!pop) return false;
+    const style = window.getComputedStyle(pop);
+    return !pop.classList.contains('hidden') && style.display !== 'none';
+  }
+
+  function applyMidnightDateRollover(force = false) {
+    const dateInput = document.getElementById('daily-schedule-date');
+    if (!dateInput) return;
+
+    const todayKey =
+      typeof getTodayDateKey === 'function' ? getTodayDateKey() : formatLocalDateKey();
+
+    if (!force && dateInput.value === todayKey) return;
+
+    // Si el usuario está editando un relevo ahora mismo, difiere el cambio unos segundos
+    if (isPopoverOpen()) {
+      window.__ccPendingMidnightDate = todayKey;
+      clearTimeout(rolloverTimer);
+      rolloverTimer = setTimeout(() => applyMidnightDateRollover(false), 15000);
+      return;
+    }
+
+    const previousValue = dateInput.value;
+    dateInput.value = todayKey;
+    window.__ccPendingMidnightDate = null;
+
+    if (previousValue !== todayKey) {
+      dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    if (typeof syncOverridesFromFirebase === 'function') {
+      Promise.resolve(syncOverridesFromFirebase(todayKey)).catch(() => {});
+    }
+    if (typeof renderDailyScheduleFromExcel === 'function') {
+      renderDailyScheduleFromExcel();
+    }
+  }
+
+  function scheduleNextMidnightRollover() {
+    clearTimeout(rolloverTimer);
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      5,
+      0
+    );
+    const delayMs = Math.max(1000, nextMidnight.getTime() - now.getTime());
+
+    rolloverTimer = setTimeout(() => {
+      applyMidnightDateRollover(false);
+      scheduleNextMidnightRollover();
+    }, delayMs);
+  }
+
+  // Al cerrar el popover, aplica de inmediato cualquier cambio de fecha pendiente
+  const originalCloseOpPicker = window.closeOpPicker;
+  if (typeof originalCloseOpPicker === 'function') {
+    window.closeOpPicker = function (...args) {
+      const result = originalCloseOpPicker.apply(this, args);
+      if (window.__ccPendingMidnightDate) {
+        applyMidnightDateRollover(false);
+        scheduleNextMidnightRollover();
+      }
+      return result;
+    };
+  }
+
+  // Respaldo al volver a la pestaña (TV / portátil tras suspensión o cambio de hora)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      applyMidnightDateRollover(false);
+      scheduleNextMidnightRollover();
+    }
+  });
+
+  // Chequeo suave cada 60s por si el reloj del sistema salta de día
+  setInterval(() => {
+    applyMidnightDateRollover(false);
+  }, 60000);
+
+  scheduleNextMidnightRollover();
+})();
+
   </script>
   <!-- POPOVER FLOTANTE: RELEVO / CAMBIO DE OPERADOR -->
  <div
