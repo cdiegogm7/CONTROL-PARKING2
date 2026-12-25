@@ -173,6 +173,24 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     align-items: center;
     justify-content: center;
     }
+    /* Columna noche anterior compacta (sin tocar el template JS) */
+    #daily-schedule-container th.shift-handoff-col,
+    #daily-schedule-container td.shift-handoff-col {
+      width: 112px;
+      min-width: 112px;
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+/* Desplaza HORARIO 112px solo cuando la columna de noche anterior está visible */
+    body:not(.hide-shift-handoff):not(.handoff-col-off) #daily-schedule-container th.horario-col,
+    body:not(.hide-shift-handoff):not(.handoff-col-off) #daily-schedule-container td.horario-col {
+      position: sticky;
+      left: 112px;
+      z-index: 15;
+    }
     
   </style>
 </head>
@@ -2337,14 +2355,17 @@ function getExcelRowPalette(zoneName) {
         </table>
       `;
       window.__lastDailyRows = rows;
-      renderConsoleMapFromSchedule(rows);
-     renderHandoff1330FromSchedule(activeDayLabel);
-     renderNightToMorningHandoff(activeDayLabel);
-     switchHandoffTab(getActiveHandoffTab());
+       renderConsoleMapFromSchedule(rows);
+       renderHandoff1330FromSchedule(activeDayLabel);
+       renderNightToMorningHandoff(activeDayLabel);
+       switchHandoffTab(getActiveHandoffTab());
+       if (typeof syncHandoffColumnLayout === 'function') {
+        syncHandoffColumnLayout();
+      }
     
    const prevNightCheckbox = document.getElementById('toggle-prev-night-col');
-  const isHandoffVisible = Boolean(showPrevNightCol && !document.body.classList.contains('hide-shift-handoff'));
-  document.body.classList.toggle('handoff-col-off', !isHandoffVisible);
+   const isHandoffVisible = Boolean(showPrevNightCol && !document.body.classList.contains('hide-shift-handoff'));
+   document.body.classList.toggle('handoff-col-off', !isHandoffVisible);
 
   const hideBtn = document.getElementById('btn-toggle-handoff-col');
   if (hideBtn) {
@@ -2378,7 +2399,45 @@ if (showBtn) {
     }
   };
  }
-}     
+}   
+
+    function syncHandoffColumnLayout() {
+    const container = document.getElementById('daily-schedule-container');
+    if (!container) return;
+  
+    const handoffTh = container.querySelector('thead th.shift-handoff-col');
+    if (handoffTh) {
+      const mapDias = {
+        LUNES: 'LUN',
+        MARTES: 'MAR',
+        MIERCOLES: 'MIE',
+        MIÉRCOLES: 'MIE',
+        JUEVES: 'JUE',
+        VIERNES: 'VIE',
+        SABADO: 'SAB',
+        SÁBADO: 'SAB',
+        DOMINGO: 'DOM'
+      };
+    const btn = handoffTh.querySelector('#btn-toggle-handoff-col');
+    const textNode = Array.from(handoffTh.childNodes).find(n => n.nodeType === Node.TEXT_NODE);
+    if (textNode) {
+      let txt = textNode.textContent.toUpperCase();
+      Object.entries(mapDias).forEach(([largo, corto]) => {
+        txt = txt.replace(new RegExp(`\\b${largo}\\b`, 'g'), corto);
+      });
+      textNode.textContent = txt.replace(/\s+/g, ' ').trim() + ' ';
+    }
+    if (btn) handoffTh.appendChild(btn);
+  }
+
+  const isHidden =
+    document.body.classList.contains('hide-shift-handoff') ||
+    document.body.classList.contains('handoff-col-off');
+
+  const offset = !isHidden && handoffTh ? Math.round(handoffTh.getBoundingClientRect().width) : 0;
+  container.style.setProperty('--handoff-offset', `${offset}px`);
+}
+    
 
     function toggleTvScheduleMode(enabled) {
       const container = document.getElementById('daily-schedule-container');
