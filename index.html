@@ -173,22 +173,29 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     align-items: center;
     justify-content: center;
     }
-    /* Columna noche anterior compacta (sin tocar el template JS) */
+    /* Columna noche anterior: espacio suficiente para etiqueta corta + botón ocultar */
     #daily-schedule-container th.shift-handoff-col,
     #daily-schedule-container td.shift-handoff-col {
-      width: 112px;
-      min-width: 112px;
-      max-width: 112px;
+      width: 144px;
+      min-width: 144px;
+      max-width: 144px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
+    #daily-schedule-container th.shift-handoff-col {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
 /* Desplaza HORARIO 112px solo cuando la columna de noche anterior está visible */
     body:not(.hide-shift-handoff):not(.handoff-col-off) #daily-schedule-container th.horario-col,
     body:not(.hide-shift-handoff):not(.handoff-col-off) #daily-schedule-container td.horario-col {
       position: sticky;
-      left: 112px;
+      left: 144px;
       z-index: 15;
     }
     
