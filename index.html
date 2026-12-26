@@ -2580,6 +2580,10 @@ if (showBtn) {
     // Franja en que se ve sola la noche anterior junto a la mañana que entra (minutos desde las 00:00)
     const TV_HANDOVER_WEEKDAY = { from: 5 * 60, to: 6 * 60 + 15 };
     const TV_HANDOVER_WEEKEND = { from: 6 * 60 + 30, to: 7 * 60 + 15 };
+    // Franja en que la columna CONS pasa al lado de TARDE, solo de lunes a viernes
+    const TV_CONS_AFTERNOON = { from: 13 * 60 + 10, to: 22 * 60 };
+    // Franja en que se resaltan juntas la mañana que entrega y la tarde que recibe, solo de lunes a viernes
+    const TV_HANDOVER_AFTERNOON = { from: 13 * 60 + 10, to: 15 * 60 };
     let tvPrevNightManual = null; // true/false si alguien usó el botón; null = automático
     let tvLastHandoverKey = '';
 
@@ -2621,6 +2625,18 @@ if (showBtn) {
       return findScheduleDayLabel(state.weeklySchedule?.dayLabels, dateKey) ? dateKey : '';
     }
 
+    function isTvWeekdayRange(range, now = new Date()) {
+      const bogota = new Date(now.getTime() - 5 * 3600 * 1000);
+      const minutes = bogota.getUTCHours() * 60 + bogota.getUTCMinutes();
+      const weekend = bogota.getUTCDay() === 0 || bogota.getUTCDay() === 6;
+      return !weekend && minutes >= range.from && minutes < range.to;
+    }
+
+    // Turno junto al que va la columna CONS; '' = en su sitio de siempre, junto a ZONA
+    function getTvConsShift() {
+      return isTvWeekdayRange(TV_CONS_AFTERNOON) ? 'afternoon' : '';
+    }
+
     function shiftDateKey(dateKey, days) {
       return new Date(Date.parse(`${dateKey}T00:00:00Z`) + days * 24 * 3600 * 1000).toISOString().slice(0, 10);
     }
@@ -2644,7 +2660,14 @@ if (showBtn) {
         const current = shift.dateKey === handoverKey ? shift.current : 'prevNight';
         return { dateKey: today, current, highlighted: ['prevNight', 'morning'], handover, showPrevNight: true };
       }
-      return { dateKey: today, current: shift.current, highlighted: [shift.current], handover, showPrevNight: tvPrevNightManual === true };
+      const toAfternoon = isTvWeekdayRange(TV_HANDOVER_AFTERNOON);
+      return {
+        dateKey: today,
+        current: shift.current,
+        highlighted: toAfternoon ? ['morning', 'afternoon'] : [shift.current],
+        handover: toAfternoon,
+        showPrevNight: tvPrevNightManual === true
+      };
     }
 
     function toggleTvPrevNight() {
@@ -2661,35 +2684,40 @@ if (showBtn) {
       return Array.isArray(rows) ? applyDayOverrides(fillMissingConsFromSchedule(rows), dateKey) : [];
     }
 
-    function buildTvTableHtml(rows, allShifts, current, highlighted) {
+    function buildTvTableHtml(rows, allShifts, current, highlighted, consShift) {
       const filled = v => { const t = String(v || '').trim(); return t && t !== '-' ? t : ''; };
       const visibleRows = rows.filter(r => allShifts.some(sh => filled(r[sh.key]?.person) || filled(r[sh.key]?.cons)));
       const shifts = allShifts.filter(sh => visibleRows.some(r => filled(r[sh.key]?.person)));
       // La consola suele ser la misma en todos los turnos: una sola columna deja más espacio a los nombres
       const oneCons = visibleRows.every(r => new Set(shifts.map(sh => filled(r[sh.key]?.cons)).filter(Boolean)).size <= 1);
 
+      const consBefore = shifts.some(sh => sh.key === consShift) ? consShift : shifts[0]?.key;
+      const consHead = '<th class="tv-cons" style="background:#d9d9d9;color:#000000">CONS</th>';
       const shiftCls = sh => `tv-shift${highlighted.includes(sh.key) ? ' tv-current' : ''}`;
       const onDutyText = shifts.length > 3 || highlighted.length > 1 ? '' : ' · EN TURNO';
       const head = shifts.map(sh =>
-        `<th class="${shiftCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? onDutyText : ''}</th>`
+        (oneCons && sh.key === consBefore ? consHead : '')
+          + `<th class="${shiftCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? onDutyText : ''}</th>`
           + (oneCons ? '' : `<th class="tv-cons" style="${sh.style}">CONS</th>`)
       ).join('');
 
       const body = visibleRows.map(r => {
+        const consCell = `<td class="tv-cons">${escapeHtml(shifts.map(sh => filled(r[sh.key]?.cons)).find(Boolean) || '')}</td>`;
         const cells = shifts.map(sh =>
-          `<td class="${shiftCls(sh)}"><span>${escapeHtml(filled(r[sh.key]?.person) || '—')}</span></td>`
+          (oneCons && sh.key === consBefore ? consCell : '')
+            + `<td class="${shiftCls(sh)}"><span>${escapeHtml(filled(r[sh.key]?.person) || '—')}</span></td>`
             + (oneCons ? '' : `<td class="tv-cons">${escapeHtml(filled(r[sh.key]?.cons))}</td>`)
         ).join('');
         return `<tr style="${getTvRowStyle(r.zone)}">
           <th>${escapeHtml(r.zone || '')}</th>
-          ${oneCons ? `<td class="tv-cons">${escapeHtml(shifts.map(sh => filled(r[sh.key]?.cons)).find(Boolean) || '')}</td>` : ''}${cells}
+          ${cells}
         </tr>`;
       }).join('');
 
       return `<table class="${shifts.some(sh => highlighted.includes(sh.key)) ? 'tv-has-current' : ''}" style="--tv-rows:${visibleRows.length}">
         <thead><tr>
           <th style="background:#d9d9d9;color:#000000;width:27vw;text-align:left">ZONA</th>
-          ${oneCons ? '<th class="tv-cons" style="background:#d9d9d9;color:#000000">CONS</th>' : ''}${head}
+          ${head}
         </tr></thead>
         <tbody>${body}</tbody>
       </table>`;
@@ -2756,7 +2784,7 @@ if (showBtn) {
           const night = TV_SHIFTS.find(sh => sh.key === 'night');
           shifts = [{ ...night, key: 'prevNight', name: `${night.name} ${prevDay} ${pd}` }, ...TV_SHIFTS];
         }
-        html = buildTvTableHtml(rows, shifts, current, highlighted);
+        html = buildTvTableHtml(rows, shifts, current, highlighted, tvOtherDay ? '' : getTvConsShift());
       }
       if (html !== tvViewLastHtml) {
         tvViewLastHtml = html;
