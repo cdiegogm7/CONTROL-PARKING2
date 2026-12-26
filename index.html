@@ -2587,17 +2587,18 @@ if (showBtn) {
       return 'background:#ffffff;color:#000000';
     }
 
-    // La jornada va de 06:00 a 06:00: en la madrugada sigue en turno la noche del día anterior
+    // Lunes a viernes: mañana 06:00-14:00, tarde 14:00-22:00 y noche desde las 22:00.
+    // Sábado y domingo: mañana 07:00-19:00 y noche desde las 19:00.
+    // La noche sigue en turno hasta que empieza la mañana del día siguiente (07:00 sábado y domingo, 06:00 los demás).
     function getTvShiftInfo(now = new Date()) {
       const bogota = new Date(now.getTime() - 5 * 3600 * 1000);
       const hour = bogota.getUTCHours();
-      const day = new Date(bogota.getTime() - 6 * 3600 * 1000);
-      const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
+      const weekend = bogota.getUTCDay() === 0 || bogota.getUTCDay() === 6;
       let current = 'night';
-      if (hour >= 6 && hour < 14) current = 'morning';
-      // El Excel no trae tarde los fines de semana ni dice a qué hora cambia el turno: no se resalta ninguno
-      else if (hour >= 14 && hour < 22) current = weekend ? '' : 'afternoon';
-      return { dateKey: day.toISOString().slice(0, 10), current };
+      if (hour < (weekend ? 7 : 6)) bogota.setUTCDate(bogota.getUTCDate() - 1);
+      else if (hour < (weekend ? 19 : 14)) current = 'morning';
+      else if (!weekend && hour < 22) current = 'afternoon';
+      return { dateKey: bogota.toISOString().slice(0, 10), current };
     }
 
     function buildTvTableHtml(rows, current) {
@@ -3518,19 +3519,16 @@ function startFirebasePolling() {
           second: '2-digit',
           hour12: false
         });
-        const hour = parseInt(now.toLocaleTimeString('en-US', {
-          timeZone: 'America/Bogota',
-          hour: '2-digit',
-          hour12: false
-        }), 10);
+        const { dateKey, current } = getTvShiftInfo(now);
+        const weekend = isWeekendDate(dateKey, '');
 
         document.getElementById('live-clock').textContent = `${timeStr} COT`;
         const shiftEl = document.getElementById('live-shift-badge');
 
-        if (hour >= 6 && hour < 14) {
-          shiftEl.textContent = 'Turno Mañana (06:00 - 14:00)';
+        if (current === 'morning') {
+          shiftEl.textContent = weekend ? 'Turno Mañana (07:00 - 19:00)' : 'Turno Mañana (06:00 - 14:00)';
           shiftEl.className = 'text-[11px] font-semibold text-amber-300';
-        } else if (hour >= 14 && hour < 22) {
+        } else if (current === 'afternoon') {
           shiftEl.textContent = 'Turno Tarde (14:00 - 22:00)';
           shiftEl.className = 'text-[11px] font-semibold text-emerald-400';
         } else {
