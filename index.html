@@ -147,22 +147,77 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
- .tv-compact-table table {
-  font-size: 10px;
-  line-height: 1.05;
+/* Vista para el televisor de la sala: ocupa toda la pantalla y ajusta la letra al número de filas */
+#tv-view {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  flex-direction: column;
+  gap: 0.8vh;
+  padding: 1vh 1vw;
+  background: #0f172a;
+  color: #f8fafc;
+  overflow: hidden;
 }
-.tv-compact-table th,
-.tv-compact-table td {
-  padding-top: 2px !important;
-  padding-bottom: 2px !important;
-  padding-left: 6px !important;
-  padding-right: 6px !important;
+body.tv-view-open { overflow: hidden; }
+body.tv-view-open #tv-view { display: flex; }
+#tv-view .tv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  height: 5.5vh;
+  flex: none;
+  white-space: nowrap;
 }
-.tv-compact-table .overflow-x-auto,
-.tv-compact-table [class*="max-h-"] {
-  max-height: none !important;
-  overflow-y: visible !important;
+#tv-view .tv-day { font-size: min(4vh, 2.6vw); font-weight: 800; }
+#tv-view .tv-now { font-size: min(2.8vh, 1.7vw); font-weight: 700; color: #fde047; }
+#tv-view .tv-clock { font-size: min(4vh, 2.6vw); font-weight: 800; font-variant-numeric: tabular-nums; }
+#tv-view .tv-close {
+  margin-left: 1vw;
+  padding: 0.5vh 0.8vw;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  color: #cbd5e1;
+  font-size: min(1.8vh, 1.1vw);
+  font-weight: 600;
 }
+#tv-view .tv-body { flex: 1; min-height: 0; background: #ffffff; color: #0f172a; }
+#tv-view table {
+  --tv-row: calc(91vh / (var(--tv-rows) + 1));
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: min(calc(var(--tv-row) * 0.68), 1.35vw);
+  line-height: 1;
+}
+#tv-view tr { height: var(--tv-row); }
+#tv-view th, #tv-view td {
+  padding: 0 0.6vw;
+  border: 1px solid #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tv-view thead th { color: #ffffff; font-weight: 800; border-color: #334155; }
+#tv-view tbody th { text-align: left; font-weight: 700; }
+#tv-view .tv-cons { width: 5.5vw; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+#tv-view tbody td { font-weight: 600; }
+#tv-view tbody tr:nth-child(even) { background: #f1f5f9; }
+#tv-view tbody td.tv-current { background: #fef08a; color: #0f172a; font-weight: 800; }
+#tv-view thead th.tv-current { background: #facc15 !important; color: #0f172a; }
+#tv-view .tv-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  text-align: center;
+  font-size: min(3vh, 2vw);
+}
+#tv-view .tv-empty strong { font-size: min(5vh, 3.2vw); color: #92400e; }
 body.hide-shift-handoff .shift-handoff-col,
 body.hide-shift-handoff [data-shift-handoff="true"] {
   display: none !important;
@@ -205,6 +260,19 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 
   <!-- TOAST / MENSAJES FLOTANTES (Reemplaza alert/confirm) -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- VISTA PARA EL TELEVISOR DE LA SALA (también se abre con #tv en la dirección) -->
+  <section id="tv-view" aria-label="Programación de zonas para el televisor">
+    <div class="tv-head">
+      <span id="tv-day" class="tv-day"></span>
+      <span id="tv-now" class="tv-now"></span>
+      <span>
+        <span id="tv-clock" class="tv-clock"></span>
+        <button type="button" class="tv-close" onclick="closeTvView()">Salir</button>
+      </span>
+    </div>
+    <div id="tv-body" class="tv-body"></div>
+  </section>
 
   <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO -->
   <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -1202,15 +1270,14 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       />
       <span>Noche día anterior</span>
     </label>
-    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-      <input
-        type="checkbox"
-        id="tv-mode-toggle"
-        onchange="if (typeof toggleTvScheduleMode === 'function') toggleTvScheduleMode(this.checked);"
-        class="rounded border-slate-300 text-indigo-950 focus:ring-indigo-950"
-      />
-      <span>Modo TV</span>
-    </label>
+    <button
+      type="button"
+      onclick="openTvView()"
+      title="Muestra la programación de hoy en pantalla completa"
+      class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold"
+    >
+      Abrir vista TV
+    </button>
   </div>
   </div>
   </div>
@@ -1552,6 +1619,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     // PROGRAMACIÓN SEMANAL DE ZONAS CC (28 ABREVIATURAS + PARSER EXCEL)
     // =====================================================================
     const STORAGE_KEY_SCHEDULE = 'cc_parking_weekly_schedule_v1';
+    let lastCloudScheduleText = '';
 
     const ZONE_ABBREVIATIONS = {
       'ALTA TENSION': 'AT',
@@ -1596,26 +1664,6 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     function abbreviateZone(zoneName) {
       const clean = String(zoneName || '').replace(/\s+/g, ' ').trim().toUpperCase();
       return ZONE_ABBREVIATIONS[clean] || String(zoneName || '').trim();
-    }
-
-    function getCurrentBogotaDayInfo() {
-      const now = new Date();
-      const parts = new Intl.DateTimeFormat('es-CO', {
-        timeZone: 'America/Bogota',
-        weekday: 'long',
-        day: '2-digit',
-        month: 'short'
-      }).formatToParts(now);
-
-      const weekdayRaw = normalizePersonKey(parts.find(p => p.type === 'weekday')?.value || '');
-      const dayNum = parts.find(p => p.type === 'day')?.value || '';
-      const monthShort = normalizePersonKey((parts.find(p => p.type === 'month')?.value || '').replace('.', ''));
-      const dayName = weekdayRaw.split(',')[0];
-
-      return {
-        dayName,
-        dateToken: dayNum && monthShort ? `${parseInt(dayNum, 10)}-${monthShort.slice(0, 3)}` : ''
-      };
     }
 
     function parseWeeklyScheduleExcel(arrayBuffer, fileName) {
@@ -1793,16 +1841,54 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       if (fileInput) fileInput.value = '';
       renderScheduleStatus();
       renderAll();
+      renderDailyScheduleFromExcel();
       showToast('Programación semanal eliminada.', 'info');
     }
 
+    const SCHEDULE_MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+    const SCHEDULE_WEEKDAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
+
+    // "SABADO  26-DIC" -> { day: 26, month: 12 }. Devuelve null si el encabezado no trae fecha.
+    function parseScheduleLabelDate(label) {
+      const m = normalizePersonKey(label).match(/(\d{1,2})\s*(?:[-\/. ]|DE)\s*([A-Z]{3})/);
+      const month = m ? SCHEDULE_MONTHS.indexOf(m[2]) + 1 : 0;
+      return month ? { day: Number(m[1]), month } : null;
+    }
+
+    // Fecha YYYY-MM-DD de un día del Excel. El encabezado no trae año: se toma el más cercano a refDateKey.
+    function getScheduleLabelDateKey(label, refDateKey = getTodayDateKey()) {
+      const parsed = parseScheduleLabelDate(label);
+      if (!parsed) return '';
+      const refTime = Date.parse(`${refDateKey}T00:00:00Z`);
+      const refYear = Number(refDateKey.slice(0, 4));
+      return [refYear - 1, refYear, refYear + 1]
+        .map(y => `${y}-${String(parsed.month).padStart(2, '0')}-${String(parsed.day).padStart(2, '0')}`)
+        .sort((a, b) => Math.abs(Date.parse(`${a}T00:00:00Z`) - refTime) - Math.abs(Date.parse(`${b}T00:00:00Z`) - refTime))[0];
+    }
+
+    // Día del Excel que corresponde a la fecha, o '' si el archivo es de otra semana.
+    // El nombre del día solo decide cuando los encabezados no traen fecha.
+    function findScheduleDayLabel(dayLabels, dateKey) {
+      const labels = Array.isArray(dayLabels) ? dayLabels : [];
+      const [y, m, d] = String(dateKey || '').split('-').map(Number);
+      if (!labels.length || !y || !m || !d) return '';
+      if (labels.some(parseScheduleLabelDate)) {
+        return labels.find(lbl => {
+          const p = parseScheduleLabelDate(lbl);
+          return p && p.day === d && p.month === m;
+        }) || '';
+      }
+      const weekday = SCHEDULE_WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+      return labels.find(lbl => normalizePersonKey(lbl).includes(weekday)) || '';
+    }
+
+    function describeScheduleRange(dayLabels) {
+      if (!Array.isArray(dayLabels) || !dayLabels.length) return '';
+      return `${dayLabels[0]} a ${dayLabels[dayLabels.length - 1]}`;
+    }
+
     function resolveDayLabelInSchedule(schedule) {
-      if (!schedule || !Array.isArray(schedule.dayLabels) || !schedule.dayLabels.length) return '';
-      const info = getCurrentBogotaDayInfo();
-      const byDate = schedule.dayLabels.find(lbl => info.dateToken && normalizePersonKey(lbl).includes(info.dateToken));
-      if (byDate) return byDate;
-      const byWeekday = schedule.dayLabels.find(lbl => info.dayName && normalizePersonKey(lbl).includes(info.dayName));
-      return byWeekday || schedule.dayLabels[0];
+      return findScheduleDayLabel(schedule?.dayLabels, getTodayDateKey());
     }
 
     function getPersonZonesForToday(ownerName, shiftName = 'MAÑANA') {
@@ -1867,10 +1953,16 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       }
 
       const activeDay = resolveDayLabelInSchedule(state.weeklySchedule);
-      badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
-      badge.textContent = 'Activo';
       label.textContent = state.weeklySchedule.fileName || 'Horario cargado';
       clearBtn?.classList.remove('hidden');
+      if (!activeDay) {
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+        badge.textContent = 'Otra semana';
+        summary.innerHTML = `El Excel cargado va de <strong>${escapeHtml(describeScheduleRange(state.weeklySchedule.dayLabels))}</strong> y no incluye el día de hoy.`;
+        return;
+      }
+      badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+      badge.textContent = 'Activo';
       summary.innerHTML = `Hoja <strong>${escapeHtml(state.weeklySchedule.sheetName)}</strong> · Día detectado: <strong>${escapeHtml(activeDay)}</strong>.`;
     }
     function sanitizeForRtdb(value, fallbackPrefix = 'k') {
@@ -1906,6 +1998,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           const buf = await file.arrayBuffer();
           const parsed = parseWeeklyScheduleExcel(buf, file.name);
           state.weeklySchedule = parsed;
+          lastCloudScheduleText = '';
           localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(parsed));
           const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
           if (baseUrl) {
@@ -1924,6 +2017,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           }
           renderScheduleStatus();
           renderAll();
+          renderDailyScheduleFromExcel();
           showToast(`Programación cargada desde "${file.name}".`, 'success');
         } catch (err) {
           showToast('No se pudo leer el Excel de programación semanal.', 'error');
@@ -2090,28 +2184,12 @@ function getExcelRowPalette(zoneName) {
 
       let activeDayLabel = daySelect?.value || '';
       if (!activeDayLabel) {
-        const chosenDate = dateInput?.value ? new Date(`${dateInput.value}T12:00:00-05:00`) : new Date();
-        const parts = new Intl.DateTimeFormat('es-CO', {
-          timeZone: 'America/Bogota',
-          weekday: 'long',
-          day: '2-digit',
-          month: 'short'
-        }).formatToParts(chosenDate);
-        const wk = normalizePersonKey((parts.find(p => p.type === 'weekday')?.value || '').split(',')[0]);
-        const dayNum = parts.find(p => p.type === 'day')?.value || '';
-        const monShort = normalizePersonKey((parts.find(p => p.type === 'month')?.value || '').replace('.', '')).slice(0, 3);
-        const dateToken = dayNum && monShort ? `${parseInt(dayNum, 10)}-${monShort}` : '';
-
-        activeDayLabel =
-          dayLabels.find(lbl => dateToken && normalizePersonKey(lbl).includes(dateToken)) ||
-          dayLabels.find(lbl => wk && normalizePersonKey(lbl).includes(wk)) ||
-          dayLabels[0] ||
-          '';
+        activeDayLabel = findScheduleDayLabel(dayLabels, dateInput?.value || getTodayDateKey());
       }
 
       if (badge) {
-        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800 w-fit';
-        badge.textContent = activeDayLabel || 'Día activo';
+        badge.className = `px-3 py-1 rounded-full text-xs font-extrabold w-fit ${activeDayLabel ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`;
+        badge.textContent = activeDayLabel || 'Fecha fuera del Excel';
       }
 
      const weeklyMap = schedule?.dailyRowsByDay || sourceMap || {};
@@ -2151,7 +2229,10 @@ function getExcelRowPalette(zoneName) {
         const dayEntries = orderedDays
           .map(dayLabel => {
             const sourceRows = weeklyMap[dayLabel] || weeklyMap[dayLabel.replace(/\s+/g, ' ').trim()] || [];
-            const rawRows = fillMissingConsFromSchedule(Array.isArray(sourceRows) ? sourceRows : []);
+            const rawRows = applyDayOverrides(
+              fillMissingConsFromSchedule(Array.isArray(sourceRows) ? sourceRows : []),
+              getScheduleLabelDateKey(dayLabel, dateInput?.value || undefined) || getSelectedScheduleDateKey()
+            );
             const matches = rawRows.filter(r => {
               const z = norm(r.zone);
               const mP = norm(r.morning?.person), mC = norm(r.morning?.cons);
@@ -2222,21 +2303,39 @@ function getExcelRowPalette(zoneName) {
         return;
       }
 
-      let rows = Array.isArray(sourceMap[activeDayLabel]) ? [...sourceMap[activeDayLabel]] : [];
+      if (!activeDayLabel) {
+        const [y, m, d] = (dateInput?.value || getTodayDateKey()).split('-');
+        container.innerHTML = `
+          <div class="p-8 text-center text-sm text-slate-700">
+            <p class="font-extrabold text-amber-800">El Excel cargado no incluye el ${d}/${m}/${y}.</p>
+            <p class="mt-1 text-xs text-slate-500">
+              Va de <strong>${escapeHtml(describeScheduleRange(dayLabels))}</strong>. Carga el Excel de esa semana desde
+              <strong>Registro Rápido Vehículos</strong> o elige un día en <strong>Día en el Excel</strong>.
+            </p>
+          </div>
+        `;
+        window.__lastDailyRows = [];
+        renderConsoleMapFromSchedule([]);
+        renderHandoff1330FromSchedule('');
+        renderNightToMorningHandoff('');
+        return;
+      }
+
+      let rows = applyDayOverrides(
+        fillMissingConsFromSchedule(Array.isArray(sourceMap[activeDayLabel]) ? sourceMap[activeDayLabel] : []),
+        getSelectedScheduleDateKey()
+      );
 
       if (searchQ) {
-        rows = rows.filter(r => {
-          const hay = [
-            r.zone,
-            r.morning?.person, r.morning?.cons,
-            r.afternoon?.person, r.afternoon?.cons,
-            r.night?.person, r.night?.cons
-          ].join(' ').toLowerCase();
-          return hay.includes(searchQ);
-        });
+        const nq = normalizeOpSearchText(searchQ);
+        rows = rows.filter(r => normalizeOpSearchText([
+          r.zone,
+          r.morning?.person, r.morning?.cons,
+          r.afternoon?.person, r.afternoon?.cons,
+          r.night?.person, r.night?.cons
+        ].join(' ')).includes(nq));
       }
-     rows = fillMissingConsFromSchedule(rows);
-     
+
       if (!rows.length) {
         container.innerHTML = `
           <div class="p-6 text-center text-xs text-slate-500">
@@ -2256,11 +2355,20 @@ function getExcelRowPalette(zoneName) {
       const showT = (shiftFilter === 'ALL' || shiftFilter === 'TARDE') && hasAfternoonData;
       const showN = shiftFilter === 'ALL' || shiftFilter === 'NOCHE';
 
+      if (!showM && !showT && !showN) {
+        container.innerHTML = `
+          <div class="p-6 text-center text-xs text-slate-500">
+            No hay turno de tarde programado para <strong>${escapeHtml(activeDayLabel)}</strong>.
+          </div>
+        `;
+        return;
+      }
+
      const showPrevNightCol = Boolean(document.getElementById('toggle-prev-night-col')?.checked);
      const prevDayLabel = showPrevNightCol && typeof getPreviousScheduleDayLabel === 'function'
       ? getPreviousScheduleDayLabel(activeDayLabel)
       : '';
-    const prevRows = prevDayLabel && Array.isArray(sourceMap[prevDayLabel]) ? sourceMap[prevDayLabel] : [];
+    const prevRows = getScheduleRowsForDay(prevDayLabel);
     const prevNightByZone = new Map();
 
       prevRows.forEach(p => {
@@ -2270,8 +2378,6 @@ function getExcelRowPalette(zoneName) {
           prevNightByZone.set(zoneKey, nightPerson);
         }
     });
-
-     const displayRows = applyDayOverrides(rows, getSelectedScheduleDateKey());
 
       container.innerHTML = `
         <table class="w-full text-left border-collapse text-[11px]">
@@ -2304,7 +2410,7 @@ function getExcelRowPalette(zoneName) {
           </tr>
         </thead
           <tbody class="divide-y divide-slate-200 bg-white">
-          ${displayRows.map((r, idx) => {
+          ${rows.map((r, idx) => {
             const palette = getExcelRowPalette(r.zone);
             const zebraBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
             const isRoleSummary = /^(OPERADOR|INTEGRADOR)$/i.test((r.zone || '').trim());
@@ -2446,32 +2552,126 @@ if (showBtn) {
 }
     
 
-    function toggleTvScheduleMode(enabled) {
-      const container = document.getElementById('daily-schedule-container');
-    if (!container) return;
+    // =====================================================================
+    // VISTA PARA EL TELEVISOR
+    // Siempre muestra la jornada en curso, sin depender de los filtros de la pestaña.
+    // =====================================================================
+    const TV_SHIFTS = [
+      { key: 'morning', name: 'MAÑANA', color: '#0c4a6e' },
+      { key: 'afternoon', name: 'TARDE', color: '#92400e' },
+      { key: 'night', name: 'NOCHE', color: '#312e81' }
+    ];
+    let tvViewTimer = null;
+    let tvViewLastHtml = '';
 
-    const targets = [
-    container,
-    container.parentElement,
-    container.parentElement?.parentElement,
-    container.closest('[class*="max-h-"], .overflow-y-auto')
-  ].filter(Boolean);
-
-  const uniqueTargets = Array.from(new Set(targets));
-
-  uniqueTargets.forEach((el) => {
-    el.classList.toggle('tv-compact-table', enabled);
-    if (enabled) {
-      el.dataset.prevMaxH = el.style.maxHeight || '';
-      el.dataset.prevOverflowY = el.style.overflowY || '';
-      el.style.maxHeight = 'none';
-      el.style.overflowY = 'visible';
-    } else {
-      el.style.maxHeight = el.dataset.prevMaxH || '';
-      el.style.overflowY = el.dataset.prevOverflowY || '';
+    // La jornada va de 06:00 a 06:00: en la madrugada sigue en turno la noche del día anterior
+    function getTvShiftInfo(now = new Date()) {
+      const bogota = new Date(now.getTime() - 5 * 3600 * 1000);
+      const hour = bogota.getUTCHours();
+      const day = new Date(bogota.getTime() - 6 * 3600 * 1000);
+      const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
+      let current = 'night';
+      if (hour >= 6 && hour < 14) current = 'morning';
+      // El Excel no trae tarde los fines de semana ni dice a qué hora cambia el turno: no se resalta ninguno
+      else if (hour >= 14 && hour < 22) current = weekend ? '' : 'afternoon';
+      return { dateKey: day.toISOString().slice(0, 10), current };
     }
-  });
-}
+
+    function buildTvTableHtml(rows, current) {
+      const filled = v => { const t = String(v || '').trim(); return t && t !== '-' ? t : ''; };
+      const visibleRows = rows.filter(r => TV_SHIFTS.some(sh => filled(r[sh.key]?.person)) || TV_SHIFTS.some(sh => filled(r[sh.key]?.cons)));
+      const shifts = TV_SHIFTS.filter(sh => visibleRows.some(r => filled(r[sh.key]?.person)));
+      // La consola suele ser la misma en todos los turnos: una sola columna deja más espacio a los nombres
+      const oneCons = visibleRows.every(r => new Set(shifts.map(sh => filled(r[sh.key]?.cons))).size <= 1);
+
+      const head = shifts.map(sh => {
+        const cls = sh.key === current ? ' class="tv-current"' : '';
+        return `<th${cls} style="background:${sh.color}">${sh.name}${sh.key === current ? ' · EN TURNO' : ''}</th>`
+          + (oneCons ? '' : `<th class="tv-cons" style="background:${sh.color}">CONS</th>`);
+      }).join('');
+
+      const body = visibleRows.map(r => {
+        const palette = getExcelRowPalette(r.zone);
+        const cells = shifts.map(sh => {
+          const cls = sh.key === current ? ' class="tv-current"' : '';
+          return `<td${cls}>${escapeHtml(filled(r[sh.key]?.person) || '—')}</td>`
+            + (oneCons ? '' : `<td class="tv-cons">${escapeHtml(filled(r[sh.key]?.cons))}</td>`);
+        }).join('');
+        return `<tr${palette ? ` style="${palette.rowStyle}"` : ''}>
+          <th${palette ? ` style="${palette.zoneStyle}"` : ''}>${escapeHtml(r.zone || '')}</th>
+          ${oneCons ? `<td class="tv-cons">${escapeHtml(filled(r[shifts[0]?.key]?.cons))}</td>` : ''}${cells}
+        </tr>`;
+      }).join('');
+
+      return `<table style="--tv-rows:${visibleRows.length}">
+        <thead><tr>
+          <th style="background:#1e293b;width:27vw;text-align:left">ZONA</th>
+          ${oneCons ? '<th class="tv-cons" style="background:#1e293b">CONS</th>' : ''}${head}
+        </tr></thead>
+        <tbody>${body}</tbody>
+      </table>`;
+    }
+
+    function renderTvView() {
+      const bodyEl = document.getElementById('tv-body');
+      if (!bodyEl) return;
+      const { dateKey, current } = getTvShiftInfo();
+      const dayLabels = state.weeklySchedule?.dayLabels || [];
+      const dayLabel = findScheduleDayLabel(dayLabels, dateKey);
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const weekday = SCHEDULE_WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+      const shiftName = TV_SHIFTS.find(sh => sh.key === current)?.name;
+
+      document.getElementById('tv-day').textContent = `${weekday} ${d}-${SCHEDULE_MONTHS[m - 1]}`;
+      document.getElementById('tv-now').textContent = shiftName ? `EN TURNO: ${shiftName}` : '';
+      document.getElementById('tv-clock').textContent = new Date().toLocaleTimeString('es-CO', {
+        timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      });
+
+      let html = '';
+      if (!dayLabels.length) {
+        html = '<div class="tv-empty"><strong>No hay programación cargada</strong><span>Falta cargar el Excel de la semana.</span></div>';
+      } else if (!dayLabel) {
+        html = `<div class="tv-empty"><strong>Falta el Excel de esta semana</strong>
+          <span>El que está cargado va de ${escapeHtml(describeScheduleRange(dayLabels))}.</span></div>`;
+      } else {
+        const rows = fillMissingConsFromSchedule(state.weeklySchedule.dailyRowsByDay?.[dayLabel] || []);
+        html = buildTvTableHtml(applyDayOverrides(rows, dateKey), current);
+      }
+      if (html !== tvViewLastHtml) {
+        tvViewLastHtml = html;
+        bodyEl.innerHTML = html;
+      }
+    }
+
+    function openTvView() {
+      document.body.classList.add('tv-view-open');
+      renderTvView();
+      clearInterval(tvViewTimer);
+      tvViewTimer = setInterval(renderTvView, 1000);
+      // El navegador solo permite pantalla completa tras un clic; al abrir con #tv se usa F11
+      if (navigator.userActivation?.isActive && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function closeTvView() {
+      if (!document.body.classList.contains('tv-view-open')) return;
+      document.body.classList.remove('tv-view-open');
+      clearInterval(tvViewTimer);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (location.hash === '#tv') history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) closeTvView();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeTvView();
+    });
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#tv') openTvView();
+    });
 
     const CC_OVERRIDES_KEY = 'cc_schedule_overrides_v1';
     let __opPickerCtx = null;
@@ -2492,14 +2692,19 @@ function saveScheduleOverrides(data) {
   }
 }
 
+// Fecha del día que se ve en la tabla: el elegido en "Día en el Excel" o, si está en automático, la fecha de consulta
 function getSelectedScheduleDateKey() {
-  const input = document.querySelector('input[type="date"]');
-  if (input && input.value) return input.value;
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  const dateKey = document.getElementById('daily-schedule-date')?.value || getTodayDateKey();
+  const dayLabel = document.getElementById('daily-schedule-day-select')?.value || '';
+  return getScheduleLabelDateKey(dayLabel, dateKey) || dateKey;
+}
+
+// Filas de un día del Excel con los cambios de operador hechos a mano para esa fecha
+function getScheduleRowsForDay(dayLabel) {
+  const rows = state.weeklySchedule?.dailyRowsByDay?.[dayLabel];
+  if (!Array.isArray(rows)) return [];
+  const dateKey = getScheduleLabelDateKey(dayLabel, document.getElementById('daily-schedule-date')?.value || undefined);
+  return dateKey ? applyDayOverrides(rows, dateKey) : rows;
 }
 
 function applyDayOverrides(rows, dateKey) {
@@ -2660,29 +2865,7 @@ document.addEventListener('click', (e) => {
       const sourceMap = schedule?.dailyRowsByDay || {};
       const dateVal = document.getElementById('daily-schedule-date')?.value || getTodayDateKey();
 
-      let activeDayLabel = activeDayLabelOverride || document.getElementById('daily-schedule-day-badge')?.textContent || '';
-      if (!activeDayLabel || activeDayLabel === 'Sin programación' || activeDayLabel === 'Día activo') {
-        const dayLabels = Array.isArray(schedule?.dayLabels) && schedule.dayLabels.length
-          ? schedule.dayLabels
-          : Object.keys(sourceMap);
-        const chosenDate = new Date(`${dateVal}T12:00:00-05:00`);
-        const parts = new Intl.DateTimeFormat('es-CO', {
-          timeZone: 'America/Bogota',
-          weekday: 'long',
-          day: '2-digit',
-          month: 'short'
-        }).formatToParts(chosenDate);
-        const wk = normalizePersonKey((parts.find(p => p.type === 'weekday')?.value || '').split(',')[0]);
-        const dayNum = parts.find(p => p.type === 'day')?.value || '';
-        const monShort = normalizePersonKey((parts.find(p => p.type === 'month')?.value || '').replace('.', '')).slice(0, 3);
-        const dateToken = dayNum && monShort ? `${parseInt(dayNum, 10)}-${monShort}` : '';
-
-        activeDayLabel =
-          dayLabels.find(lbl => dateToken && normalizePersonKey(lbl).includes(dateToken)) ||
-          dayLabels.find(lbl => wk && normalizePersonKey(lbl).includes(wk)) ||
-          dayLabels[0] ||
-          '';
-      }
+      const activeDayLabel = activeDayLabelOverride || findScheduleDayLabel(schedule?.dayLabels, dateVal);
 
       if (!Object.keys(sourceMap).length) {
         if (badgeEl) badgeEl.textContent = '0 personas';
@@ -2691,6 +2874,12 @@ document.addEventListener('click', (e) => {
             Carga la programación semanal para ver los relevos de 13:30 (Turno Tarde, lunes a viernes).
           </p>
         `;
+        return;
+      }
+
+      if (!activeDayLabel) {
+        if (badgeEl) badgeEl.textContent = '0 personas';
+        listEl.innerHTML = '<p class="text-xs text-slate-400">El Excel cargado no incluye la fecha seleccionada.</p>';
         return;
       }
 
@@ -2714,7 +2903,7 @@ document.addEventListener('click', (e) => {
         return;
       }
 
-      const rows = Array.isArray(sourceMap[activeDayLabel]) ? sourceMap[activeDayLabel] : [];
+      const rows = getScheduleRowsForDay(activeDayLabel);
       const orderedTargets = [
         'MAGDALENA_FALLAS_PDL',
         'RURAL_OCC_NOR_FALLAS_PDL',
@@ -2775,6 +2964,7 @@ document.addEventListener('click', (e) => {
       if (state.firebaseUrl) {
         startFirebasePolling();
       }
+      if (location.hash === '#tv') openTvView();
       lucide.createIcons();
     });
 
@@ -3164,10 +3354,15 @@ async function pullFromFirebase(notify = false) {
           if (schedRes.ok) {
             const schedData = await schedRes.json();
             if (schedData && typeof schedData === 'object' && schedData.byDayShift) {
+              const schedText = JSON.stringify(schedData);
+              const schedChanged = schedText !== lastCloudScheduleText || !state.weeklySchedule;
+              lastCloudScheduleText = schedText;
               state.weeklySchedule = schedData;
-              localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(schedData));
+              localStorage.setItem(STORAGE_KEY_SCHEDULE, schedText);
               renderScheduleStatus();
               renderAll();
+              // Solo cuando cambia: esta consulta se repite cada 10 s
+              if (schedChanged) renderDailyScheduleFromExcel();
             }
           }
         }
@@ -3398,10 +3593,16 @@ function renderNightToMorningHandoff(activeDayLabel) {
   const subtitleEl = document.getElementById('handoff-nm-subtitle');
   if (!listEl) return;
 
-  const byDay = state?.weeklySchedule?.dailyRowsByDay || {};
-  const currRows = Array.isArray(byDay[activeDayLabel]) ? byDay[activeDayLabel] : [];
+  if (!activeDayLabel) {
+    if (subtitleEl) subtitleEl.textContent = 'El Excel cargado no incluye la fecha seleccionada';
+    if (badgeEl) badgeEl.textContent = '0 entregas';
+    listEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 p-3 text-slate-500">Sin programación para calcular la entrega nocturna.</div>';
+    return;
+  }
+
+  const currRows = getScheduleRowsForDay(activeDayLabel);
   const prevDayLabel = getPreviousScheduleDayLabel(activeDayLabel);
-  const prevRows = prevDayLabel && Array.isArray(byDay[prevDayLabel]) ? byDay[prevDayLabel] : [];
+  const prevRows = getScheduleRowsForDay(prevDayLabel);
 
   if (subtitleEl) {
     subtitleEl.textContent = prevDayLabel
@@ -5471,6 +5672,7 @@ document.body.appendChild(btn);
   window.__ccMidnightRolloverInstalled = true;
 
   let rolloverTimer = null;
+  let lastTodayKey = typeof getTodayDateKey === 'function' ? getTodayDateKey() : formatLocalDateKey();
 
   function formatLocalDateKey(date = new Date()) {
     const y = date.getFullYear();
@@ -5493,7 +5695,8 @@ document.body.appendChild(btn);
     const todayKey =
       typeof getTodayDateKey === 'function' ? getTodayDateKey() : formatLocalDateKey();
 
-    if (!force && dateInput.value === todayKey) return;
+    // Solo al cambiar el día; si no, borraría la fecha que alguien está consultando
+    if (!force && todayKey === lastTodayKey) return;
 
     // Si el usuario está editando un relevo ahora mismo, difiere el cambio unos segundos
     if (isPopoverOpen()) {
@@ -5503,6 +5706,9 @@ document.body.appendChild(btn);
       return;
     }
 
+    lastTodayKey = todayKey;
+    const daySelect = document.getElementById('daily-schedule-day-select');
+    if (daySelect) daySelect.value = '';
     const previousValue = dateInput.value;
     dateInput.value = todayKey;
     window.__ccPendingMidnightDate = null;
