@@ -184,6 +184,7 @@ body.tv-view-open #tv-view { display: flex; }
   font-weight: 600;
 }
 #tv-view .tv-btn:disabled { opacity: 0.35; }
+#tv-view .tv-btn[aria-pressed="true"] { background: #7030a0; }
 #tv-view .tv-body { flex: 1; min-height: 0; color: #0f172a; }
 #tv-view table {
   --tv-row: calc(91vh / (var(--tv-rows) + 1));
@@ -211,6 +212,8 @@ body.tv-view-open #tv-view { display: flex; }
 #tv-view thead .tv-current { border-top: 0.35vw solid #1f3864; }
 #tv-view tbody tr:last-child .tv-current { border-bottom: 0.35vw solid #1f3864; }
 #tv-view td.tv-current, #tv-view th.tv-current { font-size: 1.16em; font-weight: 800; }
+/* Deja sitio a la tilde de la Ñ, que el marco superior recortaba */
+#tv-view thead th.tv-current { font-size: 1em; line-height: 1.2; }
 #tv-view .tv-empty {
   background: #ffffff;
   height: 100%;
@@ -273,6 +276,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       <span id="tv-now" class="tv-now"></span>
       <span>
         <span id="tv-clock" class="tv-clock"></span>
+        <button type="button" id="tv-prev-night" class="tv-btn" aria-pressed="false" onclick="toggleTvPrevNight()" title="Mostrar u ocultar el turno de noche del día anterior">Noche anterior</button>
         <button type="button" id="tv-prev" class="tv-btn" onclick="moveTvDay(-1)">‹ Día anterior</button>
         <button type="button" id="tv-today" class="tv-btn" onclick="showTvToday()">Hoy</button>
         <button type="button" id="tv-next" class="tv-btn" onclick="moveTvDay(1)">Día siguiente ›</button>
@@ -2573,6 +2577,11 @@ if (showBtn) {
     let tvViewLastHtml = '';
     const TV_OTHER_DAY_MS = 3 * 60 * 1000;
     let tvOtherDay = null; // { dateKey, until } mientras se consulta un día distinto al actual
+    // Franja en que se ve sola la noche anterior junto a la mañana que entra (minutos desde las 00:00)
+    const TV_HANDOVER_WEEKDAY = { from: 5 * 60, to: 6 * 60 + 15 };
+    const TV_HANDOVER_WEEKEND = { from: 6 * 60 + 30, to: 7 * 60 + 15 };
+    let tvPrevNightManual = null; // true/false si alguien usó el botón; null = automático
+    let tvLastHandoverKey = '';
 
     // Colores de fila del Excel que envía el centro de control
     function getTvRowStyle(zoneName) {
@@ -2601,16 +2610,68 @@ if (showBtn) {
       return { dateKey: bogota.toISOString().slice(0, 10), current };
     }
 
-    function buildTvTableHtml(rows, current) {
-      const filled = v => { const t = String(v || '').trim(); return t && t !== '-' ? t : ''; };
-      const visibleRows = rows.filter(r => TV_SHIFTS.some(sh => filled(r[sh.key]?.person)) || TV_SHIFTS.some(sh => filled(r[sh.key]?.cons)));
-      const shifts = TV_SHIFTS.filter(sh => visibleRows.some(r => filled(r[sh.key]?.person)));
-      // La consola suele ser la misma en todos los turnos: una sola columna deja más espacio a los nombres
-      const oneCons = visibleRows.every(r => new Set(shifts.map(sh => filled(r[sh.key]?.cons))).size <= 1);
+    // Día que está recibiendo turno, o '' fuera de la franja o si ese día no está en el Excel
+    function getTvHandoverDateKey(now = new Date()) {
+      const bogota = new Date(now.getTime() - 5 * 3600 * 1000);
+      const weekend = bogota.getUTCDay() === 0 || bogota.getUTCDay() === 6;
+      const range = weekend ? TV_HANDOVER_WEEKEND : TV_HANDOVER_WEEKDAY;
+      const minutes = bogota.getUTCHours() * 60 + bogota.getUTCMinutes();
+      if (minutes < range.from || minutes >= range.to) return '';
+      const dateKey = bogota.toISOString().slice(0, 10);
+      return findScheduleDayLabel(state.weeklySchedule?.dayLabels, dateKey) ? dateKey : '';
+    }
 
-      const shiftCls = sh => `tv-shift${sh.key === current ? ' tv-current' : ''}`;
+    function shiftDateKey(dateKey, days) {
+      return new Date(Date.parse(`${dateKey}T00:00:00Z`) + days * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+
+    // Lo que muestra la vista ahora: día, turno en curso, columnas resaltadas y si se ve la noche anterior
+    function getTvDisplay() {
+      const handoverKey = getTvHandoverDateKey();
+      // Al empezar o terminar la franja se vuelve al modo automático
+      if (handoverKey !== tvLastHandoverKey) {
+        tvLastHandoverKey = handoverKey;
+        tvPrevNightManual = null;
+      }
+      const shift = getTvShiftInfo();
+      const handover = Boolean(handoverKey) && tvPrevNightManual !== false;
+      const today = handover ? handoverKey : shift.dateKey;
+      if (tvOtherDay && (Date.now() >= tvOtherDay.until || tvOtherDay.dateKey === today)) tvOtherDay = null;
+      if (tvOtherDay) {
+        return { dateKey: tvOtherDay.dateKey, current: '', highlighted: [], handover: false, showPrevNight: tvPrevNightManual === true };
+      }
+      if (handover) {
+        const current = shift.dateKey === handoverKey ? shift.current : 'prevNight';
+        return { dateKey: today, current, highlighted: ['prevNight', 'morning'], handover, showPrevNight: true };
+      }
+      return { dateKey: today, current: shift.current, highlighted: [shift.current], handover, showPrevNight: tvPrevNightManual === true };
+    }
+
+    function toggleTvPrevNight() {
+      const show = !getTvDisplay().showPrevNight;
+      // Dentro de la franja, volver a mostrarla es volver al modo automático
+      tvPrevNightManual = show && !tvOtherDay && getTvHandoverDateKey() ? null : show;
+      renderTvView();
+    }
+
+    // Filas de una fecha con consolas completas y cambios de operador
+    function getTvRows(dateKey) {
+      const dayLabel = findScheduleDayLabel(state.weeklySchedule?.dayLabels, dateKey);
+      const rows = state.weeklySchedule?.dailyRowsByDay?.[dayLabel];
+      return Array.isArray(rows) ? applyDayOverrides(fillMissingConsFromSchedule(rows), dateKey) : [];
+    }
+
+    function buildTvTableHtml(rows, allShifts, current, highlighted) {
+      const filled = v => { const t = String(v || '').trim(); return t && t !== '-' ? t : ''; };
+      const visibleRows = rows.filter(r => allShifts.some(sh => filled(r[sh.key]?.person) || filled(r[sh.key]?.cons)));
+      const shifts = allShifts.filter(sh => visibleRows.some(r => filled(r[sh.key]?.person)));
+      // La consola suele ser la misma en todos los turnos: una sola columna deja más espacio a los nombres
+      const oneCons = visibleRows.every(r => new Set(shifts.map(sh => filled(r[sh.key]?.cons)).filter(Boolean)).size <= 1);
+
+      const shiftCls = sh => `tv-shift${highlighted.includes(sh.key) ? ' tv-current' : ''}`;
+      const onDutyText = shifts.length > 3 || highlighted.length > 1 ? '' : ' · EN TURNO';
       const head = shifts.map(sh =>
-        `<th class="${shiftCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? ' · EN TURNO' : ''}</th>`
+        `<th class="${shiftCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? onDutyText : ''}</th>`
           + (oneCons ? '' : `<th class="tv-cons" style="${sh.style}">CONS</th>`)
       ).join('');
 
@@ -2621,23 +2682,17 @@ if (showBtn) {
         ).join('');
         return `<tr style="${getTvRowStyle(r.zone)}">
           <th>${escapeHtml(r.zone || '')}</th>
-          ${oneCons ? `<td class="tv-cons">${escapeHtml(filled(r[shifts[0]?.key]?.cons))}</td>` : ''}${cells}
+          ${oneCons ? `<td class="tv-cons">${escapeHtml(shifts.map(sh => filled(r[sh.key]?.cons)).find(Boolean) || '')}</td>` : ''}${cells}
         </tr>`;
       }).join('');
 
-      return `<table class="${shifts.some(sh => sh.key === current) ? 'tv-has-current' : ''}" style="--tv-rows:${visibleRows.length}">
+      return `<table class="${shifts.some(sh => highlighted.includes(sh.key)) ? 'tv-has-current' : ''}" style="--tv-rows:${visibleRows.length}">
         <thead><tr>
           <th style="background:#d9d9d9;color:#000000;width:27vw;text-align:left">ZONA</th>
           ${oneCons ? '<th class="tv-cons" style="background:#d9d9d9;color:#000000">CONS</th>' : ''}${head}
         </tr></thead>
         <tbody>${body}</tbody>
       </table>`;
-    }
-
-    function getTvDateKey() {
-      const today = getTvShiftInfo().dateKey;
-      if (tvOtherDay && (Date.now() >= tvOtherDay.until || tvOtherDay.dateKey === today)) tvOtherDay = null;
-      return tvOtherDay ? tvOtherDay.dateKey : today;
     }
 
     function setTvDay(dateKey) {
@@ -2652,7 +2707,7 @@ if (showBtn) {
 
     // Día vecino, solo si está en el Excel cargado
     function getTvNeighborDay(step) {
-      const next = new Date(Date.parse(`${getTvDateKey()}T00:00:00Z`) + step * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      const next = shiftDateKey(getTvDisplay().dateKey, step);
       return findScheduleDayLabel(state.weeklySchedule?.dayLabels, next) ? next : '';
     }
 
@@ -2664,8 +2719,7 @@ if (showBtn) {
     function renderTvView() {
       const bodyEl = document.getElementById('tv-body');
       if (!bodyEl) return;
-      const dateKey = getTvDateKey();
-      const current = tvOtherDay ? '' : getTvShiftInfo().current;
+      const { dateKey, current, highlighted, handover, showPrevNight } = getTvDisplay();
       const dayLabels = state.weeklySchedule?.dayLabels || [];
       const dayLabel = findScheduleDayLabel(dayLabels, dateKey);
       const [y, m, d] = dateKey.split('-').map(Number);
@@ -2675,7 +2729,8 @@ if (showBtn) {
       document.getElementById('tv-day').textContent = `${weekday} ${d}-${SCHEDULE_MONTHS[m - 1]}`;
       document.getElementById('tv-now').textContent = tvOtherDay
         ? 'CONSULTANDO OTRO DÍA'
-        : (shiftName ? `EN TURNO: ${shiftName}` : '');
+        : handover ? 'CAMBIO DE TURNO' : `EN TURNO: ${shiftName}`;
+      document.getElementById('tv-prev-night').setAttribute('aria-pressed', String(showPrevNight));
       document.getElementById('tv-prev').disabled = !getTvNeighborDay(-1);
       document.getElementById('tv-next').disabled = !getTvNeighborDay(1);
       document.getElementById('tv-today').disabled = !tvOtherDay;
@@ -2690,8 +2745,18 @@ if (showBtn) {
         html = `<div class="tv-empty"><strong>${tvOtherDay ? 'El Excel cargado no incluye este día' : 'Falta el Excel de esta semana'}</strong>
           <span>El que está cargado va de ${escapeHtml(describeScheduleRange(dayLabels))}.</span></div>`;
       } else {
-        const rows = fillMissingConsFromSchedule(state.weeklySchedule.dailyRowsByDay?.[dayLabel] || []);
-        html = buildTvTableHtml(applyDayOverrides(rows, dateKey), current);
+        let rows = getTvRows(dateKey);
+        let shifts = TV_SHIFTS;
+        if (showPrevNight) {
+          const prevKey = shiftDateKey(dateKey, -1);
+          const [py, pm, pd] = prevKey.split('-').map(Number);
+          const prevDay = SCHEDULE_WEEKDAYS[new Date(Date.UTC(py, pm - 1, pd)).getUTCDay()].slice(0, 3);
+          const nightByZone = new Map(getTvRows(prevKey).map(r => [normalizePersonKey(r.zone), r.night]));
+          rows = rows.map(r => ({ ...r, prevNight: nightByZone.get(normalizePersonKey(r.zone)) }));
+          const night = TV_SHIFTS.find(sh => sh.key === 'night');
+          shifts = [{ ...night, key: 'prevNight', name: `${night.name} ${prevDay} ${pd}` }, ...TV_SHIFTS];
+        }
+        html = buildTvTableHtml(rows, shifts, current, highlighted);
       }
       if (html !== tvViewLastHtml) {
         tvViewLastHtml = html;
