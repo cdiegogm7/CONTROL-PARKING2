@@ -156,7 +156,7 @@
   flex-direction: column;
   gap: 0.8vh;
   padding: 1vh 1vw;
-  background: #0f172a;
+  background: #1f3864;
   color: #f8fafc;
   overflow: hidden;
 }
@@ -172,18 +172,19 @@ body.tv-view-open #tv-view { display: flex; }
   white-space: nowrap;
 }
 #tv-view .tv-day { font-size: min(4vh, 2.6vw); font-weight: 800; }
-#tv-view .tv-now { font-size: min(2.8vh, 1.7vw); font-weight: 700; color: #fde047; }
+#tv-view .tv-now { font-size: min(2.8vh, 1.7vw); font-weight: 700; }
 #tv-view .tv-clock { font-size: min(4vh, 2.6vw); font-weight: 800; font-variant-numeric: tabular-nums; }
-#tv-view .tv-close {
-  margin-left: 1vw;
+#tv-view .tv-btn {
+  margin-left: 0.4vw;
   padding: 0.5vh 0.8vw;
-  border: 1px solid #475569;
+  border: 1px solid #8ea9db;
   border-radius: 6px;
-  color: #cbd5e1;
+  color: #f8fafc;
   font-size: min(1.8vh, 1.1vw);
   font-weight: 600;
 }
-#tv-view .tv-body { flex: 1; min-height: 0; background: #ffffff; color: #0f172a; }
+#tv-view .tv-btn:disabled { opacity: 0.35; }
+#tv-view .tv-body { flex: 1; min-height: 0; color: #0f172a; }
 #tv-view table {
   --tv-row: calc(91vh / (var(--tv-rows) + 1));
   width: 100%;
@@ -200,14 +201,18 @@ body.tv-view-open #tv-view { display: flex; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#tv-view thead th { color: #ffffff; font-weight: 800; border-color: #334155; }
+#tv-view thead th { font-weight: 800; border-color: #64748b; }
 #tv-view tbody th { text-align: left; font-weight: 700; }
 #tv-view .tv-cons { width: 5.5vw; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
 #tv-view tbody td { font-weight: 600; }
-#tv-view tbody tr:nth-child(even) { background: #f1f5f9; }
-#tv-view tbody td.tv-current { background: #fef08a; color: #0f172a; font-weight: 800; }
-#tv-view thead th.tv-current { background: #facc15 !important; color: #0f172a; }
+/* Turno en curso: conserva los colores del Excel y destaca por marco y letra más grande; los demás se atenúan */
+#tv-view .tv-has-current td.tv-shift:not(.tv-current) span { opacity: 0.72; font-weight: 500; }
+#tv-view .tv-current { border-left: 0.35vw solid #1f3864; border-right: 0.35vw solid #1f3864; }
+#tv-view thead .tv-current { border-top: 0.35vw solid #1f3864; }
+#tv-view tbody tr:last-child .tv-current { border-bottom: 0.35vw solid #1f3864; }
+#tv-view td.tv-current, #tv-view th.tv-current { font-size: 1.16em; font-weight: 800; }
 #tv-view .tv-empty {
+  background: #ffffff;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -268,7 +273,10 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       <span id="tv-now" class="tv-now"></span>
       <span>
         <span id="tv-clock" class="tv-clock"></span>
-        <button type="button" class="tv-close" onclick="closeTvView()">Salir</button>
+        <button type="button" id="tv-prev" class="tv-btn" onclick="moveTvDay(-1)">‹ Día anterior</button>
+        <button type="button" id="tv-today" class="tv-btn" onclick="showTvToday()">Hoy</button>
+        <button type="button" id="tv-next" class="tv-btn" onclick="moveTvDay(1)">Día siguiente ›</button>
+        <button type="button" class="tv-btn" onclick="closeTvView()">Salir</button>
       </span>
     </div>
     <div id="tv-body" class="tv-body"></div>
@@ -1273,7 +1281,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     <button
       type="button"
       onclick="openTvView()"
-      title="Muestra la programación de hoy en pantalla completa"
+      title="Muestra en pantalla completa el día que estás consultando"
       class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold"
     >
       Abrir vista TV
@@ -2554,15 +2562,30 @@ if (showBtn) {
 
     // =====================================================================
     // VISTA PARA EL TELEVISOR
-    // Siempre muestra la jornada en curso, sin depender de los filtros de la pestaña.
+    // Muestra la jornada en curso. Si alguien elige otro día, vuelve sola a la actual pasados unos minutos.
     // =====================================================================
     const TV_SHIFTS = [
-      { key: 'morning', name: 'MAÑANA', color: '#0c4a6e' },
-      { key: 'afternoon', name: 'TARDE', color: '#92400e' },
-      { key: 'night', name: 'NOCHE', color: '#312e81' }
+      { key: 'morning', name: 'MAÑANA', style: 'background:#bdd7ee;color:#000000' },
+      { key: 'afternoon', name: 'TARDE', style: 'background:#ffe699;color:#000000' },
+      { key: 'night', name: 'NOCHE', style: 'background:#7030a0;color:#ffffff' }
     ];
     let tvViewTimer = null;
     let tvViewLastHtml = '';
+    const TV_OTHER_DAY_MS = 3 * 60 * 1000;
+    let tvOtherDay = null; // { dateKey, until } mientras se consulta un día distinto al actual
+
+    // Colores de fila del Excel que envía el centro de control
+    function getTvRowStyle(zoneName) {
+      const z = normalizePersonKey(zoneName).replace(/ /g, '_');
+      if (z === 'ALTA_TENSION') return 'background:#c00000;color:#ffffff';
+      if (z === 'COORDINADOR') return 'background:#002060;color:#ffffff';
+      if (z === 'PRIMER_IMPACTO') return 'background:#375623;color:#ffffff';
+      if (z === 'PRIMER_IMPACTO_AT') return 'background:#833c00;color:#ffffff';
+      if (z === 'OPERADOR_FLEXIBLE') return 'background:#595959;color:#ffffff';
+      if (z === 'INTEGRADOR') return 'background:#deeaf1;color:#000000';
+      if (/^(METRO_NOR_ORI|METRO_CEN_ORI|METRO_SUR_OCC|RURAL_ORI_NOR)_|_SEMANA$/.test(z)) return 'background:#d9e1f2;color:#000000';
+      return 'background:#ffffff;color:#000000';
+    }
 
     // La jornada va de 06:00 a 06:00: en la madrugada sigue en turno la noche del día anterior
     function getTvShiftInfo(now = new Date()) {
@@ -2584,38 +2607,64 @@ if (showBtn) {
       // La consola suele ser la misma en todos los turnos: una sola columna deja más espacio a los nombres
       const oneCons = visibleRows.every(r => new Set(shifts.map(sh => filled(r[sh.key]?.cons))).size <= 1);
 
-      const head = shifts.map(sh => {
-        const cls = sh.key === current ? ' class="tv-current"' : '';
-        return `<th${cls} style="background:${sh.color}">${sh.name}${sh.key === current ? ' · EN TURNO' : ''}</th>`
-          + (oneCons ? '' : `<th class="tv-cons" style="background:${sh.color}">CONS</th>`);
-      }).join('');
+      const shiftCls = sh => `tv-shift${sh.key === current ? ' tv-current' : ''}`;
+      const head = shifts.map(sh =>
+        `<th class="${shiftCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? ' · EN TURNO' : ''}</th>`
+          + (oneCons ? '' : `<th class="tv-cons" style="${sh.style}">CONS</th>`)
+      ).join('');
 
       const body = visibleRows.map(r => {
-        const palette = getExcelRowPalette(r.zone);
-        const cells = shifts.map(sh => {
-          const cls = sh.key === current ? ' class="tv-current"' : '';
-          return `<td${cls}>${escapeHtml(filled(r[sh.key]?.person) || '—')}</td>`
-            + (oneCons ? '' : `<td class="tv-cons">${escapeHtml(filled(r[sh.key]?.cons))}</td>`);
-        }).join('');
-        return `<tr${palette ? ` style="${palette.rowStyle}"` : ''}>
-          <th${palette ? ` style="${palette.zoneStyle}"` : ''}>${escapeHtml(r.zone || '')}</th>
+        const cells = shifts.map(sh =>
+          `<td class="${shiftCls(sh)}"><span>${escapeHtml(filled(r[sh.key]?.person) || '—')}</span></td>`
+            + (oneCons ? '' : `<td class="tv-cons">${escapeHtml(filled(r[sh.key]?.cons))}</td>`)
+        ).join('');
+        return `<tr style="${getTvRowStyle(r.zone)}">
+          <th>${escapeHtml(r.zone || '')}</th>
           ${oneCons ? `<td class="tv-cons">${escapeHtml(filled(r[shifts[0]?.key]?.cons))}</td>` : ''}${cells}
         </tr>`;
       }).join('');
 
-      return `<table style="--tv-rows:${visibleRows.length}">
+      return `<table class="${shifts.some(sh => sh.key === current) ? 'tv-has-current' : ''}" style="--tv-rows:${visibleRows.length}">
         <thead><tr>
-          <th style="background:#1e293b;width:27vw;text-align:left">ZONA</th>
-          ${oneCons ? '<th class="tv-cons" style="background:#1e293b">CONS</th>' : ''}${head}
+          <th style="background:#d9d9d9;color:#000000;width:27vw;text-align:left">ZONA</th>
+          ${oneCons ? '<th class="tv-cons" style="background:#d9d9d9;color:#000000">CONS</th>' : ''}${head}
         </tr></thead>
         <tbody>${body}</tbody>
       </table>`;
     }
 
+    function getTvDateKey() {
+      const today = getTvShiftInfo().dateKey;
+      if (tvOtherDay && (Date.now() >= tvOtherDay.until || tvOtherDay.dateKey === today)) tvOtherDay = null;
+      return tvOtherDay ? tvOtherDay.dateKey : today;
+    }
+
+    function setTvDay(dateKey) {
+      tvOtherDay = { dateKey, until: Date.now() + TV_OTHER_DAY_MS };
+      renderTvView();
+    }
+
+    function showTvToday() {
+      tvOtherDay = null;
+      renderTvView();
+    }
+
+    // Día vecino, solo si está en el Excel cargado
+    function getTvNeighborDay(step) {
+      const next = new Date(Date.parse(`${getTvDateKey()}T00:00:00Z`) + step * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      return findScheduleDayLabel(state.weeklySchedule?.dayLabels, next) ? next : '';
+    }
+
+    function moveTvDay(step) {
+      const next = getTvNeighborDay(step);
+      if (next) setTvDay(next);
+    }
+
     function renderTvView() {
       const bodyEl = document.getElementById('tv-body');
       if (!bodyEl) return;
-      const { dateKey, current } = getTvShiftInfo();
+      const dateKey = getTvDateKey();
+      const current = tvOtherDay ? '' : getTvShiftInfo().current;
       const dayLabels = state.weeklySchedule?.dayLabels || [];
       const dayLabel = findScheduleDayLabel(dayLabels, dateKey);
       const [y, m, d] = dateKey.split('-').map(Number);
@@ -2623,7 +2672,12 @@ if (showBtn) {
       const shiftName = TV_SHIFTS.find(sh => sh.key === current)?.name;
 
       document.getElementById('tv-day').textContent = `${weekday} ${d}-${SCHEDULE_MONTHS[m - 1]}`;
-      document.getElementById('tv-now').textContent = shiftName ? `EN TURNO: ${shiftName}` : '';
+      document.getElementById('tv-now').textContent = tvOtherDay
+        ? 'CONSULTANDO OTRO DÍA'
+        : (shiftName ? `EN TURNO: ${shiftName}` : '');
+      document.getElementById('tv-prev').disabled = !getTvNeighborDay(-1);
+      document.getElementById('tv-next').disabled = !getTvNeighborDay(1);
+      document.getElementById('tv-today').disabled = !tvOtherDay;
       document.getElementById('tv-clock').textContent = new Date().toLocaleTimeString('es-CO', {
         timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
       });
@@ -2632,7 +2686,7 @@ if (showBtn) {
       if (!dayLabels.length) {
         html = '<div class="tv-empty"><strong>No hay programación cargada</strong><span>Falta cargar el Excel de la semana.</span></div>';
       } else if (!dayLabel) {
-        html = `<div class="tv-empty"><strong>Falta el Excel de esta semana</strong>
+        html = `<div class="tv-empty"><strong>${tvOtherDay ? 'El Excel cargado no incluye este día' : 'Falta el Excel de esta semana'}</strong>
           <span>El que está cargado va de ${escapeHtml(describeScheduleRange(dayLabels))}.</span></div>`;
       } else {
         const rows = fillMissingConsFromSchedule(state.weeklySchedule.dailyRowsByDay?.[dayLabel] || []);
@@ -2646,6 +2700,9 @@ if (showBtn) {
 
     function openTvView() {
       document.body.classList.add('tv-view-open');
+      // Si en la pestaña se está consultando otra fecha, se abre en ese día
+      const selected = getSelectedScheduleDateKey();
+      tvOtherDay = selected !== getTodayDateKey() ? { dateKey: selected, until: Date.now() + TV_OTHER_DAY_MS } : null;
       renderTvView();
       clearInterval(tvViewTimer);
       tvViewTimer = setInterval(renderTvView, 1000);
@@ -2667,7 +2724,10 @@ if (showBtn) {
       if (!document.fullscreenElement) closeTvView();
     });
     document.addEventListener('keydown', (e) => {
+      if (!document.body.classList.contains('tv-view-open')) return;
       if (e.key === 'Escape') closeTvView();
+      if (e.key === 'ArrowLeft') moveTvDay(-1);
+      if (e.key === 'ArrowRight') moveTvDay(1);
     });
     window.addEventListener('hashchange', () => {
       if (location.hash === '#tv') openTvView();
