@@ -2582,6 +2582,8 @@ if (showBtn) {
     const TV_HANDOVER_WEEKEND = { from: 6 * 60 + 30, to: 7 * 60 + 15 };
     // Franja en que la columna CONS pasa al lado de TARDE, solo de lunes a viernes
     const TV_CONS_AFTERNOON = { from: 13 * 60 + 10, to: 22 * 60 };
+    // Franja en que se resaltan juntas la mañana que entrega y la tarde que recibe, solo de lunes a viernes
+    const TV_HANDOVER_AFTERNOON = { from: 13 * 60 + 10, to: 15 * 60 };
     let tvPrevNightManual = null; // true/false si alguien usó el botón; null = automático
     let tvLastHandoverKey = '';
 
@@ -2623,12 +2625,16 @@ if (showBtn) {
       return findScheduleDayLabel(state.weeklySchedule?.dayLabels, dateKey) ? dateKey : '';
     }
 
-    // Turno junto al que va la columna CONS; '' = en su sitio de siempre, junto a ZONA
-    function getTvConsShift(now = new Date()) {
+    function isTvWeekdayRange(range, now = new Date()) {
       const bogota = new Date(now.getTime() - 5 * 3600 * 1000);
       const minutes = bogota.getUTCHours() * 60 + bogota.getUTCMinutes();
       const weekend = bogota.getUTCDay() === 0 || bogota.getUTCDay() === 6;
-      return !weekend && minutes >= TV_CONS_AFTERNOON.from && minutes < TV_CONS_AFTERNOON.to ? 'afternoon' : '';
+      return !weekend && minutes >= range.from && minutes < range.to;
+    }
+
+    // Turno junto al que va la columna CONS; '' = en su sitio de siempre, junto a ZONA
+    function getTvConsShift() {
+      return isTvWeekdayRange(TV_CONS_AFTERNOON) ? 'afternoon' : '';
     }
 
     function shiftDateKey(dateKey, days) {
@@ -2654,7 +2660,14 @@ if (showBtn) {
         const current = shift.dateKey === handoverKey ? shift.current : 'prevNight';
         return { dateKey: today, current, highlighted: ['prevNight', 'morning'], handover, showPrevNight: true };
       }
-      return { dateKey: today, current: shift.current, highlighted: [shift.current], handover, showPrevNight: tvPrevNightManual === true };
+      const toAfternoon = isTvWeekdayRange(TV_HANDOVER_AFTERNOON);
+      return {
+        dateKey: today,
+        current: shift.current,
+        highlighted: toAfternoon ? ['morning', 'afternoon'] : [shift.current],
+        handover: toAfternoon,
+        showPrevNight: tvPrevNightManual === true
+      };
     }
 
     function toggleTvPrevNight() {
