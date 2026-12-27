@@ -242,6 +242,17 @@ body.tv-view-open #tv-view { display: flex; }
   font-size: min(3vh, 2vw);
 }
 #tv-view .tv-empty strong { font-size: min(5vh, 3.2vw); color: #92400e; }
+/* Modo noche: los colores de filas y encabezados salen de TV_NIGHT_COLORS; aquí va el resto */
+#tv-view.tv-night { background: #070a10; color: #c3cad4; }
+#tv-view.tv-night th, #tv-view.tv-night td { border-color: #2a313d; }
+#tv-view.tv-night .tv-current,
+#tv-view.tv-night thead .tv-current,
+#tv-view.tv-night tbody tr:last-child .tv-current { border-color: #070a10; }
+#tv-view.tv-night .tv-mark { color: #ff8a80; }
+#tv-view.tv-night .tv-btn { color: #aeb5bf; border-color: #3b4350; }
+#tv-view.tv-night .tv-btn[aria-pressed="true"] { background: #4c2370; }
+#tv-view.tv-night .tv-empty { background: #10141b; color: #cdd3dc; }
+#tv-view.tv-night .tv-empty strong { color: #e0a458; }
 body.hide-shift-handoff .shift-handoff-col,
 body.hide-shift-handoff [data-shift-handoff="true"] {
   display: none !important;
@@ -292,6 +303,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       <span id="tv-now" class="tv-now"></span>
       <span>
         <span id="tv-clock" class="tv-clock"></span>
+        <button type="button" id="tv-night-mode" class="tv-btn" aria-pressed="false" onclick="toggleTvNightMode()" title="Se activa sola de 00:00 a 05:00">Modo noche</button>
         <button type="button" id="tv-prev-night" class="tv-btn" aria-pressed="false" onclick="toggleTvPrevNight()" title="Mostrar u ocultar el turno de noche del día anterior">Noche anterior</button>
         <button type="button" id="tv-prev" class="tv-btn" onclick="moveTvDay(-1)">‹ Día anterior</button>
         <button type="button" id="tv-today" class="tv-btn" onclick="showTvToday()">Hoy</button>
@@ -2855,6 +2867,25 @@ if (showBtn) {
     };
     let tvPrevNightManual = null; // true/false si alguien usó el botón; null = automático
     let tvLastHandoverKey = '';
+    // Franja en que la vista usa colores oscuros, todos los días
+    const TV_NIGHT_MODE = { from: 0, to: 5 * 60 };
+    // Fondo del Excel -> colores del modo noche
+    const TV_NIGHT_COLORS = {
+      '#c00000': 'background:#64121a;color:#f0d5d3',
+      '#002060': 'background:#0c2a66;color:#d3def2',
+      '#375623': 'background:#243d18;color:#d8e6cd',
+      '#833c00': 'background:#542a08;color:#efdcc9',
+      '#595959': 'background:#34373c;color:#d5d8dc',
+      '#deeaf1': 'background:#17343f;color:#cfdde3',
+      '#d9e1f2': 'background:#1b2742;color:#cdd3dc',
+      '#ffffff': 'background:#10141b;color:#cdd3dc',
+      '#d9d9d9': 'background:#2b2f36;color:#c9ced6',
+      '#bdd7ee': 'background:#27475f;color:#d3e2ee',
+      '#ffe699': 'background:#51461f;color:#e6dcb8',
+      '#7030a0': 'background:#4c2370;color:#e6d8f0'
+    };
+    let tvNightManual = null; // true/false si alguien usó el botón; null = automático
+    let tvLastNightAuto = null;
 
     // Colores de fila del Excel que envía el centro de control
     function getTvRowStyle(zoneName) {
@@ -2899,6 +2930,27 @@ if (showBtn) {
       const minutes = bogota.getUTCHours() * 60 + bogota.getUTCMinutes();
       const weekend = bogota.getUTCDay() === 0 || bogota.getUTCDay() === 6;
       return !weekend && minutes >= range.from && minutes < range.to;
+    }
+
+    // Colores oscuros: por horario, o lo que se haya elegido con el botón hasta el siguiente cambio de franja
+    function isTvNightMode(now = new Date()) {
+      const bogota = new Date(now.getTime() - 5 * 3600 * 1000);
+      const minutes = bogota.getUTCHours() * 60 + bogota.getUTCMinutes();
+      const auto = minutes >= TV_NIGHT_MODE.from && minutes < TV_NIGHT_MODE.to;
+      if (auto !== tvLastNightAuto) {
+        tvLastNightAuto = auto;
+        tvNightManual = null;
+      }
+      return tvNightManual ?? auto;
+    }
+
+    function toggleTvNightMode() {
+      tvNightManual = !isTvNightMode();
+      renderTvView();
+    }
+
+    function toTvStyle(style, nightMode) {
+      return (nightMode && TV_NIGHT_COLORS[style.match(/#[0-9a-f]{6}/)?.[0]]) || style;
     }
 
     // Turno junto al que va la columna CONS; '' = en su sitio de siempre, junto a ZONA
@@ -2978,7 +3030,7 @@ if (showBtn) {
       return [...zoneRows, ...pending];
     }
 
-    function buildTvTableHtml(rows, allShifts, current, highlighted, consShift) {
+    function buildTvTableHtml(rows, allShifts, current, highlighted, consShift, nightMode) {
       const filled = v => { const t = String(v || '').trim(); return t && t !== '-' ? t : ''; };
       const visibleRows = foldTvActivityRows(rows, allShifts).filter(r => allShifts.some(sh => filled(r[sh.key]?.person) || filled(r[sh.key]?.cons)));
       const shifts = allShifts.filter(sh => visibleRows.some(r => filled(r[sh.key]?.person)));
@@ -2986,14 +3038,15 @@ if (showBtn) {
       const oneCons = visibleRows.every(r => new Set(shifts.map(sh => filled(r[sh.key]?.cons)).filter(Boolean)).size <= 1);
 
       const consBefore = shifts.some(sh => sh.key === consShift) ? consShift : shifts[0]?.key;
-      const consHead = '<th class="tv-cons" style="background:#d9d9d9;color:#000000">CONS</th>';
+      const grayHead = toTvStyle('background:#d9d9d9;color:#000000', nightMode);
+      const consHead = `<th class="tv-cons" style="${grayHead}">CONS</th>`;
       const shiftCls = sh => `tv-shift${highlighted.includes(sh.key) ? ' tv-current' : ''}`;
       const markedCls = sh => shifts.length > 2 && visibleRows.some(r => r.tvMarks?.[sh.key]) ? ' tv-marked' : '';
       const onDutyText = shifts.length > 3 || highlighted.length > 1 ? '' : ' · EN TURNO';
       const head = shifts.map(sh =>
         (oneCons && sh.key === consBefore ? consHead : '')
-          + `<th class="${shiftCls(sh)}${markedCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? onDutyText : ''}</th>`
-          + (oneCons ? '' : `<th class="tv-cons" style="${sh.style}">CONS</th>`)
+          + `<th class="${shiftCls(sh)}${markedCls(sh)}" style="${toTvStyle(sh.style, nightMode)}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? onDutyText : ''}</th>`
+          + (oneCons ? '' : `<th class="tv-cons" style="${toTvStyle(sh.style, nightMode)}">CONS</th>`)
       ).join('');
 
       const marksHtml = (r, key) => {
@@ -3009,7 +3062,7 @@ if (showBtn) {
             + `<td class="${shiftCls(sh)}"><span>${escapeHtml(filled(r[sh.key]?.person) || '—')}</span>${marksHtml(r, sh.key)}</td>`
             + (oneCons ? '' : `<td class="tv-cons">${escapeHtml(filled(r[sh.key]?.cons))}</td>`)
         ).join('');
-        return `<tr style="${getTvRowStyle(r.zone)}">
+        return `<tr style="${toTvStyle(getTvRowStyle(r.zone), nightMode)}">
           <th>${escapeHtml(r.zone || '')}</th>
           ${cells}
         </tr>`;
@@ -3017,7 +3070,7 @@ if (showBtn) {
 
       return `<table class="${shifts.some(sh => highlighted.includes(sh.key)) ? 'tv-has-current' : ''}${shifts.length > 3 ? ' tv-four' : ''}" style="--tv-rows:${visibleRows.length}">
         <thead><tr>
-          <th style="background:#d9d9d9;color:#000000;text-align:left" class="tv-zone">ZONA</th>
+          <th style="${grayHead};text-align:left" class="tv-zone">ZONA</th>
           ${head}
         </tr></thead>
         <tbody>${body}</tbody>
@@ -3059,6 +3112,9 @@ if (showBtn) {
       document.getElementById('tv-now').textContent = tvOtherDay
         ? 'CONSULTANDO OTRO DÍA'
         : handover ? 'CAMBIO DE TURNO' : `EN TURNO: ${shiftName}`;
+      const nightMode = isTvNightMode();
+      document.getElementById('tv-view').classList.toggle('tv-night', nightMode);
+      document.getElementById('tv-night-mode').setAttribute('aria-pressed', String(nightMode));
       document.getElementById('tv-prev-night').setAttribute('aria-pressed', String(showPrevNight));
       document.getElementById('tv-prev').disabled = !getTvNeighborDay(-1);
       document.getElementById('tv-next').disabled = !getTvNeighborDay(1);
@@ -3085,7 +3141,7 @@ if (showBtn) {
           const night = TV_SHIFTS.find(sh => sh.key === 'night');
           shifts = [{ ...night, key: 'prevNight', name: `${night.name} ${prevDay} ${pd}` }, ...TV_SHIFTS];
         }
-        html = buildTvTableHtml(rows, shifts, current, highlighted, tvOtherDay ? '' : getTvConsShift());
+        html = buildTvTableHtml(rows, shifts, current, highlighted, tvOtherDay ? '' : getTvConsShift(), nightMode);
       }
       // También se redibuja si cambia el tamaño de la pantalla o termina de cargar la letra, para volver a medir los nombres
       const viewKey = `${window.innerWidth}x${window.innerHeight} ${document.fonts?.status || ''} ${html}`;
