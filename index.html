@@ -176,6 +176,27 @@
 #pin-status { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 10px 20px rgba(0, 0, 0, .25); }
 #pin-status button { padding: 5px 10px; border-radius: 8px; background: #fff; color: #0f172a; font-weight: 700; }
 .op-changed { margin-left: 5px; font-size: 10px; font-weight: 700; opacity: .8; white-space: nowrap; }
+/* Letrero de la página de pruebas: solo se ve si IS_TEST_PAGE (clase en <html>) */
+.test-page-only { display: none; }
+.test-page .test-page-only { display: block; }
+.test-page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  padding: 6px 16px;
+  background: #c2410c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+#tv-view .test-page-tag {
+  padding: 0.3vh 1vw;
+  border-radius: 6px;
+  background: #c2410c;
+  font-size: min(2.8vh, 1.7vw);
+  font-weight: 800;
+}
 #schedule-weeks-list:empty { display: none; }
 #schedule-weeks-list table { width: 100%; font-size: 12px; }
 #schedule-weeks-list td { padding: 6px 4px; border-top: 1px solid #e2e8f0; color: #334155; }
@@ -298,6 +319,8 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <div class="test-page-only test-page-bar">PRUEBAS · Lo que hagas aquí no cambia la página de la sala</div>
+
   <!-- TOAST / MENSAJES FLOTANTES (Reemplaza alert/confirm) -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
@@ -305,6 +328,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   <section id="tv-view" aria-label="Programación de zonas para el televisor">
     <div class="tv-head">
       <span id="tv-day" class="tv-day"></span>
+      <span class="test-page-only test-page-tag">PRUEBAS</span>
       <span id="tv-now" class="tv-now"></span>
       <span>
         <span id="tv-clock" class="tv-clock"></span>
@@ -1558,6 +1582,43 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   <!-- LÓGICA DE LA APLICACIÓN (JAVASCRIPT PURO)                               -->
   <!-- ======================================================================= -->
   <script>
+    // =====================================================================
+    // 0. PÁGINA DE PRUEBAS O PÁGINA DE LA SALA
+    // =====================================================================
+    // Este archivo es el mismo en CONTROL-PARKING (sala) y CONTROL-PARKING2 (pruebas): la dirección
+    // decide qué datos usa. Solo CONTROL-PARKING2 y las copias locales son pruebas; lo demás es la sala.
+    const IS_TEST_PAGE = /^\/control-parking2(\/|$)/i.test(location.pathname)
+      || location.protocol === 'file:'
+      || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    const SALA_FIREBASE_URL = 'https://controlparking-cc-default-rtdb.firebaseio.com';
+    const TEST_FIREBASE_URL = ''; // vacía: la página de pruebas funciona en Modo Local
+    const DEFAULT_FIREBASE_URL = IS_TEST_PAGE ? TEST_FIREBASE_URL : SALA_FIREBASE_URL;
+    // Clave web de API del proyecto de Firebase de cada página, para comprobar el PIN de programación.
+    // Es pública por diseño; vacía = PIN desactivado en esa página.
+    const SALA_FIREBASE_API_KEY = '';
+    const TEST_FIREBASE_API_KEY = '';
+    const FIREBASE_API_KEY = IS_TEST_PAGE ? TEST_FIREBASE_API_KEY : SALA_FIREBASE_API_KEY;
+
+    // Las dos páginas están en el mismo dominio y comparten localStorage y sessionStorage:
+    // toda clave nueva debe pasar por aquí. Las de la sala conservan su nombre de siempre.
+    function storageKey(name) {
+      return IS_TEST_PAGE ? `pruebas_${name}` : name;
+    }
+
+    // Verdadero si la dirección es la base de la otra página
+    function isOtherPageFirebaseUrl(url) {
+      const host = value => {
+        try { return new URL(value).host; } catch (e) { return ''; }
+      };
+      const otherHost = host(IS_TEST_PAGE ? SALA_FIREBASE_URL : TEST_FIREBASE_URL);
+      return otherHost !== '' && host(url) === otherHost;
+    }
+
+    if (IS_TEST_PAGE) {
+      document.documentElement.classList.add('test-page');
+      document.title = `PRUEBAS | ${document.title}`;
+    }
+
     // 1. BASE DE DATOS PRECARGADA CON LOS 43 REGISTROS DE VEHICULOS 
     const INITIAL_VEHICLES = [
       { id: 'v01', owner: 'Julian Cadavid', plate: 'GLT634', type: 'Automóvil', model: 'Seat Leon', color: 'Azul', fuel: 'Gasolina' },
@@ -1638,16 +1699,13 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       { id: 'm30', area: 'Control Room', owner: 'Wilson Javier Melo Higuera', type: 'Moto', model: 'Yamaha', color: 'No especificado', plate: 'LKO35C', fuel: 'Gasolina' }
     ];
 
-    const STORAGE_KEY_MOTOS = 'cc_parking_motos_v1';
-    const STORAGE_KEY_MOTOS_ACTIVITY = 'cc_parking_motos_activity_v1';
+    const STORAGE_KEY_MOTOS = storageKey('cc_parking_motos_v1');
+    const STORAGE_KEY_MOTOS_ACTIVITY = storageKey('cc_parking_motos_activity_v1');
     
     // 2. ESTADO GLOBAL DE LA APLICACIÓN
-    const STORAGE_KEY_VEHICLES = 'cc_parking_vehicles_v1';
-    const STORAGE_KEY_ACTIVITY = 'cc_parking_activity_v1';
-    const STORAGE_KEY_FIREBASE = 'cc_parking_firebase_url_v1';
-    // Clave web de API del proyecto de Firebase. Es pública por diseño; vacía = PIN desactivado
-    const FIREBASE_API_KEY = '';
-    const DEFAULT_FIREBASE_URL = 'https://controlparking-cc-default-rtdb.firebaseio.com';
+    const STORAGE_KEY_VEHICLES = storageKey('cc_parking_vehicles_v1');
+    const STORAGE_KEY_ACTIVITY = storageKey('cc_parking_activity_v1');
+    const STORAGE_KEY_FIREBASE = storageKey('cc_parking_firebase_url_v1');
     let isSavingRecord = false;
     const pendingLocalRecords = new Map();
     const TOTAL_PARKING_SLOTS = 21;
@@ -1667,7 +1725,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       slotStates: {},
       selectedVehicleId: null,
       lastResetDate: null,
-      firebaseUrl: 'https://controlparking-cc-default-rtdb.firebaseio.com/',
+      firebaseUrl: DEFAULT_FIREBASE_URL,
       syncInterval: null,
       eventSource: null,
       motos: [],
@@ -1679,13 +1737,13 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     // =====================================================================
     // PROGRAMACIÓN SEMANAL DE ZONAS CC (28 ABREVIATURAS + PARSER EXCEL)
     // =====================================================================
-    const STORAGE_KEY_SCHEDULE = 'cc_parking_weekly_schedule_v1';
+    const STORAGE_KEY_SCHEDULE = storageKey('cc_parking_weekly_schedule_v1');
     // Cada semana se guarda aparte en Firebase, con su lunes como clave:
     //   cc_parking_schedules/weeks/<lunes>  programación completa (~40 KB)
     //   cc_parking_schedules/index/<lunes>  resumen pequeño; es lo único que se consulta cada 10 s
     // cc_parking_weekly_schedule es el formato anterior (una sola semana): solo se lee, si falta la semana en curso.
     const SCHEDULES_PATH = 'cc_parking_schedules';
-    const STORAGE_KEY_WEEKS = 'cc_parking_schedule_weeks_v1';
+    const STORAGE_KEY_WEEKS = storageKey('cc_parking_schedule_weeks_v1');
     const LEGACY_SCHEDULE_CHECK_MS = 5 * 60 * 1000;
     let scheduleWeeks = {};          // { lunes: { rev, fileName, dayLabels, dailyRowsByDay, localOnly? } }
     let legacySchedule = null;
@@ -2912,7 +2970,7 @@ function getExcelRowPalette(zoneName) {
     e.stopPropagation();
     document.body.classList.add('hide-shift-handoff');
     document.body.classList.add('handoff-col-off');
-    try { localStorage.setItem('cc_hide_handoff_col', '1'); } catch {}
+    try { localStorage.setItem(storageKey('cc_hide_handoff_col'), '1'); } catch {}
     if (typeof renderDailyScheduleFromExcel === 'function') {
       renderDailyScheduleFromExcel();
     }
@@ -2925,7 +2983,7 @@ if (showBtn) {
     e.stopPropagation();
     document.body.classList.remove('hide-shift-handoff');
     document.body.classList.remove('handoff-col-off');
-    try { localStorage.setItem('cc_hide_handoff_col', '0'); } catch {}
+    try { localStorage.setItem(storageKey('cc_hide_handoff_col'), '0'); } catch {}
     if (prevNightCheckbox && !prevNightCheckbox.checked) {
       prevNightCheckbox.checked = true;
       prevNightCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
@@ -3290,13 +3348,13 @@ if (showBtn) {
       if (location.hash === '#tv') openTvView();
     });
 
-    const CC_OVERRIDES_KEY = 'cc_schedule_overrides_v1';
+    const CC_OVERRIDES_KEY = storageKey('cc_schedule_overrides_v1');
     let __opPickerCtx = null;
 
     // Con PIN, los cambios de operador se comparten entre todos los equipos:
     //   cc_parking_schedules/overrides/<fecha>/<ZONA__TURNO>  { zone, shift, person, at }
     // Sin PIN siguen solo en este equipo, con el formato anterior (CC_OVERRIDES_KEY).
-    const STORAGE_KEY_SHARED_OVERRIDES = 'cc_schedule_overrides_shared_v1';
+    const STORAGE_KEY_SHARED_OVERRIDES = storageKey('cc_schedule_overrides_shared_v1');
     let sharedOverrides = {};
     let overridesChangeCount = 0;   // descarta respuestas pedidas antes de guardar un cambio
     try {
@@ -3751,7 +3809,7 @@ document.addEventListener('click', (e) => {
 
     // Cargar configuración Firebase y dejar lista la URL por defecto al cargar
     const savedFb = localStorage.getItem(STORAGE_KEY_FIREBASE);
-    const activeFbUrl = normalizeFirebaseUrl(savedFb || DEFAULT_FIREBASE_URL);
+    const activeFbUrl = normalizeFirebaseUrl(savedFb && !isOtherPageFirebaseUrl(savedFb) ? savedFb : DEFAULT_FIREBASE_URL);
     state.firebaseUrl = activeFbUrl;
 
     const fbInput = document.getElementById('firebase-url-input');
@@ -3833,6 +3891,12 @@ document.addEventListener('click', (e) => {
       if (url.endsWith('/')) url = url.slice(0, -1);
       if (!url.startsWith('https://')) {
         showToast('La URL debe comenzar con https://', 'error');
+        return;
+      }
+      if (isOtherPageFirebaseUrl(url)) {
+        showToast(IS_TEST_PAGE
+          ? 'Esa es la base de la sala. La página de pruebas no se puede conectar a ella.'
+          : 'Esa es la base de pruebas. La página de la sala no se puede conectar a ella.', 'error');
         return;
       }
 
@@ -4235,7 +4299,7 @@ function startFirebasePolling() {
       lucide.createIcons();
     }
 
-const HANDOFF_TAB_STORAGE_KEY = 'cc_parking_handoff_tab_v1';
+const HANDOFF_TAB_STORAGE_KEY = storageKey('cc_parking_handoff_tab_v1');
 
 function getActiveHandoffTab() {
   try {
@@ -5132,7 +5196,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
       }
     }
 
-    const DEVICE_ID_KEY = 'cc_parking_device_id_v1';
+    const DEVICE_ID_KEY = storageKey('cc_parking_device_id_v1');
 
     function getDeviceId() {
       let id = localStorage.getItem(DEVICE_ID_KEY);
@@ -5908,7 +5972,7 @@ const CONSOLE_ZONES_MAP = {
 };
 
 const CALIB_PIN_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
-const CALIB_PIN_SESSION = 'cc_calib_pin_ok_v1';
+const CALIB_PIN_SESSION = storageKey('cc_calib_pin_ok_v1');
 let calibrationModeActive = false;
 let calibrationDragBound = false;
 
