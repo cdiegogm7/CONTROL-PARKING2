@@ -191,9 +191,17 @@ body.tv-view-open #tv-view { display: flex; }
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: min(calc(var(--tv-row) * 0.68), 1.35vw);
+  font-size: min(calc(var(--tv-row) * 0.76), 1.45vw);
   line-height: 1;
 }
+/* Con la noche anterior hay cuatro turnos: la letra se ajusta al ancho para que quepan los nombres */
+#tv-view table.tv-four { font-size: min(calc(var(--tv-row) * 0.76), 1.25vw); }
+#tv-view .tv-zone { width: 24vw; }
+#tv-view .tv-four .tv-zone { width: 21.5vw; }
+/* Los turnos con marcas (MONITOREO, OPER. FLEXIBLE) necesitan más ancho que los demás */
+#tv-view .tv-marked { width: 25vw; }
+#tv-view .tv-four .tv-marked { width: 19.5vw; }
+#tv-view .tv-mark { margin-left: 1em; color: #c00000; font-size: 0.7em; font-weight: 800; vertical-align: 0.1em; }
 #tv-view tr { height: var(--tv-row); }
 #tv-view th, #tv-view td {
   padding: 0 0.6vw;
@@ -204,6 +212,7 @@ body.tv-view-open #tv-view { display: flex; }
 }
 #tv-view thead th { font-weight: 800; border-color: #64748b; }
 #tv-view tbody th { text-align: left; font-weight: 700; }
+#tv-view .tv-four .tv-cons { width: 5vw; padding: 0 0.2vw; }
 #tv-view .tv-cons { width: 5.5vw; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
 #tv-view tbody td { font-weight: 600; }
 /* Turno en curso: conserva los colores del Excel y destaca por marco y letra más grande; los demás se atenúan */
@@ -211,7 +220,7 @@ body.tv-view-open #tv-view { display: flex; }
 #tv-view .tv-current { border-left: 0.35vw solid #1f3864; border-right: 0.35vw solid #1f3864; }
 #tv-view thead .tv-current { border-top: 0.35vw solid #1f3864; }
 #tv-view tbody tr:last-child .tv-current { border-bottom: 0.35vw solid #1f3864; }
-#tv-view td.tv-current, #tv-view th.tv-current { font-size: 1.16em; font-weight: 800; }
+#tv-view td.tv-current, #tv-view th.tv-current { font-size: 1.13em; line-height: 1.12; font-weight: 800; }
 /* Deja sitio a la tilde de la Ñ, que el marco superior recortaba */
 #tv-view thead th.tv-current { font-size: 1em; line-height: 1.2; }
 #tv-view .tv-empty {
@@ -2578,12 +2587,18 @@ if (showBtn) {
     const TV_OTHER_DAY_MS = 3 * 60 * 1000;
     let tvOtherDay = null; // { dateKey, until } mientras se consulta un día distinto al actual
     // Franja en que se ve sola la noche anterior junto a la mañana que entra (minutos desde las 00:00)
-    const TV_HANDOVER_WEEKDAY = { from: 5 * 60, to: 6 * 60 + 15 };
-    const TV_HANDOVER_WEEKEND = { from: 6 * 60 + 30, to: 7 * 60 + 15 };
+    // A las 03:00 la vista pasa a la fecha del día que empieza
+    const TV_HANDOVER_WEEKDAY = { from: 3 * 60, to: 6 * 60 + 15 };
+    const TV_HANDOVER_WEEKEND = { from: 3 * 60, to: 7 * 60 + 15 };
     // Franja en que la columna CONS pasa al lado de TARDE, solo de lunes a viernes
     const TV_CONS_AFTERNOON = { from: 13 * 60 + 10, to: 22 * 60 };
     // Franja en que se resaltan juntas la mañana que entrega y la tarde que recibe, solo de lunes a viernes
     const TV_HANDOVER_AFTERNOON = { from: 13 * 60 + 10, to: 15 * 60 };
+    // Filas del Excel que no son zonas: se muestran como marca junto al nombre de quien tiene esa actividad
+    const TV_ACTIVITY_ROWS = {
+      MONITOREO_SEMANA: { text: 'MONITOREO', short: 'MONIT.' },
+      FLEXIBLE_SEMANA: { text: 'OPER. FLEXIBLE', short: 'FLEX.' }
+    };
     let tvPrevNightManual = null; // true/false si alguien usó el botón; null = automático
     let tvLastHandoverKey = '';
 
@@ -2684,9 +2699,34 @@ if (showBtn) {
       return Array.isArray(rows) ? applyDayOverrides(fillMissingConsFromSchedule(rows), dateKey) : [];
     }
 
+    // Pasa las filas de actividad a marcas en la primera zona de cada persona.
+    // Si alguien con actividad no aparece en ninguna zona, su fila se conserva para no perder el dato.
+    function foldTvActivityRows(rows, shifts) {
+      const activityOf = r => TV_ACTIVITY_ROWS[normalizePersonKey(r.zone).replace(/ /g, '_')];
+      const zoneRows = rows.filter(r => !activityOf(r)).map(r => ({ ...r, tvMarks: {} }));
+      const pending = [];
+      rows.filter(activityOf).forEach(r => {
+        const left = { ...r };
+        let unmatched = false;
+        shifts.forEach(({ key }) => {
+          const person = normalizePersonKey(r[key]?.person);
+          if (!person || person === '-') return;
+          const target = zoneRows.find(z => normalizePersonKey(z[key]?.person) === person);
+          if (target) {
+            (target.tvMarks[key] ||= []).push(activityOf(r));
+            left[key] = null;
+          } else {
+            unmatched = true;
+          }
+        });
+        if (unmatched) pending.push(left);
+      });
+      return [...zoneRows, ...pending];
+    }
+
     function buildTvTableHtml(rows, allShifts, current, highlighted, consShift) {
       const filled = v => { const t = String(v || '').trim(); return t && t !== '-' ? t : ''; };
-      const visibleRows = rows.filter(r => allShifts.some(sh => filled(r[sh.key]?.person) || filled(r[sh.key]?.cons)));
+      const visibleRows = foldTvActivityRows(rows, allShifts).filter(r => allShifts.some(sh => filled(r[sh.key]?.person) || filled(r[sh.key]?.cons)));
       const shifts = allShifts.filter(sh => visibleRows.some(r => filled(r[sh.key]?.person)));
       // La consola suele ser la misma en todos los turnos: una sola columna deja más espacio a los nombres
       const oneCons = visibleRows.every(r => new Set(shifts.map(sh => filled(r[sh.key]?.cons)).filter(Boolean)).size <= 1);
@@ -2694,18 +2734,25 @@ if (showBtn) {
       const consBefore = shifts.some(sh => sh.key === consShift) ? consShift : shifts[0]?.key;
       const consHead = '<th class="tv-cons" style="background:#d9d9d9;color:#000000">CONS</th>';
       const shiftCls = sh => `tv-shift${highlighted.includes(sh.key) ? ' tv-current' : ''}`;
+      const markedCls = sh => shifts.length > 2 && visibleRows.some(r => r.tvMarks?.[sh.key]) ? ' tv-marked' : '';
       const onDutyText = shifts.length > 3 || highlighted.length > 1 ? '' : ' · EN TURNO';
       const head = shifts.map(sh =>
         (oneCons && sh.key === consBefore ? consHead : '')
-          + `<th class="${shiftCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? onDutyText : ''}</th>`
+          + `<th class="${shiftCls(sh)}${markedCls(sh)}" style="${sh.style}">${sh.key === current ? '▶ ' : ''}${sh.name}${sh.key === current ? onDutyText : ''}</th>`
           + (oneCons ? '' : `<th class="tv-cons" style="${sh.style}">CONS</th>`)
       ).join('');
 
+      const marksHtml = (r, key) => {
+        const marks = r.tvMarks?.[key] || [];
+        if (!marks.length) return '';
+        const short = shifts.length > 3 || marks.length > 1;
+        return `<b class="tv-mark">${marks.map(m => (short ? m.short : m.text)).join(' ')}</b>`;
+      };
       const body = visibleRows.map(r => {
         const consCell = `<td class="tv-cons">${escapeHtml(shifts.map(sh => filled(r[sh.key]?.cons)).find(Boolean) || '')}</td>`;
         const cells = shifts.map(sh =>
           (oneCons && sh.key === consBefore ? consCell : '')
-            + `<td class="${shiftCls(sh)}"><span>${escapeHtml(filled(r[sh.key]?.person) || '—')}</span></td>`
+            + `<td class="${shiftCls(sh)}"><span>${escapeHtml(filled(r[sh.key]?.person) || '—')}</span>${marksHtml(r, sh.key)}</td>`
             + (oneCons ? '' : `<td class="tv-cons">${escapeHtml(filled(r[sh.key]?.cons))}</td>`)
         ).join('');
         return `<tr style="${getTvRowStyle(r.zone)}">
@@ -2714,9 +2761,9 @@ if (showBtn) {
         </tr>`;
       }).join('');
 
-      return `<table class="${shifts.some(sh => highlighted.includes(sh.key)) ? 'tv-has-current' : ''}" style="--tv-rows:${visibleRows.length}">
+      return `<table class="${shifts.some(sh => highlighted.includes(sh.key)) ? 'tv-has-current' : ''}${shifts.length > 3 ? ' tv-four' : ''}" style="--tv-rows:${visibleRows.length}">
         <thead><tr>
-          <th style="background:#d9d9d9;color:#000000;width:27vw;text-align:left">ZONA</th>
+          <th style="background:#d9d9d9;color:#000000;text-align:left" class="tv-zone">ZONA</th>
           ${head}
         </tr></thead>
         <tbody>${body}</tbody>
@@ -2786,10 +2833,22 @@ if (showBtn) {
         }
         html = buildTvTableHtml(rows, shifts, current, highlighted, tvOtherDay ? '' : getTvConsShift());
       }
-      if (html !== tvViewLastHtml) {
-        tvViewLastHtml = html;
+      // También se redibuja si cambia el tamaño de la pantalla o termina de cargar la letra, para volver a medir los nombres
+      const viewKey = `${window.innerWidth}x${window.innerHeight} ${document.fonts?.status || ''} ${html}`;
+      if (viewKey !== tvViewLastHtml) {
+        tvViewLastHtml = viewKey;
         bodyEl.innerHTML = html;
+        fitTvNames(bodyEl);
       }
+    }
+
+    // Reduce la letra solo en las casillas cuyo nombre no cabe, para que ninguno salga cortado
+    function fitTvNames(bodyEl) {
+      bodyEl.querySelectorAll('td.tv-shift').forEach(td => {
+        for (let i = 0; i < 3 && td.scrollWidth > td.clientWidth; i++) {
+          td.style.fontSize = `${parseFloat(getComputedStyle(td).fontSize) * 0.97 * td.clientWidth / td.scrollWidth}px`;
+        }
+      });
     }
 
     function openTvView() {
