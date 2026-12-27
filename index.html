@@ -1593,7 +1593,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       || location.protocol === 'file:'
       || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     const SALA_FIREBASE_URL = 'https://controlparking-cc-default-rtdb.firebaseio.com';
-    const TEST_FIREBASE_URL = ''; // vacía: la página de pruebas funciona en Modo Local
+    const TEST_FIREBASE_URL = 'https://controlparking-pruebas-default-rtdb.firebaseio.com';
     const DEFAULT_FIREBASE_URL = IS_TEST_PAGE ? TEST_FIREBASE_URL : SALA_FIREBASE_URL;
     // Clave web de API del proyecto de Firebase de cada página, para comprobar el PIN de programación.
     // Es pública por diseño; vacía = PIN desactivado en esa página.
