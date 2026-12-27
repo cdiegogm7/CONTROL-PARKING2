@@ -1,0 +1,11 @@
+{
+  "rules": {
+    ".read": true,
+    "cc_parking": { ".write": true },
+    "cc_parking_directory": { ".write": true },
+    "cc_parking_motos_directory": { ".write": true },
+    "cc_parking_schedules": {
+      ".write": "auth != null && auth.token.email === 'programacion@controlparking.example'"
+    }
+  }
+}
