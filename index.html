@@ -160,6 +160,43 @@
   color: #f8fafc;
   overflow: hidden;
 }
+#pin-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .6); }
+#pin-modal[hidden], #pin-status[hidden] { display: none; }
+#pin-modal .pin-card { width: 100%; max-width: 360px; padding: 22px; border-radius: 16px; background: #fff; color: #334155; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35); }
+#pin-modal h3 { font-size: 17px; font-weight: 800; color: #0f172a; }
+#pin-modal p { margin-top: 4px; font-size: 13px; }
+/* No es type="password" para que el navegador no ofrezca guardar el PIN en un equipo compartido */
+#pin-input { width: 100%; margin-top: 14px; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 10px; font-size: 20px; letter-spacing: .25em; color: #0f172a; -webkit-text-security: disc; }
+#pin-input:focus { outline: 2px solid #1d4ed8; outline-offset: 1px; }
+#pin-error { min-height: 20px; color: #be123c; font-weight: 700; }
+#pin-modal .pin-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+#pin-modal button { padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; background: #f1f5f9; color: #334155; }
+#pin-modal #pin-ok { background: #1d4ed8; color: #fff; }
+#pin-modal button:disabled { opacity: .6; }
+#pin-status { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 10px 20px rgba(0, 0, 0, .25); }
+#pin-status button { padding: 5px 10px; border-radius: 8px; background: #fff; color: #0f172a; font-weight: 700; }
+.op-changed { margin-left: 5px; font-size: 10px; font-weight: 700; opacity: .8; white-space: nowrap; }
+/* Letrero de la página de pruebas: solo se ve si IS_TEST_PAGE (clase en <html>) */
+.test-page-only { display: none; }
+.test-page .test-page-only { display: block; }
+.test-page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  padding: 6px 16px;
+  background: #c2410c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+#tv-view .test-page-tag {
+  padding: 0.3vh 1vw;
+  border-radius: 6px;
+  background: #c2410c;
+  font-size: min(2.8vh, 1.7vw);
+  font-weight: 800;
+}
 #schedule-weeks-list:empty { display: none; }
 #schedule-weeks-list table { width: 100%; font-size: 12px; }
 #schedule-weeks-list td { padding: 6px 4px; border-top: 1px solid #e2e8f0; color: #334155; }
@@ -209,6 +246,8 @@ body.tv-view-open #tv-view { display: flex; }
 #tv-view .tv-marked { width: 25vw; }
 #tv-view .tv-four .tv-marked { width: 19.5vw; }
 #tv-view .tv-mark { margin-left: 1em; color: #c00000; font-size: 0.7em; font-weight: 800; vertical-align: 0.1em; }
+/* Mismo color que el nombre: el rojo de las otras marcas no se ve sobre la fila de ALTA_TENSION */
+#tv-view .tv-change { color: inherit; white-space: nowrap; }
 #tv-view tr { height: var(--tv-row); }
 #tv-view th, #tv-view td {
   padding: 0 0.6vw;
@@ -293,6 +332,8 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <div class="test-page-only test-page-bar">PRUEBAS · Lo que hagas aquí no cambia la página de la sala</div>
+
   <!-- TOAST / MENSAJES FLOTANTES (Reemplaza alert/confirm) -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
@@ -300,6 +341,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   <section id="tv-view" aria-label="Programación de zonas para el televisor">
     <div class="tv-head">
       <span id="tv-day" class="tv-day"></span>
+      <span class="test-page-only test-page-tag">PRUEBAS</span>
       <span id="tv-now" class="tv-now"></span>
       <span>
         <span id="tv-clock" class="tv-clock"></span>
@@ -315,6 +357,23 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   </section>
 
   <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO -->
+  <div id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
+    <div class="pin-card">
+      <h3 id="pin-title">PIN de programación</h3>
+      <p id="pin-reason"></p>
+      <input id="pin-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN" />
+      <p id="pin-error" role="alert"></p>
+      <div class="pin-actions">
+        <button type="button" id="pin-cancel">Cancelar</button>
+        <button type="button" id="pin-ok">Continuar</button>
+      </div>
+    </div>
+  </div>
+  <div id="pin-status" hidden>
+    <span id="pin-status-text"></span>
+    <button type="button" onclick="lockPin()">Bloquear</button>
+  </div>
+
   <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 transform transition-all">
       <div class="flex items-start gap-3">
@@ -1537,6 +1596,43 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   <!-- LÓGICA DE LA APLICACIÓN (JAVASCRIPT PURO)                               -->
   <!-- ======================================================================= -->
   <script>
+    // =====================================================================
+    // 0. PÁGINA DE PRUEBAS O PÁGINA DE LA SALA
+    // =====================================================================
+    // Este archivo es el mismo en CONTROL-PARKING (sala) y CONTROL-PARKING2 (pruebas): la dirección
+    // decide qué datos usa. Solo CONTROL-PARKING2 y las copias locales son pruebas; lo demás es la sala.
+    const IS_TEST_PAGE = /^\/control-parking2(\/|$)/i.test(location.pathname)
+      || location.protocol === 'file:'
+      || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    const SALA_FIREBASE_URL = 'https://controlparking-cc-default-rtdb.firebaseio.com';
+    const TEST_FIREBASE_URL = 'https://controlparking-pruebas-default-rtdb.firebaseio.com';
+    const DEFAULT_FIREBASE_URL = IS_TEST_PAGE ? TEST_FIREBASE_URL : SALA_FIREBASE_URL;
+    // Clave web de API del proyecto de Firebase de cada página, para comprobar el PIN de programación.
+    // Es pública por diseño; vacía = PIN desactivado en esa página.
+    const SALA_FIREBASE_API_KEY = '';
+    const TEST_FIREBASE_API_KEY = 'AIzaSyBAFApPre5wfDH8b90OvCmm3nNBJphN21Q';
+    const FIREBASE_API_KEY = IS_TEST_PAGE ? TEST_FIREBASE_API_KEY : SALA_FIREBASE_API_KEY;
+
+    // Las dos páginas están en el mismo dominio y comparten localStorage y sessionStorage:
+    // toda clave nueva debe pasar por aquí. Las de la sala conservan su nombre de siempre.
+    function storageKey(name) {
+      return IS_TEST_PAGE ? `pruebas_${name}` : name;
+    }
+
+    // Verdadero si la dirección es la base de la otra página
+    function isOtherPageFirebaseUrl(url) {
+      const host = value => {
+        try { return new URL(value).host; } catch (e) { return ''; }
+      };
+      const otherHost = host(IS_TEST_PAGE ? SALA_FIREBASE_URL : TEST_FIREBASE_URL);
+      return otherHost !== '' && host(url) === otherHost;
+    }
+
+    if (IS_TEST_PAGE) {
+      document.documentElement.classList.add('test-page');
+      document.title = `PRUEBAS | ${document.title}`;
+    }
+
     // 1. BASE DE DATOS PRECARGADA CON LOS 43 REGISTROS DE VEHICULOS 
     const INITIAL_VEHICLES = [
       { id: 'v01', owner: 'Julian Cadavid', plate: 'GLT634', type: 'Automóvil', model: 'Seat Leon', color: 'Azul', fuel: 'Gasolina' },
@@ -1617,14 +1713,13 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       { id: 'm30', area: 'Control Room', owner: 'Wilson Javier Melo Higuera', type: 'Moto', model: 'Yamaha', color: 'No especificado', plate: 'LKO35C', fuel: 'Gasolina' }
     ];
 
-    const STORAGE_KEY_MOTOS = 'cc_parking_motos_v1';
-    const STORAGE_KEY_MOTOS_ACTIVITY = 'cc_parking_motos_activity_v1';
+    const STORAGE_KEY_MOTOS = storageKey('cc_parking_motos_v1');
+    const STORAGE_KEY_MOTOS_ACTIVITY = storageKey('cc_parking_motos_activity_v1');
     
     // 2. ESTADO GLOBAL DE LA APLICACIÓN
-    const STORAGE_KEY_VEHICLES = 'cc_parking_vehicles_v1';
-    const STORAGE_KEY_ACTIVITY = 'cc_parking_activity_v1';
-    const STORAGE_KEY_FIREBASE = 'cc_parking_firebase_url_v1';
-    const DEFAULT_FIREBASE_URL = 'https://controlparking-cc-default-rtdb.firebaseio.com';
+    const STORAGE_KEY_VEHICLES = storageKey('cc_parking_vehicles_v1');
+    const STORAGE_KEY_ACTIVITY = storageKey('cc_parking_activity_v1');
+    const STORAGE_KEY_FIREBASE = storageKey('cc_parking_firebase_url_v1');
     let isSavingRecord = false;
     const pendingLocalRecords = new Map();
     const TOTAL_PARKING_SLOTS = 21;
@@ -1644,7 +1739,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       slotStates: {},
       selectedVehicleId: null,
       lastResetDate: null,
-      firebaseUrl: 'https://controlparking-cc-default-rtdb.firebaseio.com/',
+      firebaseUrl: DEFAULT_FIREBASE_URL,
       syncInterval: null,
       eventSource: null,
       motos: [],
@@ -1656,13 +1751,13 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     // =====================================================================
     // PROGRAMACIÓN SEMANAL DE ZONAS CC (28 ABREVIATURAS + PARSER EXCEL)
     // =====================================================================
-    const STORAGE_KEY_SCHEDULE = 'cc_parking_weekly_schedule_v1';
+    const STORAGE_KEY_SCHEDULE = storageKey('cc_parking_weekly_schedule_v1');
     // Cada semana se guarda aparte en Firebase, con su lunes como clave:
     //   cc_parking_schedules/weeks/<lunes>  programación completa (~40 KB)
     //   cc_parking_schedules/index/<lunes>  resumen pequeño; es lo único que se consulta cada 10 s
     // cc_parking_weekly_schedule es el formato anterior (una sola semana): solo se lee, si falta la semana en curso.
     const SCHEDULES_PATH = 'cc_parking_schedules';
-    const STORAGE_KEY_WEEKS = 'cc_parking_schedule_weeks_v1';
+    const STORAGE_KEY_WEEKS = storageKey('cc_parking_schedule_weeks_v1');
     const LEGACY_SCHEDULE_CHECK_MS = 5 * 60 * 1000;
     let scheduleWeeks = {};          // { lunes: { rev, fileName, dayLabels, dailyRowsByDay, localOnly? } }
     let legacySchedule = null;
@@ -1979,15 +2074,120 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     }
 
     // Escribe o borra (null) semanas completas junto con su resumen, en una sola operación
-    async function patchScheduleWeeks(changes) {
+    async function patchSchedules(changes) {
       const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
       if (!baseUrl) throw new Error('Sin Firebase');
-      const res = await fetch(`${baseUrl}/${SCHEDULES_PATH}.json`, {
+      const auth = isPinUnlocked() ? `?auth=${encodeURIComponent(pinSession.token)}` : '';
+      const res = await fetch(`${baseUrl}/${SCHEDULES_PATH}.json${auth}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(changes)
       });
+      if (res.status === 401 || res.status === 403) lockPin();
       if (!res.ok) throw new Error('Error al guardar en Firebase');
+    }
+
+    // =====================================================================
+    // PIN DE PROGRAMACIÓN
+    // El PIN es la contraseña de un usuario de Firebase y lo comprueba Firebase, no esta página.
+    // Lo que protege los datos son las reglas de la base (firebase-reglas.json): sin ellas, el PIN es solo una barrera visual.
+    // =====================================================================
+    const PIN_USER_EMAIL = 'programacion@controlparking.example';
+    const PIN_UNLOCK_MS = 10 * 60 * 1000;
+    let pinSession = null;      // { token, until }; solo en memoria: al recargar se vuelve a pedir
+    let pinLockTimer = null;
+
+    // Sin clave web configurada, la página funciona como antes: sin PIN y con los cambios solo en este equipo
+    function isPinEnabled() {
+      return Boolean(FIREBASE_API_KEY);
+    }
+
+    function isPinUnlocked() {
+      return Boolean(pinSession) && Date.now() < pinSession.until;
+    }
+
+    function lockPin() {
+      pinSession = null;
+      clearTimeout(pinLockTimer);
+      document.getElementById('pin-status').hidden = true;
+    }
+
+    async function signInWithPin(pin) {
+      let res;
+      try {
+        res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: PIN_USER_EMAIL, password: pin, returnSecureToken: true })
+        });
+      } catch (err) {
+        throw new Error('Sin conexión. Inténtalo de nuevo.');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.idToken) {
+        const code = String(data.error?.message || '');
+        if (/^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD)/.test(code)) throw new Error('PIN incorrecto.');
+        if (code.startsWith('TOO_MANY_ATTEMPTS')) throw new Error('Demasiados intentos. Espera unos minutos.');
+        console.error('Firebase rechazó el PIN:', code || res.status);
+        throw new Error('No se pudo comprobar el PIN. Revisa la configuración de Firebase.');
+      }
+      const until = Date.now() + PIN_UNLOCK_MS;
+      pinSession = { token: data.idToken, until };
+      clearTimeout(pinLockTimer);
+      pinLockTimer = setTimeout(lockPin, PIN_UNLOCK_MS);
+      document.getElementById('pin-status-text').textContent = `Edición habilitada hasta las ${formatBogotaTime(until)}`;
+      document.getElementById('pin-status').hidden = false;
+    }
+
+    // Devuelve true si ya se puede editar; si no, pide el PIN. false = la persona canceló.
+    function requirePin(reason) {
+      if (!isPinEnabled() || isPinUnlocked()) return Promise.resolve(true);
+      const modal = document.getElementById('pin-modal');
+      const input = document.getElementById('pin-input');
+      const error = document.getElementById('pin-error');
+      const ok = document.getElementById('pin-ok');
+      document.getElementById('pin-reason').textContent = reason;
+      input.value = '';
+      error.textContent = '';
+      ok.disabled = false;
+      modal.hidden = false;
+      input.focus();
+      return new Promise(resolve => {
+        let open = true;
+        const close = result => {
+          open = false;
+          modal.hidden = true;
+          input.value = '';
+          resolve(result);
+        };
+        const submit = async () => {
+          if (ok.disabled || !input.value.trim()) return;
+          ok.disabled = true;
+          error.textContent = '';
+          try {
+            await signInWithPin(input.value.trim());
+            if (open) close(true);
+            else lockPin();
+          } catch (err) {
+            if (!open) return;
+            error.textContent = err.message;
+            input.select();
+          }
+          ok.disabled = false;
+        };
+        ok.onclick = submit;
+        document.getElementById('pin-cancel').onclick = () => close(false);
+        modal.onkeydown = e => {
+          if (e.key === 'Enter' && e.target === input) submit();
+          if (e.key === 'Escape') close(false);
+        };
+      });
+    }
+
+    function formatBogotaTime(ms) {
+      return new Date(ms).toLocaleTimeString('es-CO', {
+        timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      });
     }
 
     async function saveScheduleWeek(parsed) {
@@ -2010,7 +2210,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       scheduleWeeks[weekKey] = { ...week, localOnly: true };
       let uploaded = false;
       try {
-        await patchScheduleWeeks({
+        await patchSchedules({
           [`weeks/${weekKey}`]: sanitizeForRtdb(week),
           [`index/${weekKey}`]: { rev: week.rev, fileName: week.fileName, uploadedAt: week.uploadedAt }
         });
@@ -2032,12 +2232,16 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       }
     }
 
-    function askDeleteScheduleWeek(weekKey) {
+    async function askDeleteScheduleWeek(weekKey) {
       if (weekKey === getWeekKey(getTodayDateKey())) return;
+      if (!await requirePin('Se necesita para eliminar una semana.')) return;
       openConfirmModal(
         'Eliminar semana',
         `Se borrará la programación del ${describeWeek(weekKey)} para todos los equipos. Para recuperarla tendrás que volver a cargar el Excel.`,
-        () => deleteScheduleWeek(weekKey)
+        async () => {
+          // El permiso pudo vencer con la ventana de confirmación abierta
+          if (await requirePin('Se necesita para eliminar una semana.')) deleteScheduleWeek(weekKey);
+        }
       );
     }
 
@@ -2046,7 +2250,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       if (weekKey === getWeekKey(getTodayDateKey())) return;
       if (!scheduleWeeks[weekKey]?.localOnly) {
         try {
-          await patchScheduleWeeks({ [`weeks/${weekKey}`]: null, [`index/${weekKey}`]: null });
+          await patchSchedules({ [`weeks/${weekKey}`]: null, [`index/${weekKey}`]: null });
         } catch (err) {
           showToast('No se pudo eliminar la semana en Firebase. Inténtalo de nuevo.', 'error');
           return;
@@ -2112,11 +2316,14 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         }
 
         // Solo se limpia si está la semana en curso: evita borrar por un equipo con la fecha mal puesta
+        // Con PIN, Firebase solo acepta la limpieza mientras alguien tiene la edición habilitada
         const expired = Object.keys(index).filter(weekKey => weekKey < oldest);
-        if (index[thisWeek] && expired.length) {
-          await patchScheduleWeeks(Object.fromEntries(
-            expired.flatMap(weekKey => [[`weeks/${weekKey}`, null], [`index/${weekKey}`, null]])
-          ));
+        const expiredDays = Object.keys(sharedOverrides).filter(dateKey => dateKey < oldest);
+        if (index[thisWeek] && (expired.length || expiredDays.length) && (!isPinEnabled() || isPinUnlocked())) {
+          await patchSchedules(Object.fromEntries([
+            ...expired.flatMap(weekKey => [[`weeks/${weekKey}`, null], [`index/${weekKey}`, null]]),
+            ...expiredDays.map(dateKey => [`overrides/${dateKey}`, null])
+          ]));
         }
       } finally {
         scheduleSyncRunning = false;
@@ -2293,7 +2500,9 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         if (!file) return;
         try {
           const buf = await file.arrayBuffer();
-          await saveScheduleWeek(parseWeeklyScheduleExcel(buf, file.name));
+          const parsed = parseWeeklyScheduleExcel(buf, file.name);
+          if (await requirePin('Se necesita para cargar una semana.')) await saveScheduleWeek(parsed);
+          else showToast('No se cargó el Excel: falta el PIN.', 'info');
         } catch (err) {
           console.error('Error al leer la programación:', err);
           showToast('No se pudo leer el Excel de programación semanal.', 'error');
@@ -2576,9 +2785,9 @@ function getExcelRowPalette(zoneName) {
                     ${matches.map(r => `
                       <tr>
                         <td class="py-1.5 px-2.5 font-semibold text-slate-800">${escapeHtml(r.zone)}</td>
-                       ${sM ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.morning?.person || '-', searchQ)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.morning?.cons || '')}</td>` : ''}
-                      ${sT ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.afternoon?.person || '-', searchQ)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.afternoon?.cons || '')}</td>` : ''}
-                      ${sN ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.night?.person || '-', searchQ)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.night?.cons || '')}</td>` : ''}
+                       ${sM ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.morning?.person || '-', searchQ)}${overrideMarkHtml(r.morning)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.morning?.cons || '')}</td>` : ''}
+                      ${sT ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.afternoon?.person || '-', searchQ)}${overrideMarkHtml(r.afternoon)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.afternoon?.cons || '')}</td>` : ''}
+                      ${sN ? `<td class="py-1.5 px-2">${formatOperatorCellHtml(r.night?.person || '-', searchQ)}${overrideMarkHtml(r.night)}</td><td class="py-1.5 px-1.5 text-center tabular-nums">${escapeHtml(r.night?.cons || '')}</td>` : ''}
                       </tr>
                     `).join('')}
                   </tbody>
@@ -2737,15 +2946,15 @@ function getExcelRowPalette(zoneName) {
                 })() : ''}
             <td class="py-1.5 px-2.5 border border-slate-300 font-bold whitespace-nowrap ${showPrevNightCol ? 'sticky left-[145px] z-10' : 'sticky left-0 z-10'} min-w-[200px]" ${zoneAttr}>${escapeHtml(r.zone || '')}</td>
               ${showM ? `
-            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="MAÑANA" data-current-person="${escapeHtml(r.morning?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.morning?.person || '-')}</td>
+            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="MAÑANA" data-current-person="${escapeHtml(r.morning?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.morning?.person || '-')}${overrideMarkHtml(r.morning)}</td>
             <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consMAttr}>${escapeHtml(r.morning?.cons || '')}</td>
           ` : ''}
           ${showT ? `
-            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="TARDE" data-current-person="${escapeHtml(r.afternoon?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.afternoon?.person || '-')}</td>
+            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="TARDE" data-current-person="${escapeHtml(r.afternoon?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.afternoon?.person || '-')}${overrideMarkHtml(r.afternoon)}</td>
             <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consTAttr}>${escapeHtml(r.afternoon?.cons || '')}</td>
           ` : ''}
           ${showN ? `
-            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="NOCHE" data-current-person="${escapeHtml(r.night?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.night?.person || '-')}</td>
+            <td data-editable-op="1" data-zone="${escapeHtml(r.zone || '')}" data-shift="NOCHE" data-current-person="${escapeHtml(r.night?.person || '-')}" title="Clic para cambiar operador" class="py-1.5 px-2.5 border border-slate-300 whitespace-nowrap min-w-[130px] cursor-pointer hover:bg-amber-50">${escapeHtml(r.night?.person || '-')}${overrideMarkHtml(r.night)}</td>
             <td class="py-1.5 px-1.5 border border-slate-300 text-center tabular-nums w-14 min-w-[52px]" ${consNAttr}>${escapeHtml(r.night?.cons || '')}</td>
           ` : ''}
               </tr>
@@ -2775,7 +2984,7 @@ function getExcelRowPalette(zoneName) {
     e.stopPropagation();
     document.body.classList.add('hide-shift-handoff');
     document.body.classList.add('handoff-col-off');
-    try { localStorage.setItem('cc_hide_handoff_col', '1'); } catch {}
+    try { localStorage.setItem(storageKey('cc_hide_handoff_col'), '1'); } catch {}
     if (typeof renderDailyScheduleFromExcel === 'function') {
       renderDailyScheduleFromExcel();
     }
@@ -2788,7 +2997,7 @@ if (showBtn) {
     e.stopPropagation();
     document.body.classList.remove('hide-shift-handoff');
     document.body.classList.remove('handoff-col-off');
-    try { localStorage.setItem('cc_hide_handoff_col', '0'); } catch {}
+    try { localStorage.setItem(storageKey('cc_hide_handoff_col'), '0'); } catch {}
     if (prevNightCheckbox && !prevNightCheckbox.checked) {
       prevNightCheckbox.checked = true;
       prevNightCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
@@ -3041,7 +3250,7 @@ if (showBtn) {
       const grayHead = toTvStyle('background:#d9d9d9;color:#000000', nightMode);
       const consHead = `<th class="tv-cons" style="${grayHead}">CONS</th>`;
       const shiftCls = sh => `tv-shift${highlighted.includes(sh.key) ? ' tv-current' : ''}`;
-      const markedCls = sh => shifts.length > 2 && visibleRows.some(r => r.tvMarks?.[sh.key]) ? ' tv-marked' : '';
+      const markedCls = sh => shifts.length > 2 && visibleRows.some(r => r.tvMarks?.[sh.key] || r[sh.key]?.changed) ? ' tv-marked' : '';
       const onDutyText = shifts.length > 3 || highlighted.length > 1 ? '' : ' · EN TURNO';
       const head = shifts.map(sh =>
         (oneCons && sh.key === consBefore ? consHead : '')
@@ -3050,10 +3259,11 @@ if (showBtn) {
       ).join('');
 
       const marksHtml = (r, key) => {
+        const changed = r[key]?.changed ? `<b class="tv-mark tv-change">✎${shifts.length > 3 ? '' : ` ${escapeHtml(r[key].changed.time)}`}</b>` : '';
         const marks = r.tvMarks?.[key] || [];
-        if (!marks.length) return '';
+        if (!marks.length) return changed;
         const short = shifts.length > 3 || marks.length > 1;
-        return `<b class="tv-mark">${marks.map(m => (short ? m.short : m.text)).join(' ')}</b>`;
+        return `<b class="tv-mark">${marks.map(m => (short ? m.short : m.text)).join(' ')}</b>${changed}`;
       };
       const body = visibleRows.map(r => {
         const consCell = `<td class="tv-cons">${escapeHtml(shifts.map(sh => filled(r[sh.key]?.cons)).find(Boolean) || '')}</td>`;
@@ -3196,10 +3406,79 @@ if (showBtn) {
       if (location.hash === '#tv') openTvView();
     });
 
-    const CC_OVERRIDES_KEY = 'cc_schedule_overrides_v1';
+    const CC_OVERRIDES_KEY = storageKey('cc_schedule_overrides_v1');
     let __opPickerCtx = null;
 
+    // Con PIN, los cambios de operador se comparten entre todos los equipos:
+    //   cc_parking_schedules/overrides/<fecha>/<ZONA__TURNO>  { zone, shift, person, at }
+    // Sin PIN siguen solo en este equipo, con el formato anterior (CC_OVERRIDES_KEY).
+    const STORAGE_KEY_SHARED_OVERRIDES = storageKey('cc_schedule_overrides_shared_v1');
+    let sharedOverrides = {};
+    let overridesChangeCount = 0;   // descarta respuestas pedidas antes de guardar un cambio
+    try {
+      sharedOverrides = JSON.parse(localStorage.getItem(STORAGE_KEY_SHARED_OVERRIDES) || '{}') || {};
+    } catch (e) {}
+
+    function setSharedOverrides(next) {
+      if (JSON.stringify(next) === JSON.stringify(sharedOverrides)) return;
+      sharedOverrides = next;
+      try {
+        localStorage.setItem(STORAGE_KEY_SHARED_OVERRIDES, JSON.stringify(next));
+      } catch (e) {
+        console.warn('No se pudieron guardar los cambios de operador en este equipo:', e);
+      }
+      renderDailyScheduleFromExcel();
+    }
+
+    async function syncOverridesFromFirebase() {
+      const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
+      if (!isPinEnabled() || !baseUrl) return;
+      const startedAt = overridesChangeCount;
+      try {
+        const res = await fetch(`${baseUrl}/${SCHEDULES_PATH}/overrides.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP error');
+        const data = await res.json() || {};
+        if (startedAt === overridesChangeCount) setSharedOverrides(data);
+      } catch (err) {
+        console.error('No se pudieron consultar los cambios de operador:', err);
+      }
+    }
+
+    // Guarda (person) o quita (null) el cambio de cada casilla para todos los equipos
+    async function saveSharedOverrides(dateKey, cells, person) {
+      const day = { ...sharedOverrides[dateKey] };
+      const changes = {};
+      const at = Date.now();
+      cells.forEach(({ zone, shift }) => {
+        const key = `${zone}__${shift}`.replace(/[.$#[\]/]/g, '_');
+        const entry = person === null ? null : { zone, shift, person, at };
+        changes[`overrides/${dateKey}/${key}`] = entry;
+        if (entry) day[key] = entry;
+        else delete day[key];
+      });
+      overridesChangeCount++;
+      await patchSchedules(changes);
+      overridesChangeCount++;
+      const next = { ...sharedOverrides, [dateKey]: day };
+      if (!Object.keys(day).length) delete next[dateKey];
+      setSharedOverrides(next);
+    }
+
+    // Marca junto al nombre cambiado: hora y, si se hizo otro día, también la fecha
+    function describeOverrideTime(at, dateKey) {
+      const day = new Date(at - 5 * 3600 * 1000).toISOString().slice(0, 10);
+      const [, m, d] = day.split('-').map(Number);
+      return `${day === dateKey ? '' : `${d}-${SCHEDULE_MONTHS[m - 1]} `}${formatBogotaTime(at)}`;
+    }
+
+    function overrideMarkHtml(cell) {
+      if (!cell?.changed) return '';
+      const title = `Cambio de operador ${cell.changed.time}. En el Excel: ${cell.changed.before || 'sin asignar'}`;
+      return `<span class="op-changed" title="${escapeHtml(title)}">✎ ${escapeHtml(cell.changed.time)}</span>`;
+    }
+
 function getScheduleOverrides() {
+  if (isPinEnabled()) return sharedOverrides;
   try {
     return JSON.parse(localStorage.getItem(CC_OVERRIDES_KEY) || '{}') || {};
   } catch (e) {
@@ -3237,6 +3516,8 @@ function applyDayOverrides(rows, dateKey) {
   if (!dayMap) return rows;
 
   const shiftProp = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' };
+  const shared = isPinEnabled();
+  const sharedByCell = new Map(shared ? Object.values(dayMap).map(o => [`${o.zone}__${o.shift}`, o]) : []);
   return rows.map((r) => {
     const clone = {
       ...r,
@@ -3246,10 +3527,16 @@ function applyDayOverrides(rows, dateKey) {
     };
     Object.keys(shiftProp).forEach((shift) => {
       const ovKey = `${r.zone || ''}__${shift}`;
-      if (Object.prototype.hasOwnProperty.call(dayMap, ovKey)) {
+      if (shared ? sharedByCell.has(ovKey) : Object.prototype.hasOwnProperty.call(dayMap, ovKey)) {
         const prop = shiftProp[shift];
         if (!clone[prop]) clone[prop] = { person: '', cons: '' };
-        clone[prop].person = dayMap[ovKey];
+        if (shared) {
+          const { person, at } = sharedByCell.get(ovKey);
+          clone[prop].changed = { time: describeOverrideTime(at, key), before: clone[prop].person };
+          clone[prop].person = person;
+        } else {
+          clone[prop].person = dayMap[ovKey];
+        }
       }
     });
     return clone;
@@ -3304,20 +3591,45 @@ function openOpPicker(td) {
   setTimeout(() => input.focus(), 20);
 }
 
+async function openOpPickerWithPin(td) {
+  if (isPinEnabled() && !isPinUnlocked()) {
+    const { zone, shift } = td.dataset;
+    closeOpPicker();
+    if (!await requirePin('Se necesita para cambiar un operador.')) return;
+    // La tabla pudo redibujarse mientras se escribía el PIN
+    td = [...document.querySelectorAll('td[data-editable-op="1"]')]
+      .find(el => el.dataset.zone === zone && el.dataset.shift === shift);
+    if (!td) return;
+  }
+  openOpPicker(td);
+}
+
 function closeOpPicker() {
   const pop = document.getElementById('op-picker-popover');
   if (pop) pop.classList.add('hidden');
   __opPickerCtx = null;
 }
 
-function saveOpOverrideFromPicker() {
+async function saveOpOverrideFromPicker() {
   if (!__opPickerCtx) return;
   const input = document.getElementById('op-picker-input');
   const applyAll = document.getElementById('op-picker-apply-all');
   const newPerson = String(input?.value || '').trim();
   if (!newPerson) return;
 
-  const { zone, shift, current, dateKey } = __opPickerCtx;
+  const ctx = __opPickerCtx;
+  const { zone, shift, current, dateKey } = ctx;
+  if (isPinEnabled()) {
+    const shiftProp = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' }[shift];
+    const cells = applyAll?.checked && current && current !== '-'
+      ? getAllRowsOfDate(dateKey)
+        .filter(r => String(r[shiftProp]?.person || '').trim() === current)
+        .map(r => ({ zone: r.zone || '', shift }))
+      : [{ zone, shift }];
+    await submitSharedOverride(ctx, cells, newPerson);
+    return;
+  }
+
   const all = getScheduleOverrides();
   if (!all[dateKey]) all[dateKey] = {};
 
@@ -3337,8 +3649,32 @@ function saveOpOverrideFromPicker() {
   if (typeof renderDailyScheduleFromExcel === 'function') renderDailyScheduleFromExcel();
 }
 
-function restoreOpOverride() {
+// Todas las filas de la fecha, aunque en la tabla haya un filtro puesto
+function getAllRowsOfDate(dateKey) {
+  const dayLabel = findScheduleDayLabel(state.weeklySchedule?.dayLabels, dateKey);
+  return applyDayOverrides(state.weeklySchedule?.dailyRowsByDay?.[dayLabel] || [], dateKey);
+}
+
+async function submitSharedOverride(ctx, cells, person) {
+  // El permiso pudo vencer con el selector abierto
+  if (!await requirePin('Se necesita para cambiar un operador.')) return;
+  try {
+    await saveSharedOverrides(ctx.dateKey, cells, person);
+  } catch (err) {
+    console.error('No se pudo guardar el cambio de operador:', err);
+    showToast('No se guardó el cambio de operador. Inténtalo de nuevo.', 'error');
+    return;
+  }
+  if (__opPickerCtx === ctx) closeOpPicker();
+  showToast(person === null ? 'Se restauró el operador del Excel.' : 'Cambio guardado para todos los equipos.', 'success');
+}
+
+async function restoreOpOverride() {
   if (!__opPickerCtx) return;
+  if (isPinEnabled()) {
+    await submitSharedOverride(__opPickerCtx, [{ zone: __opPickerCtx.zone, shift: __opPickerCtx.shift }], null);
+    return;
+  }
   const { zone, shift, dateKey } = __opPickerCtx;
   const all = getScheduleOverrides();
   if (all[dateKey]) {
@@ -3356,10 +3692,10 @@ document.addEventListener('click', (e) => {
   const td = e.target.closest('td[data-editable-op="1"]');
   if (td) {
     e.stopPropagation();
-    openOpPicker(td);
+    openOpPickerWithPin(td);
     return;
   }
-  if (!pop.classList.contains('hidden') && !pop.contains(e.target)) {
+  if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('#pin-modal')) {
     closeOpPicker();
   }
 });
@@ -3531,7 +3867,7 @@ document.addEventListener('click', (e) => {
 
     // Cargar configuración Firebase y dejar lista la URL por defecto al cargar
     const savedFb = localStorage.getItem(STORAGE_KEY_FIREBASE);
-    const activeFbUrl = normalizeFirebaseUrl(savedFb || DEFAULT_FIREBASE_URL);
+    const activeFbUrl = normalizeFirebaseUrl(savedFb && !isOtherPageFirebaseUrl(savedFb) ? savedFb : DEFAULT_FIREBASE_URL);
     state.firebaseUrl = activeFbUrl;
 
     const fbInput = document.getElementById('firebase-url-input');
@@ -3613,6 +3949,12 @@ document.addEventListener('click', (e) => {
       if (url.endsWith('/')) url = url.slice(0, -1);
       if (!url.startsWith('https://')) {
         showToast('La URL debe comenzar con https://', 'error');
+        return;
+      }
+      if (isOtherPageFirebaseUrl(url)) {
+        showToast(IS_TEST_PAGE
+          ? 'Esa es la base de la sala. La página de pruebas no se puede conectar a ella.'
+          : 'Esa es la base de pruebas. La página de la sala no se puede conectar a ella.', 'error');
         return;
       }
 
@@ -3872,7 +4214,10 @@ async function pullFromFirebase(notify = false) {
       }
     }
     const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
-    if (baseUrl) await syncScheduleWeeks(baseUrl);
+    if (baseUrl) {
+      await syncOverridesFromFirebase();
+      await syncScheduleWeeks(baseUrl);
+    }
 
     if (notify) showToast('¡Conectado en tiempo real con Firebase!', 'success');
   } catch (err) {
@@ -4012,7 +4357,7 @@ function startFirebasePolling() {
       lucide.createIcons();
     }
 
-const HANDOFF_TAB_STORAGE_KEY = 'cc_parking_handoff_tab_v1';
+const HANDOFF_TAB_STORAGE_KEY = storageKey('cc_parking_handoff_tab_v1');
 
 function getActiveHandoffTab() {
   try {
@@ -4909,7 +5254,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
       }
     }
 
-    const DEVICE_ID_KEY = 'cc_parking_device_id_v1';
+    const DEVICE_ID_KEY = storageKey('cc_parking_device_id_v1');
 
     function getDeviceId() {
       let id = localStorage.getItem(DEVICE_ID_KEY);
@@ -5685,7 +6030,7 @@ const CONSOLE_ZONES_MAP = {
 };
 
 const CALIB_PIN_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
-const CALIB_PIN_SESSION = 'cc_calib_pin_ok_v1';
+const CALIB_PIN_SESSION = storageKey('cc_calib_pin_ok_v1');
 let calibrationModeActive = false;
 let calibrationDragBound = false;
 
