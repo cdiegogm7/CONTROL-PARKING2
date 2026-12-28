@@ -175,6 +175,16 @@
 #pin-modal button:disabled { opacity: .6; }
 #pin-status { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 10px 20px rgba(0, 0, 0, .25); }
 #pin-status button { padding: 5px 10px; border-radius: 8px; background: #fff; color: #0f172a; font-weight: 700; }
+#choice-modal { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .6); }
+#choice-modal[hidden] { display: none; }
+#choice-modal .choice-card { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: #fff; color: #334155; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35); }
+#choice-modal h3 { font-size: 17px; font-weight: 800; color: #0f172a; }
+#choice-text p { margin-top: 10px; font-size: 13px; overflow-wrap: anywhere; }
+#choice-text strong { display: block; color: #0f172a; }
+#choice-options { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+#choice-options button { padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; background: #1d4ed8; color: #fff; }
+#choice-options .choice-cancel { order: -1; background: #f1f5f9; color: #334155; }
+#choice-options button:focus-visible { outline: 2px solid #0f172a; outline-offset: 2px; }
 .op-changed { margin-left: 5px; font-size: 10px; font-weight: 700; opacity: .8; white-space: nowrap; }
 /* Letrero de la página de pruebas: solo se ve si IS_TEST_PAGE (clase en <html>) */
 .test-page-only { display: none; }
@@ -357,6 +367,14 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   </section>
 
   <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO -->
+  <div id="choice-modal" role="dialog" aria-modal="true" aria-labelledby="choice-title" hidden>
+    <div class="choice-card">
+      <h3 id="choice-title"></h3>
+      <div id="choice-text"></div>
+      <div id="choice-options"></div>
+    </div>
+  </div>
+
   <div id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
     <div class="pin-card">
       <h3 id="pin-title">PIN de programación</h3>
@@ -3410,7 +3428,7 @@ if (showBtn) {
     let __opPickerCtx = null;
 
     // Con PIN, los cambios de operador se comparten entre todos los equipos:
-    //   cc_parking_schedules/overrides/<fecha>/<ZONA__TURNO>  { zone, shift, person, at }
+    //   cc_parking_schedules/overrides/<fecha>/<ZONA__TURNO>  { zone, shift, person, at, swap? }
     // Sin PIN siguen solo en este equipo, con el formato anterior (CC_OVERRIDES_KEY).
     const STORAGE_KEY_SHARED_OVERRIDES = storageKey('cc_schedule_overrides_shared_v1');
     let sharedOverrides = {};
@@ -3444,14 +3462,15 @@ if (showBtn) {
       }
     }
 
-    // Guarda (person) o quita (null) el cambio de cada casilla para todos los equipos
-    async function saveSharedOverrides(dateKey, cells, person) {
+    // Guarda (person) o quita (null) el cambio de cada casilla para todos los equipos.
+    // Las casillas de un mismo intercambio de turnos llevan el mismo swap, para poder deshacerlo completo.
+    async function saveSharedOverrides(dateKey, cells) {
       const day = { ...sharedOverrides[dateKey] };
       const changes = {};
       const at = Date.now();
-      cells.forEach(({ zone, shift }) => {
+      cells.forEach(({ zone, shift, person, swap }) => {
         const key = `${zone}__${shift}`.replace(/[.$#[\]/]/g, '_');
-        const entry = person === null ? null : { zone, shift, person, at };
+        const entry = person === null ? null : { zone, shift, person, at, ...(swap ? { swap } : {}) };
         changes[`overrides/${dateKey}/${key}`] = entry;
         if (entry) day[key] = entry;
         else delete day[key];
@@ -3620,13 +3639,8 @@ async function saveOpOverrideFromPicker() {
   const ctx = __opPickerCtx;
   const { zone, shift, current, dateKey } = ctx;
   if (isPinEnabled()) {
-    const shiftProp = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' }[shift];
-    const cells = applyAll?.checked && current && current !== '-'
-      ? getAllRowsOfDate(dateKey)
-        .filter(r => String(r[shiftProp]?.person || '').trim() === current)
-        .map(r => ({ zone: r.zone || '', shift }))
-      : [{ zone, shift }];
-    await submitSharedOverride(ctx, cells, newPerson);
+    const cells = await chooseOverrideCells(ctx, newPerson, Boolean(applyAll?.checked));
+    if (cells) await submitSharedOverride(ctx, cells, 'Cambio guardado para todos los equipos.');
     return;
   }
 
@@ -3655,24 +3669,107 @@ function getAllRowsOfDate(dateKey) {
   return applyDayOverrides(state.weeklySchedule?.dailyRowsByDay?.[dayLabel] || [], dateKey);
 }
 
-async function submitSharedOverride(ctx, cells, person) {
+const OP_SHIFT_PROPS = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' };
+
+const OP_SHIFT_NAMES = { 'MAÑANA': 'la mañana', 'TARDE': 'la tarde', 'NOCHE': 'la noche' };
+
+// Muestra una pregunta: paragraphs [{ title, text }] y un botón por opción [{ value, label }].
+// Devuelve el value elegido o null si se cancela.
+function askChoice(title, paragraphs, options) {
+  const modal = document.getElementById('choice-modal');
+  const box = document.getElementById('choice-options');
+  document.getElementById('choice-title').textContent = title;
+  document.getElementById('choice-text').innerHTML = paragraphs
+    .map(p => `<p><strong>${escapeHtml(p.title)}</strong>${escapeHtml(p.text)}</p>`).join('');
+  box.innerHTML = options.map((o, i) => `<button type="button" data-choice="${i}">${escapeHtml(o.label)}</button>`).join('')
+    + '<button type="button" class="choice-cancel">Cancelar</button>';
+  modal.hidden = false;
+  box.querySelector('button').focus();
+  return new Promise(resolve => {
+    const close = value => {
+      modal.hidden = true;
+      resolve(value);
+    };
+    box.onclick = e => {
+      const btn = e.target.closest('button');
+      if (btn) close(btn.dataset.choice === undefined ? null : options[btn.dataset.choice].value);
+    };
+    modal.onkeydown = e => {
+      if (e.key === 'Escape') close(null);
+    };
+  });
+}
+
+// Casillas que cambian al poner a newPerson en la casilla del selector; null si se cancela.
+// Los cambios entre turnos son uno a uno: si el reemplazo ya trabaja en otro turno de ese día,
+// cada operador recibe todas las zonas que el otro tiene en su turno.
+async function chooseOverrideCells(ctx, newPerson, wholeShift) {
+  const { zone, shift, current, dateKey } = ctx;
+  const rows = getAllRowsOfDate(dateKey);
+  const zonesOf = (person, sh) => {
+    const key = normalizePersonKey(person);
+    return key && key !== '-'
+      ? rows.filter(r => normalizePersonKey(r[OP_SHIFT_PROPS[sh]]?.person) === key).map(r => r.zone || '')
+      : [];
+  };
+  const put = (zones, sh, person, swap) => zones.map(z => ({ zone: z, shift: sh, person, swap }));
+  const shiftZones = zonesOf(current, shift);
+
+  const samePerson = normalizePersonKey(current) === normalizePersonKey(newPerson);
+  const otherShifts = Object.keys(OP_SHIFT_PROPS).filter(sh => sh !== shift && zonesOf(newPerson, sh).length);
+  if (!shiftZones.length || samePerson || !otherShifts.length || zonesOf(newPerson, shift).length) {
+    return put(wholeShift && shiftZones.length ? shiftZones : [zone], shift, newPerson);
+  }
+
+  const swap = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  // Con el nombre escrito como en la tabla, aunque se haya tecleado en minúsculas o sin tildes
+  const known = rows.map(r => r[OP_SHIFT_PROPS[otherShifts[0]]]?.person)
+    .find(p => normalizePersonKey(p) === normalizePersonKey(newPerson));
+  return askChoice('¿Intercambiar los turnos?', [
+    { title: `${known} pasa a ${OP_SHIFT_NAMES[shift]}`, text: `Recibe ${shiftZones.join(' y ')}` },
+    ...otherShifts.map(sh => ({
+      title: `${current} pasa a ${OP_SHIFT_NAMES[sh]}`,
+      text: `Recibe ${zonesOf(newPerson, sh).join(' y ')}`
+    }))
+  ], otherShifts.map(sh => ({
+    label: otherShifts.length > 1 ? `Intercambiar con ${OP_SHIFT_NAMES[sh]}` : 'Intercambiar',
+    value: [...put(shiftZones, shift, known, swap), ...put(zonesOf(newPerson, sh), sh, current, swap)]
+  })));
+}
+
+async function submitSharedOverride(ctx, cells, doneMessage) {
   // El permiso pudo vencer con el selector abierto
   if (!await requirePin('Se necesita para cambiar un operador.')) return;
   try {
-    await saveSharedOverrides(ctx.dateKey, cells, person);
+    await saveSharedOverrides(ctx.dateKey, cells);
   } catch (err) {
     console.error('No se pudo guardar el cambio de operador:', err);
     showToast('No se guardó el cambio de operador. Inténtalo de nuevo.', 'error');
     return;
   }
   if (__opPickerCtx === ctx) closeOpPicker();
-  showToast(person === null ? 'Se restauró el operador del Excel.' : 'Cambio guardado para todos los equipos.', 'success');
+  showToast(doneMessage, 'success');
 }
 
 async function restoreOpOverride() {
   if (!__opPickerCtx) return;
   if (isPinEnabled()) {
-    await submitSharedOverride(__opPickerCtx, [{ zone: __opPickerCtx.zone, shift: __opPickerCtx.shift }], null);
+    const ctx = __opPickerCtx;
+    const day = Object.values(sharedOverrides[ctx.dateKey] || {});
+    const own = { zone: ctx.zone, shift: ctx.shift };
+    const { swap } = day.find(o => o.zone === ctx.zone && o.shift === ctx.shift) || {};
+    const swapped = swap ? day.filter(o => o.swap === swap) : [];
+    let cells = [own];
+    if (swapped.length > 1) {
+      const byShift = Object.keys(OP_SHIFT_PROPS)
+        .map(sh => ({ title: sh, text: swapped.filter(o => o.shift === sh).map(o => o.zone).join(' y ') }))
+        .filter(p => p.text);
+      cells = await askChoice('¿Deshacer el intercambio de turnos? Estas zonas vuelven a como están en el Excel:', byShift, [
+        { label: 'Deshacer', value: swapped }
+      ]);
+      if (!cells) return;
+    }
+    await submitSharedOverride(ctx, cells.map(({ zone, shift }) => ({ zone, shift, person: null })), 'Se restauró lo que dice el Excel.');
     return;
   }
   const { zone, shift, dateKey } = __opPickerCtx;
@@ -3695,7 +3792,7 @@ document.addEventListener('click', (e) => {
     openOpPickerWithPin(td);
     return;
   }
-  if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('#pin-modal')) {
+  if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('#pin-modal, #choice-modal')) {
     closeOpPicker();
   }
 });
