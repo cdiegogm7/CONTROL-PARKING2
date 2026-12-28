@@ -179,13 +179,12 @@
 #choice-modal[hidden] { display: none; }
 #choice-modal .choice-card { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: #fff; color: #334155; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35); }
 #choice-modal h3 { font-size: 17px; font-weight: 800; color: #0f172a; }
-#choice-options { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-#choice-options button { padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #334155; font-size: 12px; text-align: left; overflow-wrap: anywhere; }
-#choice-options button:hover { border-color: #1d4ed8; background: #eff6ff; }
-#choice-options button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
-#choice-options strong { display: block; font-size: 14px; color: #0f172a; }
-#choice-options span { display: block; margin-top: 3px; }
-#choice-options .choice-cancel { border-color: transparent; background: #f1f5f9; font-size: 13px; font-weight: 700; text-align: center; }
+#choice-text p { margin-top: 10px; font-size: 13px; overflow-wrap: anywhere; }
+#choice-text strong { display: block; color: #0f172a; }
+#choice-options { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+#choice-options button { padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; background: #1d4ed8; color: #fff; }
+#choice-options .choice-cancel { order: -1; background: #f1f5f9; color: #334155; }
+#choice-options button:focus-visible { outline: 2px solid #0f172a; outline-offset: 2px; }
 .op-changed { margin-left: 5px; font-size: 10px; font-weight: 700; opacity: .8; white-space: nowrap; }
 /* Letrero de la página de pruebas: solo se ve si IS_TEST_PAGE (clase en <html>) */
 .test-page-only { display: none; }
@@ -371,6 +370,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   <div id="choice-modal" role="dialog" aria-modal="true" aria-labelledby="choice-title" hidden>
     <div class="choice-card">
       <h3 id="choice-title"></h3>
+      <div id="choice-text"></div>
       <div id="choice-options"></div>
     </div>
   </div>
@@ -3671,14 +3671,18 @@ function getAllRowsOfDate(dateKey) {
 
 const OP_SHIFT_PROPS = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' };
 
-// Muestra una pregunta con varias opciones [{ value, label, lines }]. Devuelve el value elegido o null si se cancela.
-function askChoice(title, options) {
+const OP_SHIFT_NAMES = { 'MAÑANA': 'la mañana', 'TARDE': 'la tarde', 'NOCHE': 'la noche' };
+
+// Muestra una pregunta: paragraphs [{ title, text }] y un botón por opción [{ value, label }].
+// Devuelve el value elegido o null si se cancela.
+function askChoice(title, paragraphs, options) {
   const modal = document.getElementById('choice-modal');
   const box = document.getElementById('choice-options');
   document.getElementById('choice-title').textContent = title;
-  box.innerHTML = options.map((o, i) => `<button type="button" data-choice="${i}">
-      <strong>${escapeHtml(o.label)}</strong>${(o.lines || []).map(l => `<span>${escapeHtml(l)}</span>`).join('')}
-    </button>`).join('') + '<button type="button" class="choice-cancel">Cancelar</button>';
+  document.getElementById('choice-text').innerHTML = paragraphs
+    .map(p => `<p><strong>${escapeHtml(p.title)}</strong>${escapeHtml(p.text)}</p>`).join('');
+  box.innerHTML = options.map((o, i) => `<button type="button" data-choice="${i}">${escapeHtml(o.label)}</button>`).join('')
+    + '<button type="button" class="choice-cancel">Cancelar</button>';
   modal.hidden = false;
   box.querySelector('button').focus();
   return new Promise(resolve => {
@@ -3697,7 +3701,8 @@ function askChoice(title, options) {
 }
 
 // Casillas que cambian al poner a newPerson en la casilla del selector; null si se cancela.
-// Si el reemplazo ya trabaja en otro turno de ese día, pregunta si se intercambian los dos turnos.
+// Los cambios entre turnos son uno a uno: si el reemplazo ya trabaja en otro turno de ese día,
+// cada operador recibe todas las zonas que el otro tiene en su turno.
 async function chooseOverrideCells(ctx, newPerson, wholeShift) {
   const { zone, shift, current, dateKey } = ctx;
   const rows = getAllRowsOfDate(dateKey);
@@ -3709,37 +3714,27 @@ async function chooseOverrideCells(ctx, newPerson, wholeShift) {
   };
   const put = (zones, sh, person, swap) => zones.map(z => ({ zone: z, shift: sh, person, swap }));
   const shiftZones = zonesOf(current, shift);
-  const direct = wholeShift && shiftZones.length ? shiftZones : [zone];
 
   const samePerson = normalizePersonKey(current) === normalizePersonKey(newPerson);
   const otherShifts = Object.keys(OP_SHIFT_PROPS).filter(sh => sh !== shift && zonesOf(newPerson, sh).length);
   if (!shiftZones.length || samePerson || !otherShifts.length || zonesOf(newPerson, shift).length) {
-    return put(direct, shift, newPerson);
+    return put(wholeShift && shiftZones.length ? shiftZones : [zone], shift, newPerson);
   }
 
   const swap = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-  const receives = (sh, person, zones) => `${sh}: ${person} recibe ${zones.join(', ')}`;
   // Con el nombre escrito como en la tabla, aunque se haya tecleado en minúsculas o sin tildes
   const known = rows.map(r => r[OP_SHIFT_PROPS[otherShifts[0]]]?.person)
     .find(p => normalizePersonKey(p) === normalizePersonKey(newPerson));
-  const options = otherShifts.map(sh => ({
-    label: `Todas las zonas de ambos turnos${otherShifts.length > 1 ? ` (${shift} y ${sh})` : ''}`,
-    lines: [receives(shift, known, shiftZones), receives(sh, current, zonesOf(newPerson, sh))],
+  return askChoice('¿Intercambiar los turnos?', [
+    { title: `${known} pasa a ${OP_SHIFT_NAMES[shift]}`, text: `Recibe ${shiftZones.join(' y ')}` },
+    ...otherShifts.map(sh => ({
+      title: `${current} pasa a ${OP_SHIFT_NAMES[sh]}`,
+      text: `Recibe ${zonesOf(newPerson, sh).join(' y ')}`
+    }))
+  ], otherShifts.map(sh => ({
+    label: otherShifts.length > 1 ? `Intercambiar con ${OP_SHIFT_NAMES[sh]}` : 'Intercambiar',
     value: [...put(shiftZones, shift, known, swap), ...put(zonesOf(newPerson, sh), sh, current, swap)]
-  }));
-  options.push({
-    label: 'Todas las zonas de este turno',
-    lines: [receives(shift, known, shiftZones), `${otherShifts.join(' y ')}: no cambia`],
-    value: put(shiftZones, shift, known)
-  });
-  if (!wholeShift && shiftZones.length > 1) {
-    options.push({
-      label: 'Solo esta zona',
-      lines: [receives(shift, known, [zone])],
-      value: put([zone], shift, known)
-    });
-  }
-  return askChoice(`${known} también está en ${otherShifts.join(' y ')} este día. ¿Qué quieres cambiar?`, options);
+  })));
 }
 
 async function submitSharedOverride(ctx, cells, doneMessage) {
@@ -3766,10 +3761,11 @@ async function restoreOpOverride() {
     const swapped = swap ? day.filter(o => o.swap === swap) : [];
     let cells = [own];
     if (swapped.length > 1) {
-      const list = items => items.map(o => `${o.shift}: ${o.zone}`);
-      cells = await askChoice('Esta casilla es parte de un intercambio de turnos. ¿Qué quieres restaurar?', [
-        { label: 'Todo el intercambio', lines: list(swapped), value: swapped },
-        { label: 'Solo esta casilla', lines: list([own]), value: [own] }
+      const byShift = Object.keys(OP_SHIFT_PROPS)
+        .map(sh => ({ title: sh, text: swapped.filter(o => o.shift === sh).map(o => o.zone).join(' y ') }))
+        .filter(p => p.text);
+      cells = await askChoice('¿Deshacer el intercambio de turnos? Estas zonas vuelven a como están en el Excel:', byShift, [
+        { label: 'Deshacer', value: swapped }
       ]);
       if (!cells) return;
     }
