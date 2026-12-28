@@ -60,6 +60,28 @@
       animation: pulse-soft 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
 
+    /* Plano de parqueaderos: imagen de fondo con los cupos encima.
+       Los tamaños van en cqw para que el texto escale con el plano. */
+    .plano-lienzo { position: relative; min-width: 1100px; aspect-ratio: 1934 / 862; container-type: inline-size; border-radius: 16px; overflow: hidden; user-select: none; }
+    .plano-lienzo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .plano-cupo { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: .35cqw .3cqw; border-radius: .3cqw; color: #fff; text-align: center; line-height: 1.1; overflow: hidden; }
+    .plano-cupo b { font-size: 1.05cqw; font-weight: 800; align-self: flex-start; }
+    .plano-estado { font-size: .84cqw; font-weight: 700; border-radius: .3cqw; padding: .18cqw .3cqw; white-space: nowrap; }
+    .plano-placa { font-size: .95cqw; font-weight: 800; background: #facc15; color: #0f172a; border: 1px solid #0f172a; border-radius: .25cqw; padding: .1cqw .3cqw; white-space: nowrap; }
+    .plano-persona { font-size: .82cqw; font-weight: 600; white-space: nowrap; }
+    .plano-cupo button { font-size: .74cqw; font-weight: 800; border-radius: .3cqw; padding: .25cqw 0; width: 100%; cursor: pointer; white-space: nowrap; }
+    .plano-WAITING { color: #15191e; }
+    .plano-WAITING .plano-estado { background: #f4c443; }
+    .plano-WAITING button { color: #fff; background: linear-gradient(100deg, #279152 49%, #c22f3d 51%); }
+    .plano-AVAILABLE { background: #16a34ae6; }
+    .plano-AVAILABLE .plano-estado { background: #bbf7d0; color: #052e16; }
+    .plano-AVAILABLE button { background: #e11d48; }
+    .plano-OCCUPIED { background: #d11f3fe6; }
+    .plano-OCCUPIED .plano-estado { background: #4c0519aa; }
+    .plano-OCCUPIED button { background: #fcd34d; color: #0f172a; }
+    .plano-EXCLUSIVE { background: #2368ac; }
+    .plano-EXCLUSIVE button { background: #34d399; color: #0f172a; }
+
     /* Scrollbar limpio para el mapa en móviles */
     .map-scroll::-webkit-scrollbar {
       height: 8px;
@@ -953,99 +975,9 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         <div id="cc-exclusive-alert" class="hidden mt-4"></div>
 
         <div class="mt-5 overflow-x-auto map-scroll pb-2">
-          <div class="min-w-[980px] bg-slate-100 p-5 rounded-2xl border-2 border-slate-300 select-none space-y-3">
-
-            <!-- FILA SUPERIOR -->
-            <div class="grid grid-cols-12 gap-2 items-stretch">
-              <div class="col-span-2 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-between">
-                <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-900 text-center mb-1">
-                  Bloque Sup. Izq (20·18·21·19)
-                </div>
-                <div id="map-top-left-slots" class="grid grid-cols-2 gap-1.5"></div>
-              </div>
-
-              <div class="col-span-2 grid grid-cols-2 gap-1.5 bg-orange-100/80 p-1.5 rounded-xl border border-orange-300 items-stretch">
-                <div class="h-full min-h-[172px] bg-orange-600 text-white rounded-lg flex items-center justify-center font-extrabold text-[10px] tracking-wider shadow-inner">
-                  <span class="-rotate-90 whitespace-nowrap">SUBGERENTE</span>
-                </div>
-                <div id="map-slot-1" class="flex items-stretch"></div>
-              </div>
-
-              <div class="col-span-7 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-start">
-                <div id="map-top-slots" class="flex items-start gap-1.5"></div>
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 text-center mt-1.5">
-                  Zona Superior Central · Cupos #2 al #8
-                </div>
-              </div>
-
-
-              <div class="col-span-1 bg-sky-100/80 border border-sky-300 rounded-xl flex flex-col items-center justify-center p-1 text-center">
-                <i data-lucide="bike" class="w-5 h-5 text-sky-700 mb-1"></i>
-                <span class="text-[11px] font-extrabold text-sky-900">Motos</span>
-              </div>
-            </div>
-
-            <!-- CARRIL CENTRAL + CUPOS DERECHOS #9 Y #10 -->
-            <div class="grid grid-cols-12 gap-2 items-center">
-              <div class="col-span-10 h-24 rounded-xl border border-dashed border-slate-300 bg-white/70 flex flex-col justify-center px-6 gap-2">
-                <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
-                  <span class="flex items-center gap-1.5"><i data-lucide="arrow-left-right" class="w-4 h-4"></i> Carril de acceso parqueaderos del Edificio Técnico</span>
-                  <span>Ingresos Turno Mañana: 06:00 · Salidas: 13:00 / 13:30 / 14:00</span>
-                </div>
-                <div class="text-[11px] text-slate-400 font-mono text-center">
-              </div>
-              </div>
-
-              <div class="col-span-2 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm">
-                <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-900 text-center mb-1">
-                  Derecha (#9 y #10)
-                </div>
-                <div id="map-mid-slot"></div>
-              </div>
-            </div>
-
-            <!-- FILA INFERIOR -->
-            <div class="grid grid-cols-12 gap-2 items-stretch">
-
-               <div class="col-span-2 bg-blue-950/10 p-1.5 rounded-xl border border-blue-800/30 flex flex-col justify-between">
-                <div class="text-[9px] font-extrabold uppercase tracking-wider text-blue-900 text-center mb-1">
-                 
-                  Exclusivos Centro de Control
-                </div>
-                <div id="map-cc-exclusive-slots" class="grid grid-cols-2 gap-1.5"></div>
-              </div>
-              
-              <div class="col-span-2 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-between">
-                <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-900 text-center mb-1">
-                  
-                  Bloque Inf. Izq (16·14·17·15)
-                </div>
-                <div id="map-bot-left-slots" class="grid grid-cols-2 gap-1.5"></div>
-              </div>           
-
-              <div class="col-span-6 bg-amber-50/90 p-1.5 rounded-xl border-2 border-amber-400 shadow-sm flex flex-col justify-between">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 text-center mb-1">
-                  
-                  Zona Inferior Central · Cupos #13, #12, #11
-                </div>
-                <div id="map-bot-slots" class="grid grid-cols-3 gap-1.5"></div>
-              </div>
-
-              <div class="col-span-2 bg-sky-100/80 border border-sky-300 rounded-xl flex flex-col items-center justify-center p-1 text-center">
-                <i data-lucide="bike" class="w-5 h-5 text-sky-700 mb-1"></i>
-                <span class="text-[11px] font-extrabold text-sky-900">Motos</span>
-              </div>
-            </div>
-
-            <div class="mt-4 pt-3 border-t border-slate-300 flex flex-wrap items-center justify-center gap-2.5 text-[11px] font-semibold text-slate-700">
-              <span class="px-2.5 py-1 rounded bg-amber-200 text-amber-950 border border-amber-500">Amarillo: En Espera (21 Cupos)</span>
-              <span class="px-2.5 py-1 rounded bg-emerald-600 text-white">Verde: Disponible</span>
-              <span class="px-2.5 py-1 rounded bg-rose-600 text-white">Rojo: Ocupado</span>
-              <span class="px-2.5 py-1 rounded bg-blue-700 text-white">Azul: Exclusivo CC (CC #1 y CC #2)</span>
-              <span class="px-2.5 py-1 rounded bg-orange-600 text-white">Reservado (SUBGERENTE / Naranja)</span>
-              <span class="px-2.5 py-1 rounded bg-slate-300 text-slate-800">Mantenimiento y Soporte Técnico</span>
-            </div>
-
+          <div class="plano-lienzo">
+            <img src="plano-fondo.svg" alt="Plano del parqueadero del Edificio Técnico" />
+            <div id="plano-cupos"></div>
           </div>
         </div>
       </div>
@@ -5786,79 +5718,72 @@ function renderNightToMorningHandoff(activeDayLabel) {
       }
     }
 
-    function renderExclusiveCcSlot(code, subCode, heightClass = 'h-20') {
-      const isEnabledToday = Boolean(state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]);
+    // Posición de cada cupo sobre plano-fondo.svg: [izquierda, arriba, ancho, alto] en %
+    const PLANO_CUPOS = {
+      '1': [40.87, 9.28, 5.5, 24.13],
+      '2': [48.5, 9.28, 5.5, 24.13],
+      '3': [54.26, 9.28, 5.5, 24.13],
+      '4': [60.02, 9.28, 5.5, 24.13],
+      '5': [65.78, 9.28, 5.5, 24.13],
+      '6': [73.4, 9.28, 5.5, 24.13],
+      '7': [79.16, 9.28, 5.5, 24.13],
+      '8': [84.92, 9.28, 5.5, 24.13],
+      '9': [85.42, 38.17, 9.82, 13.23],
+      '10': [85.42, 52.2, 9.82, 12.99],
+      '20': [4.5, 6.03, 6.05, 17.75],
+      '18': [10.75, 6.03, 6.05, 17.75],
+      '21': [4.5, 24.25, 6.05, 17.75],
+      '19': [10.75, 24.25, 6.05, 17.75],
+      '16': [19.18, 57.54, 5.89, 18.68],
+      '14': [25.28, 57.54, 5.74, 18.68],
+      '17': [19.18, 76.68, 5.89, 18.68],
+      '15': [25.28, 76.68, 5.74, 18.68],
+      '13': [58.22, 69.14, 6.15, 20.88],
+      '12': [66.75, 69.14, 6.15, 20.88],
+      '11': [73.16, 69.14, 6.1, 20.88],
+      'CC #1': [5.79, 69.14, 5.89, 26.22],
+      'CC #2': [11.94, 69.14, 5.84, 26.22]
+    };
+    const PLANO_TEXTOS = {
+      WAITING: { estado: 'En espera', boton: 'Verde / Rojo' },
+      AVAILABLE: { estado: 'Disponible', boton: 'Marcar Rojo' },
+      OCCUPIED: { estado: 'Ocupado', boton: 'En Espera' }
+    };
+    const CC_EXCLUSIVE_NUMBERS = { 'CC #1': '#22', 'CC #2': '#23' };
 
-      if (isEnabledToday) {
-    return (
-      '<div class="' + heightClass + ' w-full rounded-lg bg-emerald-600 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-emerald-800 transition">' +
-        '<div class="w-full flex items-center justify-between gap-1">' +
-          '<span class="text-[9px] font-extrabold tracking-wide bg-emerald-950/50 px-1 py-0.5 rounded">' + escapeHtml(code) + '</span>' +
-          '<button type="button" onclick="toggleExclusiveCcSpot(\'' + escapeHtml(code) + '\')" class="text-[8px] font-bold bg-white text-emerald-900 hover:bg-emerald-100 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Volver a Exclusivo CC (Admin)">Bloquear</button>' +
-        '</div>' +
-        '<span class="text-[9px] font-extrabold uppercase bg-emerald-200 text-emerald-950 px-1 py-0.5 rounded">Disponible Hoy</span>' +
-        '<span class="text-[8px] font-semibold leading-tight text-emerald-50">' + escapeHtml(subCode) + '</span>' +
-      '</div>'
-    );
-  }
-
- return (
-    '<div class="' + heightClass + ' w-full rounded-lg bg-blue-700 text-white p-1.5 flex flex-col justify-between items-center text-center shadow-sm border border-blue-900 transition">' +
-      '<div class="w-full flex items-center justify-between gap-1">' +
-        '<span class="text-[9px] font-extrabold tracking-wide bg-blue-950/60 px-1 py-0.5 rounded">' + escapeHtml(code) + '</span>' +
-        '<button type="button" onclick="toggleExclusiveCcSpot(\'' + escapeHtml(code) + '\')" class="text-[8px] font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 px-1 py-0.5 rounded shadow-sm transition cursor-pointer" title="Habilitar hoy por disponibilidad (Admin)">Habilitar</button>' +
-      '</div>' +
-      '<i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-200"></i>' +
-      '<span class="text-[8px] font-semibold leading-tight text-blue-100">' + escapeHtml(subCode) + '</span>' +
-    '</div>'
+    function planoCupoHtml(code, status, title, content, action, buttonLabel) {
+      const [left, top, width, height] = PLANO_CUPOS[code];
+      return (
+        '<div class="plano-cupo plano-' + status + '" style="left:' + left + '%;top:' + top + '%;width:' + width + '%;height:' + height + '%">' +
+          '<b>' + title + '</b>' + content +
+          '<button type="button" onclick="' + action + '">' + buttonLabel + '</button>' +
+        '</div>'
       );
     }
 
-        function renderSlotCard(slotNum, heightClass = 'h-24', slotMap = null) {
-        const occ = (slotMap && slotMap[slotNum]) || state.amParked.find(r => Number(r.slot) === Number(slotNum));
-        const status = getEffectiveSlotStatus(slotNum, occ);
+    function renderExclusiveCcSlot(code) {
+      const isEnabledToday = Boolean(state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]);
+      return planoCupoHtml(
+        code,
+        isEnabledToday ? 'AVAILABLE' : 'EXCLUSIVE',
+        code,
+        '<span class="plano-estado">' + CC_EXCLUSIVE_NUMBERS[code] + '<br>' + (isEnabledToday ? 'Disponible' : 'Exclusivo') + '</span>',
+        "toggleExclusiveCcSpot('" + code + "')",
+        isEnabledToday ? 'Bloquear' : 'Habilitar'
+      );
+    }
 
-        const theme = {
-          WAITING: {
-            box: 'bg-amber-200/80 border-2 border-amber-500 text-amber-950',
-            badge: 'En espera',
-            badgeCls: 'bg-amber-400/90 text-slate-950',
-            btnLabel: 'Verde / Rojo',
-            btnCls: 'bg-white/95 hover:bg-white text-slate-900 border border-amber-500'
-          },
-          AVAILABLE: {
-            box: 'bg-emerald-600 border-2 border-emerald-800 text-white',
-            badge: 'Disponible',
-            badgeCls: 'bg-emerald-200 text-emerald-950',
-            btnLabel: 'Marcar Rojo',
-            btnCls: 'bg-rose-600 hover:bg-rose-500 text-white'
-          },
-          OCCUPIED: {
-            box: 'bg-rose-600 border-2 border-rose-800 text-white',
-            badge: 'Ocupado',
-            badgeCls: 'bg-rose-950/60 text-rose-100',
-            btnLabel: 'En Espera',
-            btnCls: 'bg-amber-300 hover:bg-amber-200 text-slate-950'
-          }
-        }[status];
-
-     return (
-    '<div class="' + heightClass + ' w-full rounded-lg ' + theme.box + ' p-1 flex flex-col justify-between items-center text-center shadow-sm transition">' +
-      '<div class="w-full flex items-center justify-between gap-0.5 text-[9px] font-extrabold">' +
-        '<span>#' + slotNum + '</span>' +
-        '<span class="px-1 py-0.2 rounded ' + theme.badgeCls + '">' + theme.badge + '</span>' +
-      '</div>' +
-      (occ
-        ? '<div class="bg-amber-400 text-slate-950 font-extrabold text-[9px] px-1 py-0.5 rounded border border-slate-900 tracking-wider">' + escapeHtml(occ.plate) + '</div>' +
-          '<div class="text-[9px] font-semibold leading-tight line-clamp-1 w-full">' + escapeHtml(occ.owner.split(' ')[0]) + ' · ' + escapeHtml(occ.exitTime) + '</div>'
-        : '<div class="text-[9px] font-bold leading-tight opacity-95">' + (status === 'AVAILABLE' ? 'Disponible' : status === 'OCCUPIED' ? 'Ocupado' : 'En espera') + '</div>'
-      ) +
-      '<button type="button" onclick="cycleSlotStatus(' + slotNum + ')" class="w-full py-0.5 px-1 rounded text-[8px] font-extrabold ' + theme.btnCls + ' transition cursor-pointer">' +
-        theme.btnLabel +
-      '</button>' +
-    '</div>'
-  );
-      }
+    function renderSlotCard(slotNum, occ) {
+      const status = getEffectiveSlotStatus(slotNum, occ);
+      const textos = PLANO_TEXTOS[status];
+      // #9 y #10 son horizontales: nombre y hora caben en una línea
+      const separator = slotNum === 9 || slotNum === 10 ? ' · ' : '<br>';
+      const content = occ
+        ? '<span class="plano-placa">' + escapeHtml(occ.plate) + '</span>' +
+          '<span class="plano-persona">' + escapeHtml(occ.owner.split(' ')[0]) + separator + escapeHtml(occ.exitTime) + '</span>'
+        : '<span class="plano-estado">' + textos.estado + '</span>';
+      return planoCupoHtml(slotNum, status, '#' + slotNum, content, 'cycleSlotStatus(' + slotNum + ')', textos.boton);
+    }
 
     function renderParkingMap() {
       const slotMap = {};
@@ -5880,50 +5805,14 @@ function renderNightToMorningHandoff(activeDayLabel) {
         }
       }
 
-
-      const topLeftEl = document.getElementById('map-top-left-slots');
-      if (topLeftEl) {
-        topLeftEl.innerHTML = [20, 18, 21, 19].map(n => renderSlotCard(n, 'h-20')).join('');
+      const cuposEl = document.getElementById('plano-cupos');
+      if (cuposEl) {
+        const slots = Array.from({ length: TOTAL_PARKING_SLOTS }, (_, i) => renderSlotCard(i + 1, slotMap[i + 1]));
+        const exclusives = Object.keys(CC_EXCLUSIVE_NUMBERS).map(renderExclusiveCcSlot);
+        cuposEl.innerHTML = slots.concat(exclusives).join('');
       }
+    }
 
-      const slot1El = document.getElementById('map-slot-1');
-      if (slot1El) {
-        slot1El.innerHTML = renderSlotCard(1, 'h-full min-h-[172px]', slotMap);
-      }
-
-      const topEl = document.getElementById('map-top-slots');
-      if (topEl) {
-        topEl.innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => renderSlotCard(n, 'h-36')).join('');
-      }
-
-      const midEl = document.getElementById('map-mid-slot');
-      if (midEl) {
-          midEl.innerHTML =
-          '<div class="grid grid-cols-1 gap-1.5">' +
-          renderSlotCard(9, 'h-20') +
-          renderSlotCard(10, 'h-20') +
-          '</div>';
-              }
-
-      const botLeftEl = document.getElementById('map-bot-left-slots');
-      if (botLeftEl) {
-        botLeftEl.innerHTML = [16, 14, 17, 15].map(n => renderSlotCard(n, 'h-20')).join('');
-      }
-
-      const ccExclEl = document.getElementById('map-cc-exclusive-slots');
-      if (ccExclEl) {
-      ccExclEl.innerHTML =
-      renderExclusiveCcSlot('CC #1', '#22 · Exclusivo', 'h-20') +
-      renderExclusiveCcSlot('CC #2', '#23 · Exclusivo', 'h-20');
-      }
-
-      const botEl = document.getElementById('map-bot-slots');
-      if (botEl) {
-        botEl.innerHTML = [13, 12, 11].map(n => renderSlotCard(n, 'h-36')).join('');
-      }
-   }
- 
-   
     function renderDirectory() {
       const q = (document.getElementById('dir-search-input').value || '').trim().toLowerCase();
       document.getElementById('dir-count-badge').textContent = state.vehicles.length;
