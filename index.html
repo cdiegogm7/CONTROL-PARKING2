@@ -3701,7 +3701,7 @@ function askChoice(title, paragraphs, options) {
 }
 
 // Casillas que cambian al poner a newPerson en la casilla del selector; null si se cancela.
-// Los cambios entre turnos son uno a uno: si el reemplazo ya trabaja en otro turno de ese día,
+// Los cambios son uno a uno: si el reemplazo ya trabaja ese día, en el mismo turno o en otro,
 // cada operador recibe todas las zonas que el otro tiene en su turno.
 async function chooseOverrideCells(ctx, newPerson, wholeShift) {
   const { zone, shift, current, dateKey } = ctx;
@@ -3716,23 +3716,29 @@ async function chooseOverrideCells(ctx, newPerson, wholeShift) {
   const shiftZones = zonesOf(current, shift);
 
   const samePerson = normalizePersonKey(current) === normalizePersonKey(newPerson);
-  const otherShifts = Object.keys(OP_SHIFT_PROPS).filter(sh => sh !== shift && zonesOf(newPerson, sh).length);
-  if (!shiftZones.length || samePerson || !otherShifts.length || zonesOf(newPerson, shift).length) {
+  const swapShifts = Object.keys(OP_SHIFT_PROPS).filter(sh => zonesOf(newPerson, sh).length);
+  if (!shiftZones.length || samePerson || !swapShifts.length) {
     return put(wholeShift && shiftZones.length ? shiftZones : [zone], shift, newPerson);
   }
 
   const swap = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   // Con el nombre escrito como en la tabla, aunque se haya tecleado en minúsculas o sin tildes
-  const known = rows.map(r => r[OP_SHIFT_PROPS[otherShifts[0]]]?.person)
+  const known = rows.map(r => r[OP_SHIFT_PROPS[swapShifts[0]]]?.person)
     .find(p => normalizePersonKey(p) === normalizePersonKey(newPerson));
-  return askChoice('¿Intercambiar los turnos?', [
-    { title: `${known} pasa a ${OP_SHIFT_NAMES[shift]}`, text: `Recibe ${shiftZones.join(' y ')}` },
-    ...otherShifts.map(sh => ({
-      title: `${current} pasa a ${OP_SHIFT_NAMES[sh]}`,
-      text: `Recibe ${zonesOf(newPerson, sh).join(' y ')}`
+  const receives = zones => `Recibe ${zones.join(' y ')}`;
+  const several = swapShifts.length > 1;
+  const sameShift = !several && swapShifts[0] === shift;
+  const title = several ? '¿Con cuál turno intercambiar?'
+    : sameShift ? `¿Intercambiar las zonas en ${OP_SHIFT_NAMES[shift]}?`
+    : '¿Intercambiar los turnos?';
+  return askChoice(title, [
+    { title: sameShift ? known : `${known} ${several ? 'en' : 'pasa a'} ${OP_SHIFT_NAMES[shift]}`, text: receives(shiftZones) },
+    ...swapShifts.map(sh => ({
+      title: sameShift ? current : several ? `Con ${OP_SHIFT_NAMES[sh]}: ${current}` : `${current} pasa a ${OP_SHIFT_NAMES[sh]}`,
+      text: receives(zonesOf(newPerson, sh))
     }))
-  ], otherShifts.map(sh => ({
-    label: otherShifts.length > 1 ? `Intercambiar con ${OP_SHIFT_NAMES[sh]}` : 'Intercambiar',
+  ], swapShifts.map(sh => ({
+    label: several ? `Con ${OP_SHIFT_NAMES[sh]}` : 'Intercambiar',
     value: [...put(shiftZones, shift, known, swap), ...put(zonesOf(newPerson, sh), sh, current, swap)]
   })));
 }
@@ -3764,7 +3770,7 @@ async function restoreOpOverride() {
       const byShift = Object.keys(OP_SHIFT_PROPS)
         .map(sh => ({ title: sh, text: swapped.filter(o => o.shift === sh).map(o => o.zone).join(' y ') }))
         .filter(p => p.text);
-      cells = await askChoice('¿Deshacer el intercambio de turnos? Estas zonas vuelven a como están en el Excel:', byShift, [
+      cells = await askChoice('¿Deshacer el intercambio? Estas zonas vuelven a como están en el Excel:', byShift, [
         { label: 'Deshacer', value: swapped }
       ]);
       if (!cells) return;
