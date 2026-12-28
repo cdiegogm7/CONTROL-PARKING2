@@ -65,10 +65,11 @@
     .plano-lienzo { position: relative; min-width: 1100px; aspect-ratio: 1934 / 862; container-type: inline-size; border-radius: 16px; overflow: hidden; user-select: none; }
     .plano-lienzo img { position: absolute; inset: 0; width: 100%; height: 100%; }
     .plano-cupo { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: .35cqw .3cqw; border-radius: .3cqw; color: #fff; text-align: center; line-height: 1.1; overflow: hidden; }
-    .plano-cupo b { font-size: 1.05cqw; font-weight: 800; align-self: flex-start; }
+    .plano-cupo b { font-size: 1.05cqw; font-weight: 800; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .plano-cupo small { font-size: .85cqw; font-weight: 700; }
     .plano-estado { font-size: .84cqw; font-weight: 700; border-radius: .3cqw; padding: .18cqw .3cqw; white-space: nowrap; }
     .plano-placa { font-size: .95cqw; font-weight: 800; background: #facc15; color: #0f172a; border: 1px solid #0f172a; border-radius: .25cqw; padding: .1cqw .3cqw; white-space: nowrap; }
-    .plano-persona { font-size: .82cqw; font-weight: 600; white-space: nowrap; }
+    .plano-persona { font-size: .82cqw; font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .plano-cupo button { font-size: .74cqw; font-weight: 800; border-radius: .3cqw; padding: .25cqw 0; width: 100%; cursor: pointer; white-space: nowrap; }
     .plano-WAITING { color: #15191e; }
     .plano-WAITING .plano-estado { background: #f4c443; }
@@ -4749,7 +4750,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
             return;
           }
         
-          if (state.amParked.length >= TOTAL_PARKING_SLOTS) {
+          if (getOccupiedSlots().size >= TOTAL_PARKING_SLOTS) {
           showToast(`Los ${TOTAL_PARKING_SLOTS} cupos habilitados ya están ocupados por registros del CC.`, 'error');
           return;
           }
@@ -4758,7 +4759,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
           const requestedSlot = document.getElementById('am-slot-select').value;
           if (requestedSlot !== 'AUTO') {
             const num = Number(requestedSlot);
-            if (state.amParked.some(r => Number(r.slot) === num)) {
+            if (getSlotOccupants(num).length > 0) {
               renderAmSlotOptions();
               showToast(`El Cupo  #${num} ya está ocupado. Elige otro disponible o deja asignación automática.`, 'error');
               return;
@@ -5254,8 +5255,24 @@ function renderNightToMorningHandoff(activeDayLabel) {
       }
     })();
 
+    // Registros que ocupan un cupo. Primero el de la tarde: si ya parqueó ahí, el carro de la mañana salió.
+    function getSlotOccupants(slotNum) {
+      const num = Number(slotNum);
+      return [
+        ...state.pmIntents.filter(r => r.parkingConfirmed && Number(r.assignedSlot) === num),
+        ...state.amParked.filter(r => Number(r.slot) === num)
+      ];
+    }
+
+    function getOccupiedSlots() {
+      return new Set([
+        ...state.pmIntents.filter(r => r.parkingConfirmed).map(r => Number(r.assignedSlot)),
+        ...state.amParked.map(r => Number(r.slot))
+      ]);
+    }
+
     function resolveSlotAssignment(requested) {
-      const usedSlots = new Set(state.amParked.map(r => Number(r.slot)));
+      const usedSlots = getOccupiedSlots();
       if (requested !== 'AUTO') {
         const num = Number(requested);
         if (!usedSlots.has(num)) return num;
@@ -5271,16 +5288,11 @@ function renderNightToMorningHandoff(activeDayLabel) {
       if (!select) return;
 
       const previousValue = select.value;
-      const occupiedBySlot = new Map();
-      state.amParked.forEach(rec => {
-        occupiedBySlot.set(Number(rec.slot), rec);
-      });
-      
         const makeOption = (slotNum, labelText) => {
-        const occ = occupiedBySlot.get(slotNum);
+        const occ = getSlotOccupants(slotNum)[0];
         if (occ) {
           const firstName = (occ.owner || 'Otro operador').split(' ')[0];
-          return `<option value="${slotNum}" disabled class="bg-slate-100 text-slate-400">🔒 Cupo #${slotNum} — OCUPADO (${escapeHtml(firstName)} · Sale ${escapeHtml(occ.exitTime)})</option>`;
+          return `<option value="${slotNum}" disabled class="bg-slate-100 text-slate-400">🔒 Cupo #${slotNum} — OCUPADO (${escapeHtml(firstName)} · ${occ.exitTime ? 'Sale ' + escapeHtml(occ.exitTime) : 'Turno Tarde'})</option>`;
         }
         return `<option value="${slotNum}" class="text-slate-800 bg-white">${labelText}</option>`;
       };
@@ -5293,7 +5305,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
         </optgroup>
       `;
 
-      if (previousValue !== 'AUTO' && occupiedBySlot.has(Number(previousValue))) {
+      if (previousValue !== 'AUTO' && getSlotOccupants(previousValue).length > 0) {
         select.value = 'AUTO';
       } else {
         select.value = previousValue || 'AUTO';
@@ -5357,6 +5369,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
     const slotNumber =
       Number(slot);
     if (
+      !Number.isInteger(slotNumber) ||
       slotNumber < 1 ||
       slotNumber > TOTAL_PARKING_SLOTS
     ){
@@ -5372,6 +5385,12 @@ function renderNightToMorningHandoff(activeDayLabel) {
         r.recordId === recordId
       );
     if(!record) return;
+    const occupant = getSlotOccupants(slotNumber)[0];
+    if (occupant && occupant.parkingConfirmed) {
+      showToast(`El Cupo #${slotNumber} ya lo ocupa ${occupant.owner} (${occupant.plate}). Revisa el número.`, 'error');
+      return;
+    }
+    if (occupant && !confirm(`El Cupo #${slotNumber} aún figura con ${occupant.owner} (${occupant.plate}), que sale a las ${occupant.exitTime}.\n¿Ese carro ya salió y tú parqueaste ahí?`)) return;
     record.parkingConfirmed = true;
     record.assignedSlot = slotNumber;
     record.arrivalReal = new Date().toLocaleTimeString(
@@ -5382,11 +5401,8 @@ function renderNightToMorningHandoff(activeDayLabel) {
         minute: "2-digit"
       }
     );
-    if (!state.slotStates) state.slotStates = {};
-    state.slotStates[String(slotNumber)] = "OCCUPIED";
     renderAll();
     saveSingleRecordToFirebase('pmIntents', record);
-    pushToFirebase();
     showToast(
       "Parqueadero confirmado",
       "success"
@@ -5665,15 +5681,16 @@ function renderNightToMorningHandoff(activeDayLabel) {
     
 
     async function cycleSlotStatus(slotNum) {
-      const occ = state.amParked.find(r => Number(r.slot) === Number(slotNum));
-      const currentStatus = getEffectiveSlotStatus(slotNum, occ);
+      const occupants = getSlotOccupants(slotNum);
+      const currentStatus = getEffectiveSlotStatus(slotNum, occupants[0]);
       const nextIndex = (SLOT_STATE_CYCLE.indexOf(currentStatus) + 1) % SLOT_STATE_CYCLE.length;
       const nextStatus = SLOT_STATE_CYCLE[nextIndex];
 
-      if (occ && currentStatus === 'OCCUPIED' && nextStatus !== 'OCCUPIED') {
-        if (!canRemoveRecord(occ)) return;
-        state.amParked = state.amParked.filter(r => r.recordId !== occ.recordId);
-        await deleteSingleRecordFromFirebase('amParked', occ.recordId);
+      for (const rec of occupants) {
+        if (!canRemoveRecord(rec)) return;
+        const listName = rec.parkingConfirmed ? 'pmIntents' : 'amParked';
+        state[listName] = state[listName].filter(r => r.recordId !== rec.recordId);
+        await deleteSingleRecordFromFirebase(listName, rec.recordId);
       }
 
       if (!state.slotStates) state.slotStates = {};
@@ -5730,14 +5747,14 @@ function renderNightToMorningHandoff(activeDayLabel) {
       '8': [84.92, 9.28, 5.5, 24.13],
       '9': [85.42, 38.17, 9.82, 13.23],
       '10': [85.42, 52.2, 9.82, 12.99],
-      '20': [4.5, 6.03, 6.05, 17.75],
-      '18': [10.75, 6.03, 6.05, 17.75],
-      '21': [4.5, 24.25, 6.05, 17.75],
-      '19': [10.75, 24.25, 6.05, 17.75],
-      '16': [19.18, 57.54, 5.89, 18.68],
-      '14': [25.28, 57.54, 5.74, 18.68],
-      '17': [19.18, 76.68, 5.89, 18.68],
-      '15': [25.28, 76.68, 5.74, 18.68],
+      '20': [4.5, 6.03, 6.05, 14.15],
+      '18': [10.75, 6.03, 6.05, 14.15],
+      '21': [4.5, 20.77, 6.05, 14.04],
+      '19': [10.75, 20.77, 6.05, 14.04],
+      '16': [19.18, 69.14, 5.89, 12.76],
+      '14': [25.28, 69.14, 5.74, 12.76],
+      '17': [19.18, 82.48, 5.89, 12.88],
+      '15': [25.28, 82.48, 5.74, 12.88],
       '13': [58.22, 69.14, 6.15, 20.88],
       '12': [66.75, 69.14, 6.15, 20.88],
       '11': [73.16, 69.14, 6.1, 20.88],
@@ -5776,21 +5793,15 @@ function renderNightToMorningHandoff(activeDayLabel) {
     function renderSlotCard(slotNum, occ) {
       const status = getEffectiveSlotStatus(slotNum, occ);
       const textos = PLANO_TEXTOS[status];
-      // #9 y #10 son horizontales: nombre y hora caben en una línea
-      const separator = slotNum === 9 || slotNum === 10 ? ' · ' : '<br>';
+      const title = '#' + slotNum + (occ ? '<small>' + escapeHtml(occ.exitTime || 'Tarde') + '</small>' : '');
       const content = occ
         ? '<span class="plano-placa">' + escapeHtml(occ.plate) + '</span>' +
-          '<span class="plano-persona">' + escapeHtml(occ.owner.split(' ')[0]) + separator + escapeHtml(occ.exitTime) + '</span>'
+          '<span class="plano-persona">' + escapeHtml(occ.owner.split(' ')[0]) + '</span>'
         : '<span class="plano-estado">' + textos.estado + '</span>';
-      return planoCupoHtml(slotNum, status, '#' + slotNum, content, 'cycleSlotStatus(' + slotNum + ')', textos.boton);
+      return planoCupoHtml(slotNum, status, title, content, 'cycleSlotStatus(' + slotNum + ')', textos.boton);
     }
 
     function renderParkingMap() {
-      const slotMap = {};
-      state.amParked.forEach(rec => {
-        slotMap[Number(rec.slot)] = rec;
-      });
-
       const enabledSpots = ['CC #1', 'CC #2'].filter(
         code => state.ccExclusiveEnabled && state.ccExclusiveEnabled[code]
       );
@@ -5807,7 +5818,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
 
       const cuposEl = document.getElementById('plano-cupos');
       if (cuposEl) {
-        const slots = Array.from({ length: TOTAL_PARKING_SLOTS }, (_, i) => renderSlotCard(i + 1, slotMap[i + 1]));
+        const slots = Array.from({ length: TOTAL_PARKING_SLOTS }, (_, i) => renderSlotCard(i + 1, getSlotOccupants(i + 1)[0]));
         const exclusives = Object.keys(CC_EXCLUSIVE_NUMBERS).map(renderExclusiveCcSlot);
         cuposEl.innerHTML = slots.concat(exclusives).join('');
       }
