@@ -51,6 +51,18 @@
       font-weight: 600;
     }
 
+    /* Directorio: las tablas de carros y motos alinean sus columnas */
+    .dir-search { flex: 1 1 260px; }
+    .dir-section { scroll-margin-top: 1rem; }
+    @media (min-width: 768px) {
+      .dir-table { table-layout: fixed; }
+      .dir-table th:nth-child(1) { width: 30%; }
+      .dir-table th:nth-child(2) { width: 14%; }
+      .dir-table th:nth-child(3) { width: 22%; }
+      .dir-table th:nth-child(4) { width: 14%; }
+      .dir-table th:nth-child(5) { width: 20%; }
+    }
+
     /* Animaciones suaves */
     @keyframes pulse-soft {
       0%, 100% { opacity: 1; }
@@ -452,6 +464,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       </div>
       <form id="vehicle-form" class="mt-4 space-y-4">
         <input type="hidden" id="vf-id" />
+        <input type="hidden" id="vf-list" />
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Nombre del Operador / Compañero *</label>
           <input type="text" id="vf-owner" required placeholder="Ej. Carlos Pérez" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm" />
@@ -463,7 +476,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           </div>
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Tipo de Vehículo</label>
-            <select id="vf-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+            <select id="vf-type" onchange="updateVehicleModalFields()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
               <option value="Automóvil">Automóvil / SUV</option>
               <option value="Moto">Motocicleta</option>
             </select>
@@ -478,6 +491,11 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Color</label>
             <input type="text" id="vf-color" placeholder="Ej. Rojo / Gris" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
           </div>
+        </div>
+        <div id="vf-area-field" class="hidden">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Área</label>
+          <input type="text" id="vf-area" list="vf-area-options" placeholder="Ej. CCATMT" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+          <datalist id="vf-area-options"></datalist>
         </div>
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Combustible / Tecnología</label>
@@ -494,7 +512,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
             Cancelar
           </button>
           <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition">
-            Guardar Vehículo
+            Guardar
           </button>
         </div>
       </form>
@@ -675,11 +693,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       </button>
       <button onclick="switchTab('directory')" id="tab-btn-directory" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
         <i data-lucide="users" class="w-4 h-4"></i>
-        <span>DIRECTORIO CENTRO CONTROL VEHÍCULOS (<span id="dir-count-badge">43</span>)</span>
-      </button>
-      <button onclick="switchTab('motos-directory')" id="tab-btn-motos-directory" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
-        <i data-lucide="bike" class="w-4 h-4"></i>
-        <span>DIRECTORIO CENTRO CONTROL MOTOS (<span id="motos-dir-count-badge">30</span>)</span>
+        <span>DIRECTORIO CARROS Y MOTOS (<span id="dir-count-badge">73</span>)</span>
       </button>
       <button onclick="switchTab('sync')" id="tab-btn-sync" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
         <i data-lucide="cloud" class="w-4 h-4"></i>
@@ -1145,69 +1159,41 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     </section>
 
     <!-- ===================================================================== -->
-    <!-- PESTAÑA MOTOS: DIRECTORIO DE MOTOS DEL CENTRO DE CONTROL (30)         -->
-    <!-- ===================================================================== -->
-    <section id="tab-panel-motos-directory" class="tab-panel hidden space-y-4">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <h3 class="text-lg font-bold text-slate-900">Directorio Motos Centro de Control</h3>
-            <p class="text-xs sm:text-sm text-slate-500">Listado precargado de motocicletas del edificio técnico por área, operador, marca y placa.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 sm:w-64">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-              <input type="text" id="moto-dir-search-input" oninput="renderMotosDirectory()" placeholder="Filtrar por área, nombre, marca o placa..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <button type="button" onclick="openMotoModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>Agregar Moto</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="mt-4 overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50">
-                <th class="py-3 px-3 rounded-tl-xl">Área</th>
-                <th class="py-3 px-3">Operador / Propietario</th>
-                <th class="py-3 px-3">Placa</th>
-                <th class="py-3 px-3">Marca de la Moto</th>
-                <th class="py-3 px-3 text-right rounded-tr-xl">Acciones Rápidas</th>
-              </tr>
-            </thead>
-            <tbody id="motos-directory-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- PESTAÑA 3: DIRECTORIO DE VEHÍCULOS DEL CENTRO DE CONTROL (41)         -->
+    <!-- PESTAÑA 3: DIRECTORIO DEL CENTRO DE CONTROL (CARROS ARRIBA, MOTOS ABAJO) -->
     <!-- ===================================================================== -->
     <section id="tab-panel-directory" class="tab-panel hidden space-y-4">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-wrap items-center gap-2">
+        <div class="dir-search relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+          <input type="text" id="dir-search-input" oninput="renderDirectories()" placeholder="Buscar en carros y motos por nombre, placa, marca o área..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <button type="button" onclick="scrollToDirectorySection('dir-section-cars')" class="px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5 text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <i data-lucide="car" class="w-4 h-4"></i>
+          <span>Ir a carros (<span id="jump-cars-count">0</span>)</span>
+        </button>
+        <button type="button" onclick="scrollToDirectorySection('dir-section-motos')" class="px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5 text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <i data-lucide="bike" class="w-4 h-4"></i>
+          <span>Ir a motos (<span id="jump-motos-count">0</span>)</span>
+        </button>
+      </div>
+
+      <div id="dir-section-cars" class="dir-section bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
-            <h3 class="text-lg font-bold text-slate-900">Directorio Vehículos Centro de Control AT/MT</h3>
-            <p class="text-xs sm:text-sm text-slate-500">Base precargada del listado oficial. Puedes actualizar placas pendientes o registrar ingreso en 1 clic.</p>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="car" class="w-5 h-5 text-blue-600"></i>
+              <span>Carros (<span id="cars-count">0</span>)</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">Vehículos del Centro de Control. Puedes actualizar placas o registrar el ingreso en 1 clic.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 sm:w-64">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-              <input type="text" id="dir-search-input" oninput="renderDirectory()" placeholder="Filtrar por nombre, placa o carro..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <button onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>Agregar</span>
-            </button>
-          </div>
+          <button type="button" onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Agregar carro</span>
+          </button>
         </div>
 
-        <!-- Tabla responsiva -->
         <div class="mt-4 overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="dir-table w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50">
                 <th class="py-3 px-3 rounded-tl-xl">Operador / Propietario</th>
@@ -1217,9 +1203,38 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
                 <th class="py-3 px-3 text-right rounded-tr-xl">Acciones Rápidas</th>
               </tr>
             </thead>
-            <tbody id="directory-table-body" class="divide-y divide-slate-100 text-sm">
-              <!-- Renderizado dinámicamente -->
-            </tbody>
+            <tbody id="directory-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="dir-section-motos" class="dir-section bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="bike" class="w-5 h-5 text-blue-600"></i>
+              <span>Motos (<span id="motos-count">0</span>)</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">Motocicletas del Centro de Control. Puedes actualizar placas o registrar el ingreso en 1 clic.</p>
+          </div>
+          <button type="button" onclick="openMotoModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Agregar moto</span>
+          </button>
+        </div>
+
+        <div class="mt-4 overflow-x-auto">
+          <table class="dir-table w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-3 rounded-tl-xl">Operador / Propietario</th>
+                <th class="py-3 px-3">Placa</th>
+                <th class="py-3 px-3">Marca de la moto</th>
+                <th class="py-3 px-3">Área</th>
+                <th class="py-3 px-3 text-right rounded-tr-xl">Acciones Rápidas</th>
+              </tr>
+            </thead>
+            <tbody id="motos-directory-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
           </table>
         </div>
       </div>
@@ -1585,7 +1600,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       document.title = `PRUEBAS | ${document.title}`;
     }
 
-    // 1. BASE DE DATOS PRECARGADA CON LOS 43 REGISTROS DE VEHICULOS 
+    // 1. BASE DE DATOS PRECARGADA CON LOS REGISTROS DE CARROS 
     const INITIAL_VEHICLES = [
       { id: 'v01', owner: 'Julian Cadavid', plate: 'GLT634', type: 'Automóvil', model: 'Seat Leon', color: 'Azul', fuel: 'Gasolina' },
       { id: 'v02', owner: 'Ferney Blanco', plate: 'RDK766', type: 'Automóvil', model: 'VW Jetta', color: 'Rojo', fuel: 'Gasolina' },
@@ -1614,7 +1629,6 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       { id: 'v25', owner: 'Giovanni Suarez', plate: 'ZYS744', type: 'Automóvil', model: 'Chevrolet Sonic', color: 'Rojo', fuel: 'Gasolina' },
       { id: 'v26', owner: 'Lina Peña', plate: 'FVS902', type: 'Automóvil', model: 'Mazda 3', color: 'Rojo', fuel: 'Gasolina' },
       { id: 'v27', owner: 'Darvis Cardona', plate: 'REW409', type: 'Automóvil', model: 'Kia Cerato', color: 'Blanco', fuel: 'Gasolina' },
-      { id: 'v28', owner: 'Yecid Beltran (Moto)', plate: 'EHF81D', type: 'Moto', model: 'Motocicleta', color: 'Roja', fuel: 'Gasolina' },
       { id: 'v29', owner: 'Cristian Moreno', plate: 'NKY392', type: 'Automóvil', model: 'Ford Escape', color: 'Rojo', fuel: 'Hybrid' },
       { id: 'v30', owner: 'José Ricardo Parra', plate: 'FIZ978', type: 'Automóvil', model: 'Fiat 1 Way', color: 'No especificado', fuel: 'Gasolina' },
       { id: 'v31', owner: 'Óscar Valderrama', plate: 'GMU862', type: 'Automóvil', model: 'Ford Ecosport', color: 'No especificado', fuel: 'Gasolina' },
@@ -1662,7 +1676,8 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       { id: 'm27', area: 'Control Room', owner: 'Juan Luna Rodriguez', type: 'Moto', model: 'Ducati', color: 'No especificado', plate: 'KZV12G', fuel: 'Gasolina' },
       { id: 'm28', area: 'Control Room', owner: 'David Herrera Paez', type: 'Moto', model: 'suzuki', color: 'No especificado', plate: 'PEN15F', fuel: 'Gasolina' },
       { id: 'm29', area: 'Control Room', owner: 'Rodrigo Hernandez Castaño', type: 'Moto', model: 'Suzuki', color: 'No especificado', plate: 'YUN82H', fuel: 'Gasolina' },
-      { id: 'm30', area: 'Control Room', owner: 'Wilson Javier Melo Higuera', type: 'Moto', model: 'Yamaha', color: 'No especificado', plate: 'LKO35C', fuel: 'Gasolina' }
+      { id: 'm30', area: 'Control Room', owner: 'Wilson Javier Melo Higuera', type: 'Moto', model: 'Yamaha', color: 'No especificado', plate: 'LKO35C', fuel: 'Gasolina' },
+      { id: 'v28', area: '', owner: 'Yecid Beltran', type: 'Moto', model: 'Motocicleta', color: 'Roja', plate: 'EHF81D', fuel: 'Gasolina' }
     ];
 
     const STORAGE_KEY_MOTOS = storageKey('cc_parking_motos_v1');
@@ -3925,7 +3940,7 @@ document.addEventListener('click', (e) => {
     if (activeFbUrl) {
       localStorage.setItem(STORAGE_KEY_FIREBASE, activeFbUrl);
     }
-      // Cargar directorio de motos (30 motos del CC)
+      // Cargar directorio de motos del CC
       const savedMotos = localStorage.getItem(STORAGE_KEY_MOTOS);
       if (savedMotos) {
         try {
@@ -3938,6 +3953,8 @@ document.addEventListener('click', (e) => {
         state.motos = [...INITIAL_MOTOS];
         localStorage.setItem(STORAGE_KEY_MOTOS, JSON.stringify(state.motos));
       }
+
+      moveMisplacedMotos();
 
       // Cargar actividad diaria de motos (Turno Mañana / Turno Tarde)
       const savedMotosActivity = localStorage.getItem(STORAGE_KEY_MOTOS_ACTIVITY);
@@ -4111,16 +4128,14 @@ async function pullDirectoryFromFirebase() {
         const mapById = new Map();
         cleanRemote.forEach(v => mapById.set(v.id, v));
         state.vehicles.forEach(v => {
-          if (v && v.id && !mapById.has(v.id)) {
+          if (v && v.id && !mapById.has(v.id) && !state.motos.some(m => m.id === v.id)) {
             mapById.set(v.id, v);
           }
         });
 
         state.vehicles = Array.from(mapById.values());
         localStorage.setItem(STORAGE_KEY_VEHICLES, JSON.stringify(state.vehicles));
-        renderDirectory();
-        const dirBadge = document.getElementById('dir-count-badge');
-        if (dirBadge) dirBadge.textContent = state.vehicles.length;
+        renderDirectories();
       }
     } else if (state.vehicles.length > 0) {
       await saveDirectoryToFirebase();
@@ -4229,7 +4244,9 @@ async function pushToFirebase() {
 async function pullFromFirebase(notify = false) {
   if (!state.firebaseUrl) return;
 
+  const motosReady = await pullMotosDirectoryFromFirebase();
   await pullDirectoryFromFirebase();
+  if (motosReady) await moveMisplacedMotosInFirebase();
 
   try {
     const todayKey = getTodayDateKey();
@@ -4837,30 +4854,52 @@ function renderNightToMorningHandoff(activeDayLabel) {
 
         if (!owner) return;
 
-        if (id) {
-          // Editar existente
-          const idx = state.vehicles.findIndex(v => v.id === id);
-          if (idx !== -1) {
-            state.vehicles[idx] = { ...state.vehicles[idx], owner, plate, type, model, color, fuel };
-            showToast(`Datos de ${owner} actualizados.`, 'success');
-          }
-        } else {
-          // Nuevo vehículo
-          const newVeh = {
-            id: 'v_' + Date.now(),
-            owner,
-            plate,
-            type,
-            model,
-            color,
-            fuel
-          };
-          state.vehicles.unshift(newVeh);
-          selectVehicleForCheckin(newVeh.id);
-          showToast(`Vehículo de ${owner} agregado al directorio.`, 'success');
+        // El tipo decide la lista: si cambia al editar, el registro pasa de una a la otra
+        const fromList = document.getElementById('vf-list').value === 'motos' ? 'motos' : 'vehicles';
+        const toList = type === 'Moto' ? 'motos' : 'vehicles';
+        const previous = id ? state[fromList].find(v => v.id === id) : null;
+        if (id && !previous) {
+          showToast('Este registro ya no está en el directorio.', 'error');
+          closeVehicleModal();
+          return;
         }
 
-        await saveVehiclesLocal();
+        const record = {
+          ...(previous || { id: (toList === 'motos' ? 'm_' : 'v_') + Date.now() }),
+          owner, plate, type, model, color, fuel
+        };
+        if (toList === 'motos') record.area = document.getElementById('vf-area').value.trim();
+
+        const before = { vehicles: state.vehicles, motos: state.motos };
+        if (previous && fromList === toList) {
+          state[toList] = state[toList].map(v => v.id === id ? record : v);
+        } else {
+          state[fromList] = state[fromList].filter(v => v.id !== record.id);
+          state[toList] = [record, ...state[toList]];
+        }
+
+        let saved = true;
+        if (toList === 'motos') {
+          saved = await saveMotoRecord(record.id, record);
+        } else if (previous && fromList === 'motos') {
+          saved = await saveMotoRecord(record.id, null);
+        }
+        if (!saved) {
+          Object.assign(state, before);
+          persistMotosLocalOnly();
+          renderAll();
+          showToast('No se pudo guardar en la nube. Inténtalo de nuevo.', 'error');
+          return;
+        }
+        if (toList === 'vehicles' || fromList === 'vehicles') saveVehiclesLocal();
+
+        if (!previous) {
+          if (toList === 'motos') selectMotoForCheckin(record.id);
+          else selectVehicleForCheckin(record.id);
+        }
+        const what = toList === 'motos' ? 'Moto' : 'Carro';
+        showToast(previous ? `Datos de ${owner} actualizados.` : `${what} de ${owner} agregad${toList === 'motos' ? 'a' : 'o'} al directorio.`, 'success');
+
         closeVehicleModal();
         renderAll();
       });
@@ -4906,22 +4945,97 @@ function renderNightToMorningHandoff(activeDayLabel) {
       }
     }
 
-    async function syncMotosDirectoryToFirebase() {
-      persistMotosLocalOnly();
+    // El directorio de motos se guarda registro por registro para no pisar los cambios de otro equipo.
+    // Mientras hay una escritura en curso, o si hubo una durante la descarga, la descarga se descarta.
+    let motosDirWrites = 0;
+    let motosDirPending = 0;
+
+    async function writeDirectoryRecord(path, id, record) {
       const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
-      if (!baseUrl) return;
+      if (!baseUrl) return true;
+      const res = await fetch(`${baseUrl}/${path}/${encodeURIComponent(id)}.json`, record
+        ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record) }
+        : { method: 'DELETE' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return true;
+    }
+
+    // Guarda (o elimina, si record es null) una moto del directorio. Devuelve false si la nube no respondió.
+    async function saveMotoRecord(id, record) {
+      persistMotosLocalOnly();
+      motosDirWrites++;
+      motosDirPending++;
       try {
-        const dirMap = {};
-        (state.motos || []).forEach(m => {
-          if (m && m.id) dirMap[m.id] = m;
-        });
-        await fetch(`${baseUrl}/cc_parking_motos_directory.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(dirMap)
-        });
+        return await writeDirectoryRecord('cc_parking_motos_directory', id, record);
       } catch (err) {
         console.error('Error guardando directorio de motos en Firebase:', err);
+        return false;
+      } finally {
+        motosDirPending--;
+      }
+    }
+
+    // Devuelve true si state.motos quedó igual a la nube
+    async function pullMotosDirectoryFromFirebase() {
+      const baseUrl = normalizeFirebaseUrl(state.firebaseUrl);
+      if (!baseUrl || motosDirPending > 0) return false;
+      const writesBefore = motosDirWrites;
+      const endpoint = `${baseUrl}/cc_parking_motos_directory.json`;
+      try {
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (motosDirWrites !== writesBefore) return false;
+
+        const remote = Object.values(data || {}).filter(m => m && m.id && m.owner);
+        if (remote.length === 0) {
+          // Primera vez: la nube aún no tiene directorio de motos
+          const dirMap = Object.fromEntries(state.motos.map(m => [m.id, m]));
+          const put = await fetch(endpoint, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dirMap)
+          });
+          return put.ok;
+        }
+
+        state.motos = remote;
+        persistMotosLocalOnly();
+        renderDirectories();
+        return true;
+      } catch (err) {
+        console.error('Error descargando directorio de motos desde Firebase:', err);
+        return false;
+      }
+    }
+
+    // Antes "Agregar Moto" guardaba la moto en la lista de carros: pasa esas motos a su lista.
+    function moveMisplacedMotos() {
+      const misplaced = state.vehicles.filter(v => v && v.type === 'Moto');
+      if (misplaced.length === 0) return [];
+      misplaced.forEach(v => {
+        if (!state.motos.some(m => m.id === v.id)) {
+          state.motos.push({ ...v, area: v.area || '', owner: v.owner.replace(/\s*\(moto\)\s*$/i, '') });
+        }
+      });
+      state.vehicles = state.vehicles.filter(v => v && v.type !== 'Moto');
+      localStorage.setItem(STORAGE_KEY_VEHICLES, JSON.stringify(state.vehicles));
+      localStorage.setItem(STORAGE_KEY_MOTOS, JSON.stringify(state.motos));
+      return misplaced.map(v => v.id);
+    }
+
+    async function moveMisplacedMotosInFirebase() {
+      const ids = moveMisplacedMotos();
+      if (ids.length === 0) return;
+      renderDirectories();
+      for (const id of ids) {
+        // Solo se quita de los carros cuando ya quedó guardada en las motos
+        if (!(await saveMotoRecord(id, state.motos.find(m => m.id === id)))) continue;
+        try {
+          await writeDirectoryRecord('cc_parking_directory', id, null);
+        } catch (err) {
+          console.error('Error retirando la moto de la lista de carros:', err);
+        }
       }
     }
 
@@ -4973,11 +5087,31 @@ function renderNightToMorningHandoff(activeDayLabel) {
     }
 
     function openMotoModal(motoId = null) {
-      openVehicleModal(motoId);
-      if (!motoId) {
-        const typeSelect = document.getElementById('vf-type');
-        if (typeSelect) typeSelect.value = 'Moto';
+      openVehicleModal(motoId, 'motos');
+    }
+
+    async function deleteDirectoryMoto(motoId) {
+      const moto = state.motos.find(m => m.id === motoId);
+      if (!moto) return;
+
+      const pin = prompt('Acceso Administrador\nIngresa la clave para eliminar la moto de ' + moto.owner + ' (' + (moto.plate || 'SIN PLACA') + ') del directorio:');
+      if (pin === null) return;
+      if (pin.trim() !== ADMIN_PIN) {
+        showToast('Clave de administrador incorrecta.', 'error');
+        return;
       }
+
+      const before = state.motos;
+      state.motos = state.motos.filter(m => m.id !== motoId);
+      if (!(await saveMotoRecord(motoId, null))) {
+        state.motos = before;
+        persistMotosLocalOnly();
+        showToast('No se pudo eliminar la moto en la nube. Inténtalo de nuevo.', 'error');
+        return;
+      }
+      if (state.selectedMotoId === motoId) clearSelectedMoto();
+      renderAll();
+      showToast(`Moto de ${moto.owner} eliminada del directorio.`, 'success');
     }
 
     function releaseAmMoto(recordId) {
@@ -5089,9 +5223,9 @@ function renderNightToMorningHandoff(activeDayLabel) {
     }
 
     function renderMotosDirectory() {
-      const q = (document.getElementById('moto-dir-search-input')?.value || '').trim().toLowerCase();
-      const countBadge = document.getElementById('motos-dir-count-badge');
-      if (countBadge) countBadge.textContent = state.motos.length;
+      const q = (document.getElementById('dir-search-input')?.value || '').trim().toLowerCase();
+      document.getElementById('motos-count').textContent = state.motos.length;
+      document.getElementById('jump-motos-count').textContent = state.motos.length;
 
       const tbody = document.getElementById('motos-directory-table-body');
       if (!tbody) return;
@@ -5120,9 +5254,6 @@ function renderNightToMorningHandoff(activeDayLabel) {
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="py-3 px-3">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(m.area || 'CC')}</span>
-            </td>
-            <td class="py-3 px-3">
               <div class="font-bold text-slate-900">${escapeHtml(m.owner)}</div>
               <div class="flex gap-1 mt-0.5">
                 ${isAm ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">Parqueado AM</span>' : ''}
@@ -5135,10 +5266,19 @@ function renderNightToMorningHandoff(activeDayLabel) {
             <td class="py-3 px-3">
               <div class="font-semibold text-slate-800">${escapeHtml(m.model)}</div>
             </td>
+            <td class="py-3 px-3">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(m.area || 'CC')}</span>
+            </td>
             <td class="py-3 px-3 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
-                <button type="button" onclick="quickCheckinMotoFromDirectory('${m.id}', 'AM_PARKED')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-bold transition">+ AM</button>
-                <button type="button" onclick="quickCheckinMotoFromDirectory('${m.id}', 'PM_INTENT')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-bold transition">+ PM</button>
+                <button type="button" onclick="quickCheckinMotoFromDirectory('${m.id}', 'AM_PARKED')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-bold transition" title="Registrar en Turno Mañana">+ AM</button>
+                <button type="button" onclick="quickCheckinMotoFromDirectory('${m.id}', 'PM_INTENT')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-bold transition" title="Registrar intención Turno Tarde">+ PM</button>
+                <button type="button" onclick="openMotoModal('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition" title="Editar datos o placa">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="deleteDirectoryMoto('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition" title="Eliminar registro (Admin)">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -5466,7 +5606,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
         }
       openConfirmModal(
         'Iniciar Nueva Jornada',
-        '¿Deseas limpiar todos los registros del Turno Mañana y Turno Tarde de hoy? El directorio de 43 vehículos se mantendrá intacto.',
+        '¿Deseas limpiar todos los registros del Turno Mañana y Turno Tarde de hoy? El directorio de carros y motos se mantendrá intacto.',
       async  () => {
       state.amParked = [];
       state.pmIntents = [];
@@ -5488,10 +5628,9 @@ function renderNightToMorningHandoff(activeDayLabel) {
       renderKPIs();
       renderActiveLists();
       renderParkingMap();
-      renderDirectory();
       renderAmSlotOptions();
       renderMotosActiveLists();
-      renderMotosDirectory();
+      renderDirectories();
       lucide.createIcons();
     }
 
@@ -5824,9 +5963,22 @@ function renderNightToMorningHandoff(activeDayLabel) {
       }
     }
 
+    // Carros y motos comparten pestaña y buscador, pero cada lista conserva sus datos
+    function renderDirectories() {
+      renderDirectory();
+      renderMotosDirectory();
+      document.getElementById('dir-count-badge').textContent = state.vehicles.length + state.motos.length;
+      lucide.createIcons();
+    }
+
+    function scrollToDirectorySection(sectionId) {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function renderDirectory() {
       const q = (document.getElementById('dir-search-input').value || '').trim().toLowerCase();
-      document.getElementById('dir-count-badge').textContent = state.vehicles.length;
+      document.getElementById('cars-count').textContent = state.vehicles.length;
+      document.getElementById('jump-cars-count').textContent = state.vehicles.length;
 
       const filtered = state.vehicles.filter(v =>
         v.owner.toLowerCase().includes(q) ||
@@ -5893,26 +6045,39 @@ function renderNightToMorningHandoff(activeDayLabel) {
     }
 
     // 12. MODALES Y UTILIDADES UI
-    function openVehicleModal(vehicleId = null) {
+    // El área solo aplica a las motos
+    function updateVehicleModalFields() {
+      const isMoto = document.getElementById('vf-type').value === 'Moto';
+      document.getElementById('vf-area-field').classList.toggle('hidden', !isMoto);
+      const areas = [...new Set(state.motos.map(m => m.area).filter(Boolean))].sort();
+      document.getElementById('vf-area-options').innerHTML = areas.map(a => `<option value="${escapeHtml(a)}"></option>`).join('');
+    }
+
+    // list: 'vehicles' (carros) o 'motos', la lista del directorio donde está el registro
+    function openVehicleModal(vehicleId = null, list = 'vehicles') {
       const modal = document.getElementById('vehicle-modal');
       const title = document.getElementById('vehicle-modal-title').querySelector('span');
       document.getElementById('vehicle-form').reset();
 
       if (vehicleId) {
-        const v = state.vehicles.find(item => item.id === vehicleId);
+        const v = state[list].find(item => item.id === vehicleId);
         if (!v) return;
-        title.textContent = 'Editar Vehículo / Actualizar Placa';
+        title.textContent = list === 'motos' ? 'Editar Moto / Actualizar Placa' : 'Editar Carro / Actualizar Placa';
         document.getElementById('vf-id').value = v.id;
         document.getElementById('vf-owner').value = v.owner;
         document.getElementById('vf-plate').value = v.plate || '';
-        document.getElementById('vf-type').value = v.type || 'Automóvil';
+        document.getElementById('vf-type').value = list === 'motos' ? 'Moto' : (v.type || 'Automóvil');
+        document.getElementById('vf-area').value = v.area || '';
         document.getElementById('vf-model').value = v.model || '';
         document.getElementById('vf-color').value = v.color || '';
         document.getElementById('vf-fuel').value = v.fuel || 'Gasolina';
       } else {
-        title.textContent = 'Agregar Nuevo Vehículo al CC';
+        title.textContent = list === 'motos' ? 'Agregar Moto al CC' : 'Agregar Carro al CC';
         document.getElementById('vf-id').value = '';
+        document.getElementById('vf-type').value = list === 'motos' ? 'Moto' : 'Automóvil';
       }
+      document.getElementById('vf-list').value = list;
+      updateVehicleModalFields();
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
