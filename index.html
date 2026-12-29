@@ -3389,12 +3389,22 @@ if (showBtn) {
       const shiftIdx = heads.map((th, i) => (th.classList.contains('tv-shift') ? i : -1)).filter(i => i >= 0);
       const spare = bodyEl.clientWidth - widths.reduce((a, b) => a + b, 0);
       if (spare >= 0) {
-        const anyCurrent = shiftIdx.some(i => heads[i].classList.contains('tv-current'));
-        // Con solo dos jornadas sobra mucho espacio: parte va también a la inactiva para guardar la proporción
-        const idle = shiftIdx.length > 2 ? 0 : 0.35;
-        const weights = shiftIdx.map(i => (!anyCurrent || heads[i].classList.contains('tv-current') ? 1 : idle));
-        const total = weights.reduce((a, b) => a + b, 0);
-        shiftIdx.forEach((i, n) => { widths[i] += spare * weights[n] / total; });
+        // Jornadas de ancho parecido, la que está en turno un poco mayor; ninguna baja de lo que ocupa su contenido.
+        // Con solo dos jornadas sobra espacio y la diferencia puede ser más marcada
+        const boost = shiftIdx.length > 2 ? 1.05 : 1.4;
+        const weight = i => (heads[i].classList.contains('tv-current') ? boost : 1);
+        let room = shiftIdx.reduce((sum, i) => sum + widths[i], 0) + spare;
+        let open = shiftIdx;
+        while (open.length) {
+          const unit = room / open.reduce((sum, i) => sum + weight(i), 0);
+          const fixed = open.filter(i => widths[i] > unit * weight(i));
+          if (!fixed.length) {
+            open.forEach(i => { widths[i] = unit * weight(i); });
+            break;
+          }
+          fixed.forEach(i => { room -= widths[i]; });
+          open = open.filter(i => !fixed.includes(i));
+        }
       } else {
         const shiftTotal = shiftIdx.reduce((sum, i) => sum + widths[i], 0);
         shiftIdx.forEach(i => { widths[i] *= (shiftTotal + spare) / shiftTotal; });
