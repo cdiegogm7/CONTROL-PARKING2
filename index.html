@@ -3390,9 +3390,10 @@ if (showBtn) {
       const spare = bodyEl.clientWidth - widths.reduce((a, b) => a + b, 0);
       if (spare >= 0) {
         // Jornadas de ancho parecido, la que está en turno un poco mayor; ninguna baja de lo que ocupa su contenido.
-        // Con solo dos jornadas sobra espacio y la diferencia puede ser más marcada
-        const boost = shiftIdx.length > 2 ? 1.05 : 1.4;
-        const weight = i => (heads[i].classList.contains('tv-current') ? boost : 1);
+        // Fin de semana (dos jornadas): proporción fija, Mañana algo menor que Noche, esté en turno la que esté
+        const weight = i => (shiftIdx.length === 2
+          ? (i === shiftIdx[0] ? 0.465 : 0.535)
+          : (heads[i].classList.contains('tv-current') ? 1.05 : 1));
         let room = shiftIdx.reduce((sum, i) => sum + widths[i], 0) + spare;
         let open = shiftIdx;
         while (open.length) {
