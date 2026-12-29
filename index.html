@@ -3841,7 +3841,7 @@ async function restoreDayFromExcel() {
     { label: 'Restaurar cambios', value: true }
   ]);
   if (!confirmed) return;
-  await submitSharedOverride({ dateKey }, cells.map(({ zone, shift }) => ({ zone, shift, person: null })), 'El día volvió a lo que dice el Excel.');
+  await submitSharedOverride({ dateKey }, cells.map(({ zone, shift }) => ({ zone, shift, person: null })), 'Se borran cambios del día y la programación de zonas regresa a su estado original.');
 }
 
 async function restoreOpOverride() {
