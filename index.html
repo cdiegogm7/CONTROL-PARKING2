@@ -2115,6 +2115,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       pinSession = null;
       clearTimeout(pinLockTimer);
       document.getElementById('pin-status').hidden = true;
+      renderRestoreDayButton();
     }
 
     async function signInWithPin(pin) {
@@ -2142,6 +2143,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       pinLockTimer = setTimeout(lockPin, PIN_UNLOCK_MS);
       document.getElementById('pin-status-text').textContent = `Edición habilitada hasta las ${formatBogotaTime(until)}`;
       document.getElementById('pin-status').hidden = false;
+      renderRestoreDayButton();
     }
 
     // Devuelve true si ya se puede editar; si no, pide el PIN. false = la persona canceló.
@@ -3812,12 +3814,12 @@ async function submitSharedOverride(ctx, cells, doneMessage) {
   showToast(doneMessage, 'success');
 }
 
-// El botón solo aparece si el día consultado tiene cambios compartidos
+// El botón solo aparece con la edición habilitada por PIN y si el día consultado tiene cambios
 function renderRestoreDayButton() {
   const btn = document.getElementById('btn-restore-day');
-  const count = isPinEnabled() ? Object.keys(sharedOverrides[getSelectedScheduleDateKey()] || {}).length : 0;
+  const count = isPinUnlocked() ? Object.keys(sharedOverrides[getSelectedScheduleDateKey()] || {}).length : 0;
   btn.hidden = !count;
-  btn.textContent = `Volver al Excel (${count})`;
+  btn.textContent = `Restaurar cambios (${count})`;
 }
 
 // Quita todos los cambios de operador del día consultado; los demás días no se tocan
@@ -3835,8 +3837,8 @@ async function restoreDayFromExcel() {
     .map(sh => ({ title: sh, text: listZones(cells.filter(o => o.shift === sh).map(o => o.zone)) }))
     .filter(p => p.text);
   const day = findScheduleDayLabel(state.weeklySchedule?.dayLabels, dateKey) || dateKey;
-  const confirmed = await askChoice(`¿Quitar los cambios de operador del ${day}? Estas zonas vuelven a como están en el Excel:`, byShift, [
-    { label: 'Volver al Excel', value: true }
+  const confirmed = await askChoice(`¿Restaurar los cambios de operador del ${day}? Estas zonas vuelven a como están en el Excel:`, byShift, [
+    { label: 'Restaurar cambios', value: true }
   ]);
   if (!confirmed) return;
   await submitSharedOverride({ dateKey }, cells.map(({ zone, shift }) => ({ zone, shift, person: null })), 'El día volvió a lo que dice el Excel.');
