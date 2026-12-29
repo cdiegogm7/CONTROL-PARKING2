@@ -52,6 +52,8 @@
     }
 
     .tab-icon-zonas { height: 2rem; width: auto; flex-shrink: 0; }
+    .tab-icon { height: 2.625rem; width: 2.625rem; margin-left: -0.25rem; flex-shrink: 0; }
+    #tab-btn-directory { flex-grow: 1.15; }
 
     /* Directorio: las tablas de carros y motos alinean sus columnas */
     .dir-search { flex: 1 1 260px; }
@@ -707,11 +709,11 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     <!-- NAVEGACIÓN DE PESTAÑAS -->
     <nav class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap gap-1.5" role="tablist">
       <button onclick="switchTab('register')" id="tab-btn-register" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-blue-600 text-white shadow-sm">
-        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+        <img src="icono-carros.svg" alt="" class="tab-icon" />
         <span>REGISTRO RÁPIDO VEHÍCULOS</span>
       </button>
       <button onclick="switchTab('motos-register')" id="tab-btn-motos-register" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
-        <i data-lucide="bike" class="w-4 h-4"></i>
+        <img src="icono-motos.svg" alt="" class="tab-icon" />
         <span>REGISTRO RÁPIDO MOTOS</span>
       </button>
       <button onclick="switchTab('sync')" id="tab-btn-sync" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
@@ -719,11 +721,11 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         <span>PROGRAMACION DE ZONAS</span>
       </button>
       <button onclick="switchTab('map')" id="tab-btn-map" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
-        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <img src="icono-plano.svg" alt="" class="tab-icon" />
         <span>PLANO ZONA PARQUEADEROS</span>
       </button>
       <button onclick="switchTab('directory')" id="tab-btn-directory" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
-        <i data-lucide="users" class="w-4 h-4"></i>
+        <img src="icono-directorio.svg" alt="" class="tab-icon" />
         <span>DIRECTORIO VEHÍCULOS Y MOTOS (<span id="dir-count-badge">73</span>)</span>
       </button>
     </nav>
