@@ -76,7 +76,7 @@
 
     /* Plano de parqueaderos: imagen de fondo con los cupos encima.
        Los tamaños van en cqw para que el texto escale con el plano. */
-    .plano-lienzo { position: relative; min-width: 1100px; aspect-ratio: 1934 / 862; container-type: inline-size; border-radius: 16px; overflow: hidden; user-select: none; }
+    .plano-lienzo { position: relative; min-width: 1100px; aspect-ratio: 1934 / 1108; container-type: inline-size; border-radius: 16px; overflow: hidden; user-select: none; }
     .plano-lienzo img { position: absolute; inset: 0; width: 100%; height: 100%; }
     .plano-cupo { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: .35cqw .3cqw; border-radius: .3cqw; color: #fff; text-align: center; line-height: 1.1; overflow: hidden; }
     .plano-cupo b { font-size: 1.05cqw; font-weight: 800; width: 100%; display: flex; justify-content: space-between; align-items: center; }
@@ -638,7 +638,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         
         <div class="mt-4 flex items-baseline gap-2">
           <span id="kpi-am-count" class="text-4xl font-extrabold text-slate-900">0</span>
-          <span class="text-sm font-semibold text-slate-500">/ 21 cupos zona Habilitada</span>
+          <span class="text-sm font-semibold text-slate-500">/ 23 cupos zona Habilitada</span>
         </div>
 
         <!-- Desglose salidas 13:30 vs 14:00 -->
@@ -698,7 +698,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 
         <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-500">
           <span>Otros cupos (no CC):</span>
-          <span id="kpi-other-areas">21 sin registro CC (otras áreas / libres)</span>
+          <span id="kpi-other-areas">23 sin registro CC (otras áreas / libres)</span>
         </div>
       </div>
 
@@ -897,7 +897,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
                   Cupo en Zona Disponible (Opcional - para el plano visual)
                 </label>
                 <select id="am-slot-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                  <option value="AUTO">Asignar automáticamente en el plano (1 - 21)</option>
+                  <option value="AUTO">Asignar automáticamente en el plano (1 al 21, 24 y 25)</option>
                 </select>
               </div>
             </div>
@@ -941,7 +941,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
                 <p class="text-xs text-slate-500">Cupos de parqueadero que se liberarán a las 13:30 o 14:00</p>
               </div>
               <span id="am-list-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">
-                0 / 21 Cupos
+                0 / 23 Cupos
               </span>
             </div>
 
@@ -983,7 +983,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           <div>
             <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="map" class="w-5 h-5 text-amber-500"></i>
-              <span>Plano Parqueaderos Edificio Técnico (21 Cupos Habilitados + 2 Exclusivos CC)</span>
+              <span>Plano Parqueaderos Edificio Técnico (23 Cupos Habilitados + 2 Exclusivos CC)</span>
             </h3>
             <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
               Cada cupo inicia en <strong>Amarillo (En espera)</strong> y permite alternar entre <strong>Verde (Disponible)</strong> y <strong>Rojo (Ocupado)</strong>. Los cupos <strong>CC #1 y CC #2</strong> son exclusivos en <strong>Azul</strong> y habilitables en <strong>Verde</strong> por el administrador.
@@ -1018,7 +1018,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 
         <div class="mt-5 overflow-x-auto map-scroll pb-2">
           <div class="plano-lienzo">
-            <img src="plano-fondo.svg" alt="Plano del parqueadero del Edificio Técnico" />
+            <img src="plano-fondo.svg?v=2" alt="Plano del parqueadero del Edificio Técnico" />
             <div id="plano-cupos"></div>
           </div>
         </div>
@@ -1578,7 +1578,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   <footer class="bg-white border-t border-slate-200 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <div>
-        <strong>Control Parking · Centro de Control AT/MT</strong> — Edificio Técnico (12 cupos zona amarilla)
+        <strong>Control Parking · Centro de Control AT/MT</strong> — Edificio Técnico (23 cupos zona amarilla)
       </div>
       <div>
         Turnos: Mañana (06:00 - 14:00) · Tarde (14:00 - 22:00)
@@ -1716,7 +1716,10 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     const STORAGE_KEY_FIREBASE = storageKey('cc_parking_firebase_url_v1');
     let isSavingRecord = false;
     const pendingLocalRecords = new Map();
-    const TOTAL_PARKING_SLOTS = 21;
+    // Cupos para todos. El #22 y el #23 no están: son los exclusivos CC #1 y CC #2.
+    const PARKING_SLOT_NUMBERS = [...Array.from({ length: 21 }, (_, i) => i + 1), 24, 25];
+    const TOTAL_PARKING_SLOTS = PARKING_SLOT_NUMBERS.length;
+    const PARKING_SLOTS_LABEL = '1 al 21, 24 y 25';
     const SLOT_STATE_CYCLE = ['WAITING', 'AVAILABLE', 'OCCUPIED'];
 
     function normalizeFirebaseUrl(rawUrl) {
@@ -5501,7 +5504,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
         const num = Number(requested);
         if (!usedSlots.has(num)) return num;
       }
-      for (let i = 1; i <= TOTAL_PARKING_SLOTS; i++) {  
+      for (const i of PARKING_SLOT_NUMBERS) {
         if (!usedSlots.has(i)) return i;
       }
       return 1;
@@ -5521,11 +5524,10 @@ function renderNightToMorningHandoff(activeDayLabel) {
         return `<option value="${slotNum}" class="text-slate-800 bg-white">${labelText}</option>`;
       };
 
-      const allSlotNums = Array.from({ length: TOTAL_PARKING_SLOTS }, (_, idx) => idx + 1);
       select.innerHTML = `
-        <option value="AUTO">Asignar automáticamente en el plano (1 - ${TOTAL_PARKING_SLOTS})</option>
-        <optgroup label="Cupos Numerados del Plano (#1 al #${TOTAL_PARKING_SLOTS})">
-          ${allSlotNums.map(n => makeOption(n, `Cupo #${n}`)).join('')}
+        <option value="AUTO">Asignar automáticamente en el plano (${PARKING_SLOTS_LABEL})</option>
+        <optgroup label="Cupos Numerados del Plano (${PARKING_SLOTS_LABEL})">
+          ${PARKING_SLOT_NUMBERS.map(n => makeOption(n, `Cupo #${n}`)).join('')}
         </optgroup>
       `;
 
@@ -5585,7 +5587,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
       recordId
       ){
       const slot = prompt(
-      `¿Qué parqueadero ocupó? (1-${TOTAL_PARKING_SLOTS})`
+      `¿Qué parqueadero ocupó? (${PARKING_SLOTS_LABEL})`
     );
     if (
       !slot
@@ -5593,12 +5595,10 @@ function renderNightToMorningHandoff(activeDayLabel) {
     const slotNumber =
       Number(slot);
     if (
-      !Number.isInteger(slotNumber) ||
-      slotNumber < 1 ||
-      slotNumber > TOTAL_PARKING_SLOTS
+      !PARKING_SLOT_NUMBERS.includes(slotNumber)
     ){
       showToast(
-        `Debe ingresar un parqueadero entre 1 y ${TOTAL_PARKING_SLOTS}`,
+        `Debe ingresar un parqueadero válido: ${PARKING_SLOTS_LABEL}`,
         "error"
       );
       return;
@@ -5725,7 +5725,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
       const pmParked = state.pmIntents.filter(x => x.parkingConfirmed).length;
       const pmPending = state.pmIntents.filter(x => !x.parkingConfirmed).length;
       const pmTotal = state.pmIntents.length;
-      const otherAreasCount = Math.max(0, 12 - amTotal - pmParked);
+      const otherAreasCount = Math.max(0, TOTAL_PARKING_SLOTS - amTotal - pmParked);
 
       document.getElementById('kpi-am-count').textContent = amTotal;
       document.getElementById('kpi-exit-1330').textContent = exit1330;
@@ -5747,7 +5747,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
         title.className = 'text-lg font-extrabold text-slate-700';
         title.textContent = 'Sin reportes AM aún';
         iconWrap.className = 'p-2.5 rounded-xl bg-slate-100 text-slate-600';
-        desc.innerHTML = `Aún no hay vehículos del CC reportados en la mañana. Si nadie del CC llevó carro, los 21 cupos amarillos disponibles dependen de la ocupacion de vehiculos de personal de otras áreas.`;
+        desc.innerHTML = `Aún no hay vehículos del CC reportados en la mañana. Si nadie del CC llevó carro, los ${TOTAL_PARKING_SLOTS} cupos amarillos disponibles dependen de la ocupacion de vehiculos de personal de otras áreas.`;
       } else if (pmPending === 0) {
         card.className = 'bg-white rounded-2xl p-5 shadow-sm border-2 border-emerald-300 flex flex-col justify-between transition-colors';
         dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse-soft';
@@ -5784,7 +5784,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
     function renderActiveLists() {
       // 1. Lista Turno Mañana
       const amContainer = document.getElementById('am-active-list');
-      document.getElementById('am-list-badge').textContent = `${state.amParked.length} / 21 Cupos`;
+      document.getElementById('am-list-badge').textContent = `${state.amParked.length} / ${TOTAL_PARKING_SLOTS} Cupos`;
 
       if (state.amParked.length === 0) {
         amContainer.innerHTML = `
@@ -5960,29 +5960,31 @@ function renderNightToMorningHandoff(activeDayLabel) {
 
     // Posición de cada cupo sobre plano-fondo.svg: [izquierda, arriba, ancho, alto] en %
     const PLANO_CUPOS = {
-      '1': [40.87, 9.28, 5.5, 24.13],
-      '2': [48.5, 9.28, 5.5, 24.13],
-      '3': [54.26, 9.28, 5.5, 24.13],
-      '4': [60.02, 9.28, 5.5, 24.13],
-      '5': [65.78, 9.28, 5.5, 24.13],
-      '6': [73.4, 9.28, 5.5, 24.13],
-      '7': [79.16, 9.28, 5.5, 24.13],
-      '8': [84.92, 9.28, 5.5, 24.13],
-      '9': [85.42, 38.17, 9.82, 13.23],
-      '10': [85.42, 52.2, 9.82, 12.99],
-      '20': [4.5, 6.03, 6.05, 14.15],
-      '18': [10.75, 6.03, 6.05, 14.15],
-      '21': [4.5, 20.77, 6.05, 14.04],
-      '19': [10.75, 20.77, 6.05, 14.04],
-      '16': [19.18, 69.14, 5.89, 12.76],
-      '14': [25.28, 69.14, 5.74, 12.76],
-      '17': [19.18, 82.48, 5.89, 12.88],
-      '15': [25.28, 82.48, 5.74, 12.88],
-      '13': [58.22, 69.14, 6.15, 20.88],
-      '12': [66.75, 69.14, 6.15, 20.88],
-      '11': [73.16, 69.14, 6.1, 20.88],
-      'CC #1': [5.79, 69.14, 5.89, 26.22],
-      'CC #2': [11.94, 69.14, 5.84, 26.22]
+      '1': [40.87, 17.15, 5.5, 18.77],
+      '2': [48.5, 17.15, 5.5, 18.77],
+      '3': [54.26, 17.15, 5.5, 18.77],
+      '4': [60.02, 17.15, 5.5, 18.77],
+      '5': [65.78, 17.15, 5.5, 18.77],
+      '6': [73.4, 17.15, 5.5, 18.77],
+      '7': [79.16, 17.15, 5.5, 18.77],
+      '8': [84.92, 17.15, 5.5, 18.77],
+      '9': [85.42, 39.62, 9.82, 10.29],
+      '10': [85.42, 50.54, 9.82, 10.11],
+      '20': [4.5, 6.86, 6.05, 13.72],
+      '18': [10.75, 6.86, 6.05, 13.72],
+      '21': [4.5, 23.19, 6.05, 13.72],
+      '19': [10.75, 23.19, 6.05, 13.72],
+      '24': [5.79, 63.72, 5.89, 13.54],
+      '25': [5.79, 80.14, 5.89, 13.54],
+      '16': [19.18, 63.72, 5.89, 13.54],
+      '14': [25.28, 63.72, 5.74, 13.54],
+      '17': [19.18, 80.14, 5.89, 13.54],
+      '15': [25.28, 80.14, 5.74, 13.54],
+      '13': [58.22, 63.72, 6.15, 16.25],
+      '12': [66.75, 63.72, 6.15, 16.25],
+      '11': [73.16, 63.72, 6.1, 16.25],
+      'CC #1': [11.94, 63.72, 5.84, 15.97],
+      'CC #2': [11.94, 80.14, 5.84, 16.06]
     };
     const PLANO_TEXTOS = {
       WAITING: { estado: 'En espera', boton: 'Verde / Rojo' },
@@ -6041,7 +6043,7 @@ function renderNightToMorningHandoff(activeDayLabel) {
 
       const cuposEl = document.getElementById('plano-cupos');
       if (cuposEl) {
-        const slots = Array.from({ length: TOTAL_PARKING_SLOTS }, (_, i) => renderSlotCard(i + 1, getSlotOccupants(i + 1)[0]));
+        const slots = PARKING_SLOT_NUMBERS.map(n => renderSlotCard(n, getSlotOccupants(n)[0]));
         const exclusives = Object.keys(CC_EXCLUSIVE_NUMBERS).map(renderExclusiveCcSlot);
         cuposEl.innerHTML = slots.concat(exclusives).join('');
       }
