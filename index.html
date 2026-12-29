@@ -1369,6 +1369,14 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     >
       Abrir vista TV
     </button>
+    <button
+      type="button"
+      id="btn-restore-day"
+      onclick="restoreDayFromExcel()"
+      title="Quita los cambios de operador del día que estás consultando"
+      class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100"
+      hidden
+    ></button>
   </div>
   </div>
   </div>
@@ -2671,6 +2679,7 @@ function getExcelRowPalette(zoneName) {
       if (!activeDayLabel) {
         activeDayLabel = findScheduleDayLabel(dayLabels, dateInput?.value || getTodayDateKey());
       }
+      renderRestoreDayButton();
 
       if (badge) {
         badge.className = `px-3 py-1 rounded-full text-xs font-extrabold w-fit ${activeDayLabel ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`;
@@ -3801,6 +3810,36 @@ async function submitSharedOverride(ctx, cells, doneMessage) {
   }
   if (__opPickerCtx === ctx) closeOpPicker();
   showToast(doneMessage, 'success');
+}
+
+// El botón solo aparece si el día consultado tiene cambios compartidos
+function renderRestoreDayButton() {
+  const btn = document.getElementById('btn-restore-day');
+  const count = isPinEnabled() ? Object.keys(sharedOverrides[getSelectedScheduleDateKey()] || {}).length : 0;
+  btn.hidden = !count;
+  btn.textContent = `Volver al Excel (${count})`;
+}
+
+// Quita todos los cambios de operador del día consultado; los demás días no se tocan
+async function restoreDayFromExcel() {
+  const dateKey = getSelectedScheduleDateKey();
+  closeOpPicker();
+  if (!await requirePin('Se necesita para quitar los cambios de operador.')) return;
+  await syncOverridesFromFirebase();
+  const cells = Object.values(sharedOverrides[dateKey] || {});
+  if (!cells.length) {
+    showToast('Ese día ya no tiene cambios de operador.', 'info');
+    return;
+  }
+  const byShift = Object.keys(OP_SHIFT_PROPS)
+    .map(sh => ({ title: sh, text: listZones(cells.filter(o => o.shift === sh).map(o => o.zone)) }))
+    .filter(p => p.text);
+  const day = findScheduleDayLabel(state.weeklySchedule?.dayLabels, dateKey) || dateKey;
+  const confirmed = await askChoice(`¿Quitar los cambios de operador del ${day}? Estas zonas vuelven a como están en el Excel:`, byShift, [
+    { label: 'Volver al Excel', value: true }
+  ]);
+  if (!confirmed) return;
+  await submitSharedOverride({ dateKey }, cells.map(({ zone, shift }) => ({ zone, shift, person: null })), 'El día volvió a lo que dice el Excel.');
 }
 
 async function restoreOpOverride() {
