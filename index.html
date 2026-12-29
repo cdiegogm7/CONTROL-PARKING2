@@ -51,6 +51,8 @@
       font-weight: 600;
     }
 
+    .tab-icon-zonas { height: 2rem; width: auto; flex-shrink: 0; }
+
     /* Directorio: las tablas de carros y motos alinean sus columnas */
     .dir-search { flex: 1 1 260px; }
     .dir-section { scroll-margin-top: 1rem; }
@@ -687,17 +689,17 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         <i data-lucide="bike" class="w-4 h-4"></i>
         <span>REGISTRO RÁPIDO MOTOS</span>
       </button>
+      <button onclick="switchTab('sync')" id="tab-btn-sync" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
+        <img src="icono-zonas.png" alt="" class="tab-icon-zonas" />
+        <span>PROGRAMACION DE ZONAS</span>
+      </button>
       <button onclick="switchTab('map')" id="tab-btn-map" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
         <i data-lucide="layout-grid" class="w-4 h-4"></i>
         <span>PLANO ZONA PARQUEADEROS</span>
       </button>
       <button onclick="switchTab('directory')" id="tab-btn-directory" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
         <i data-lucide="users" class="w-4 h-4"></i>
-        <span>DIRECTORIO CARROS Y MOTOS (<span id="dir-count-badge">73</span>)</span>
-      </button>
-      <button onclick="switchTab('sync')" id="tab-btn-sync" class="tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
-        <i data-lucide="cloud" class="w-4 h-4"></i>
-        <span>PROGRAMACION DE ZONAS</span>
+        <span>DIRECTORIO VEHICULOS Y MOTOS (<span id="dir-count-badge">73</span>)</span>
       </button>
     </nav>
 
