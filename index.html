@@ -212,6 +212,17 @@
 #pin-modal button { padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; background: #f1f5f9; color: #334155; }
 #pin-modal #pin-ok { background: #1d4ed8; color: #fff; }
 #pin-modal button:disabled { opacity: .6; }
+#sync-panel { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .6); }
+#sync-panel[hidden] { display: none; }
+#sync-panel .sync-card { width: 100%; max-width: 440px; padding: 22px; border-radius: 16px; background: #fff; color: #334155; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35); }
+#sync-panel h3 { font-size: 17px; font-weight: 800; color: #0f172a; }
+#sync-panel p { margin-top: 6px; font-size: 13px; }
+#sync-panel label { display: block; margin-top: 14px; font-size: 12px; font-weight: 700; }
+#sync-panel input { width: 100%; margin-top: 4px; padding: 9px 12px; border: 1px solid #94a3b8; border-radius: 10px; font-size: 13px; color: #0f172a; }
+#sync-panel input:focus { outline: 2px solid #1d4ed8; outline-offset: 1px; }
+#sync-panel .sync-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#sync-panel button { padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; background: #f1f5f9; color: #334155; }
+#sync-panel .sync-connect { background: #047857; color: #fff; }
 #pin-status { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 10px 20px rgba(0, 0, 0, .25); }
 #pin-status button { padding: 5px 10px; border-radius: 8px; background: #fff; color: #0f172a; font-weight: 700; }
 #choice-modal { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .6); }
@@ -440,6 +451,22 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     </div>
   </div>
 
+  <!-- Conexión a la base en vivo: se abre desde el indicador del encabezado -->
+  <div id="sync-panel" role="dialog" aria-modal="true" aria-labelledby="sync-panel-title" hidden>
+    <div class="sync-card">
+      <h3 id="sync-panel-title">Conexión a la base en vivo</h3>
+      <p>Estado: <strong id="sync-panel-status">Modo Local</strong></p>
+      <label for="firebase-url-input">Dirección de la base (Firebase)</label>
+      <input type="url" id="firebase-url-input" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" />
+      <p>En modo local, lo que registres se queda solo en este equipo.</p>
+      <div class="sync-actions">
+        <button type="button" onclick="disconnectFirebase()">Usar Modo Local</button>
+        <button type="button" class="sync-connect" onclick="saveFirebaseConfig()">Conectar</button>
+        <button type="button" onclick="closeSyncPanel()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
     <div class="pin-card">
       <h3 id="pin-title">PIN de programación</h3>
@@ -583,7 +610,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           </div>
 
           <!-- Estado de Sincronización -->
-          <button onclick="switchTab('sync')" id="sync-status-pill" class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 flex items-center gap-2 text-xs font-semibold transition">
+          <button type="button" onclick="openSyncPanel()" id="sync-status-pill" title="Ver la conexión a la base en vivo" class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 flex items-center gap-2 text-xs font-semibold transition">
             <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
             <span id="sync-label" class="text-slate-200">Modo Local</span>
           </button>
@@ -750,33 +777,6 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
             </button>
           </div>
           
-          <!-- Programación Semanal de Zonas (Excel) -->
-          <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
-                <span>Programación Semanal Zonas (Excel)</span>
-              </span>
-              <span id="schedule-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                Sin archivo
-              </span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <label class="flex-1 cursor-pointer">
-                <input type="file" id="weekly-schedule-file" accept=".xlsx,.xls" class="sr-only" />
-                <div class="w-full px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 transition">
-                  <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
-                  <span id="weekly-schedule-label">Cargar Excel de la semana</span>
-                </div>
-              </label>
-            </div>
-            <p id="schedule-summary-text" class="text-[11px] text-slate-500">
-              Sube el horario semanal para mostrar automáticamente la zona asignada de cada operador en el día y turno.
-            </p>
-            <div id="schedule-weeks-list"></div>
-          </div>
-
           <form id="checkin-form" class="space-y-4">
             <!-- Buscador / Selector de Operador o Placa -->
             <div class="relative">
@@ -1495,44 +1495,32 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   </div>
 </div>
 
-          <!-- Tarjeta Conexión Firebase Realtime Database -->
-          <div class="min-w-0 w-full h-full bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex items-center gap-3">
-            <div class="p-3 rounded-xl bg-amber-100 text-amber-600">
-              <i data-lucide="database" class="w-6 h-6"></i>
+          <!-- Programación Semanal de Zonas (Excel) -->
+          <div id="weekly-schedule-card" class="min-w-0 w-full h-full bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>Programación Semanal Zonas (Excel)</span>
+              </span>
+              <span id="schedule-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                Sin archivo
+              </span>
             </div>
-            <div>
-              <h3 class="text-lg font-bold text-slate-900">Sincronización Compartida en Vivo</h3>
-              <p class="text-xs text-slate-500">Para que todos los operadores vean los mismos cupos desde sus celulares</p>
-            </div>
-          </div>
 
-          <p class="text-sm text-slate-600 leading-relaxed">
-            Por defecto, la app guarda los datos en tu navegador (<strong>Modo Local</strong>). Para compartir información con los compañeros del turno de mañana y tarde, pega aquí la URL de una base de datos gratuita de <strong>Firebase Realtime Database que te comparte el administrador</strong>:
-          </p>
-
-          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              
-              URL de Firebase Realtime Database
-            </label>
-            <input 
-              type="url" 
-              id="firebase-url-input" 
-              placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" 
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <div class="flex flex-wrap gap-2 pt-1">
-              <button onclick="saveFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5">
-                <i data-lucide="link" class="w-4 h-4"></i>
-                <span>Conectar Base en Vivo</span>
-              </button>
-              <button onclick="disconnectFirebase()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">
-                Usar Modo Local
-              </button>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 cursor-pointer">
+                <input type="file" id="weekly-schedule-file" accept=".xlsx,.xls" class="sr-only" />
+                <div class="w-full px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+                  <span id="weekly-schedule-label">Cargar Excel de la semana</span>
+                </div>
+              </label>
             </div>
+            <p id="schedule-summary-text" class="text-[11px] text-slate-500">
+              Sube el horario semanal para mostrar automáticamente la zona asignada de cada operador en el día y turno.
+            </p>
+            <div id="schedule-weeks-list"></div>
           </div>
-        </div>
         </div>
 
         <!-- Plano Interactivo de Consolas (Solo Programación de Zonas) -->
@@ -2815,8 +2803,8 @@ function getExcelRowPalette(zoneName) {
           <div class="p-8 text-center text-sm text-slate-700">
             <p class="font-extrabold text-amber-800">El Excel cargado no incluye el ${d}/${m}/${y}.</p>
             <p class="mt-1 text-xs text-slate-500">
-              Va de <strong>${escapeHtml(describeScheduleRange(dayLabels))}</strong>. Carga el Excel de esa semana desde
-              <strong>Registro Rápido Vehículos</strong> o elige un día en <strong>Día en el Excel</strong>.
+              Va de <strong>${escapeHtml(describeScheduleRange(dayLabels))}</strong>. Carga el Excel de esa semana en
+              <strong>Programación Semanal Zonas (Excel)</strong>, en esta misma pestaña, o elige un día en <strong>Día en el Excel</strong>.
             </p>
           </div>
         `;
@@ -4132,6 +4120,22 @@ document.addEventListener('click', (e) => {
         dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
         label.textContent = labelText || 'Modo Local';
       }
+      document.getElementById('sync-panel-status').textContent = label.textContent;
+    }
+
+    function openSyncPanel() {
+      const panel = document.getElementById('sync-panel');
+      document.getElementById('sync-panel-status').textContent = document.getElementById('sync-label').textContent;
+      document.getElementById('firebase-url-input').value = state.firebaseUrl || '';
+      panel.hidden = false;
+      panel.querySelector('.sync-actions button:last-child').focus();
+      panel.onclick = e => { if (e.target === panel) closeSyncPanel(); };
+      panel.onkeydown = e => { if (e.key === 'Escape') closeSyncPanel(); };
+    }
+
+    function closeSyncPanel() {
+      document.getElementById('sync-panel').hidden = true;
+      document.getElementById('sync-status-pill').focus();
     }
 
     async function saveFirebaseConfig() {
