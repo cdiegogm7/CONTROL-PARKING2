@@ -120,72 +120,80 @@
     border-radius: 0;
   }
 
-  #console-map-section .cons-pin.is-afternoon-dual {
-  background: rgba(185, 28, 28, 0.94);
-  border-color: #fecaca;
-  color: #ffffff;
+/* Plano interactivo de consolas: claro en la pestaña, oscuro en pantalla completa */
+#console-map-section { --bg:#fff; --ink:#0f172a; --mut:#475569; --floor:#edf1f6; --wall:#94a3b8; --room:#dfe6ee; --desk:#fff; --ghost:#dbe2ea; --side:#8492a6; --pill:#fff; --line:#cbd5e1; --ctl:#f1f5f9; --on:#1f3864; --onink:#fff; --scr:#1787e0; background:var(--bg); color:var(--ink); border:1px solid #e2e8f0; border-radius:16px; padding:16px; font-size:14px; line-height:1.4; }
+#console-map-section.cm-dark { --bg:#0b1220; --ink:#e8eef7; --mut:#a3b1c6; --floor:#111b2e; --wall:#44546e; --room:#18253c; --desk:#1c2a44; --ghost:#1a2740; --side:#060b15; --pill:#0b1424; --line:#33445f; --ctl:#1a2740; --on:#7cc4ff; --onink:#06121f; --scr:#59d0ff; color-scheme:dark; }
+#console-map-section button, #console-map-section input { font:600 13px Inter,system-ui,sans-serif; color:var(--ink); background:var(--ctl); border:1px solid var(--line); border-radius:9px; min-height:40px; padding:0 13px; }
+#console-map-section button { cursor:pointer; }
+#console-map-section button:disabled { opacity:.45; cursor:not-allowed; }
+#console-map-section button:focus-visible, #console-map-section input:focus-visible { outline:3px solid #38a3ff; outline-offset:2px; }
+#console-map-section [aria-pressed=true] { background:var(--on); color:var(--onink); border-color:var(--on); }
+.cm-head { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-bottom:12px; }
+.cm-title { flex:1 1 240px; }
+#console-map-section h3 { font-size:18px; font-weight:800; line-height:1.2; }
+#cm-summary { color:var(--mut); font-size:13px; }
+.cm-group { display:flex; flex-wrap:wrap; gap:6px; }
+.cm-tools { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+#console-map-section #cm-search { flex:0 1 200px; font-weight:500; }
+.cm-zone { display:inline-flex; align-items:center; gap:7px; }
+.cm-zone i, .cm-op i { width:12px; height:12px; border-radius:4px; background:var(--c); flex:none; }
+#cm-clock { display:none; font-size:28px; font-weight:800; font-variant-numeric:tabular-nums; }
+#cm-stage { position:relative; }
+#cm-scroll { overflow-x:auto; border-radius:14px; background:var(--floor); border:1px solid var(--line); }
+#cm-svg { display:block; width:100%; min-width:1060px; height:auto; user-select:none; -webkit-user-select:none; }
+#cm-svg text { font-family:Inter,system-ui,sans-serif; }
+#cm-svg .wall{fill:none;stroke:var(--wall);stroke-width:7}#cm-svg .room{fill:var(--room);stroke:var(--wall);stroke-width:4}
+#cm-svg .rt{fill:var(--mut);font-size:21px;font-weight:600}
+#cm-svg .ghost{fill:var(--ghost);stroke:var(--wall);stroke-width:2}
+#cm-svg .con,#cm-svg .per{cursor:pointer;transition:opacity .25s}#cm-svg .con:focus,#cm-svg .per:focus{outline:none}
+#cm-svg .con .side{fill:var(--side)}#cm-svg .con .base{fill:var(--desk)}
+/* Tinte con fill-opacity y no color-mix, que falta en navegadores de televisor antiguos */
+#cm-svg .con .top{fill:var(--c);fill-opacity:0;stroke:var(--c);stroke-width:5;transition:fill-opacity .25s}
+#cm-svg .con.busy .top{fill-opacity:.22}
+#cm-svg .con .scr{fill:none;stroke:#334155;stroke-width:9}#cm-svg .con.busy .scr{stroke:var(--scr)}
+#console-map-section.cm-dark .con.busy .scr{filter:drop-shadow(0 0 7px #59d0ff)}
+#cm-svg .con .no{font-size:40px;font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+#cm-svg .con:hover .top,#cm-svg .con:focus-visible .top,#cm-svg .con.sel .top{fill-opacity:.55;stroke-width:9}
+#cm-svg .per rect{fill:var(--pill);stroke:var(--c);stroke-width:3}#cm-svg .per text{font-size:23px;font-weight:700;fill:var(--ink);dominant-baseline:central}
+#cm-svg .per:hover rect,#cm-svg .per:focus-visible rect,#cm-svg .per.sel rect{fill:var(--c)}#cm-svg .per:hover text,#cm-svg .per:focus-visible text,#cm-svg .per.sel text{fill:#fff}
+#cm-svg .bod{fill:var(--c)}#cm-svg .hd{fill:#f2c9a5;stroke:#5b4636;stroke-width:2}
+#cm-svg .free{fill:none;stroke:var(--wall);stroke-width:3;stroke-dasharray:5 5}
+#cm-svg .dim{opacity:.16}#cm-svg .link{fill:none;stroke:var(--ink);stroke-width:5;stroke-dasharray:3 13;stroke-linecap:round;animation:cm-link 1s linear infinite}
+@keyframes cm-link{to{stroke-dashoffset:-16}}
+#cm-panel { position:absolute; left:12px; bottom:12px; width:min(410px,calc(100% - 24px)); background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:0 14px 34px rgba(0,0,0,.33); }
+#cm-panel.cm-right { left:auto; right:12px; }
+#cm-panel.cm-below { position:relative; left:0; bottom:0; width:auto; margin-top:10px; box-shadow:none; }
+#cm-panel[hidden] { display:none; }
+#cm-panel h4 { margin-right:44px; font-size:17px; font-weight:800; }
+#cm-panel p { margin-bottom:8px; color:var(--mut); font-size:13px; }
+#console-map-section #cm-close { position:absolute; right:6px; top:6px; width:40px; padding:0; font-size:20px; border:0; background:none; }
+#cm-panel table { width:100%; border-collapse:collapse; font-size:12.5px; }
+#cm-panel th, #cm-panel td { text-align:left; padding:5px 4px; border-top:1px solid var(--line); vertical-align:top; }
+#cm-panel th { font-weight:600; color:var(--mut); }
+#cm-panel .cm-now { background:rgba(59,130,246,.18); font-weight:700; color:var(--ink); }
+#cm-panel small { display:block; color:var(--mut); font-size:12px; }
+#cm-people-title { font-size:15px; font-weight:800; margin:16px 0 8px; }
+#cm-people-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; }
+#console-map-section .cm-op { display:grid; grid-template-columns:auto 1fr; gap:0 9px; align-items:center; text-align:left; padding:6px 12px; }
+.cm-op small { grid-column:2; font-weight:400; opacity:.8; font-size:12px; }
+body.cm-open { overflow:hidden; }
+body.cm-open #console-map-section { position:fixed; inset:0; z-index:100; margin:0; border:0; border-radius:0; padding:1vh 14px; display:flex; flex-direction:column; }
+body.cm-open .cm-tools, body.cm-open #cm-people { display:none; }
+body.cm-open #cm-clock { display:block; }
+body.cm-open #console-map-section h3 { font-size:28px; }
+body.cm-open #cm-summary { font-size:16px; }
+body.cm-open #cm-stage { flex:1; min-height:0; }
+body.cm-open #cm-scroll { height:100%; }
+body.cm-open #cm-svg { height:100%; min-width:0; }
+@media (max-width:640px) {
+  #cm-panel, #cm-panel.cm-right { position:relative; left:0; right:0; bottom:0; width:auto; margin-top:10px; box-shadow:none; }
+  #cm-zones { flex-wrap:nowrap; overflow-x:auto; width:100%; }
+  #cm-zones button { flex:none; }
+  #cm-people-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.cm-open #cm-svg { width:auto; }
 }
+@media (prefers-reduced-motion:reduce) { #console-map-section * { animation:none !important; transition:none !important; } }
 
-#console-map-section .cons-pin.is-dual-left {
-  transform: translate(calc(-50% - 34px), -50%);
-}
-
-#console-map-section .cons-pin.is-dual-right {
-  transform: translate(calc(-50% + 34px), -50%);
-}
-
-#console-map-section .cons-pin.is-dual-offset {
-  transform: translate(
-    calc(-50% + var(--dual-dx, 0px)),
-    calc(-50% + var(--dual-dy, 0px))
-  );
-}    
-    
-   /* Estilos del Mapa Interactivo de Consolas */
-#console-map-section .cons-pin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  background: rgba(15, 23, 42, 0.92);
-  color: #ffffff;
-  border: 1px solid #38bdf8;
-  border-radius: 6px;
-  padding: 2px 5px;
-  min-width: 44px;
-  max-width: 78px;
-  text-align: center;
-  line-height: 1.08;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
-  transition: transform 0.12s ease, background-color 0.12s ease;
-  z-index: 10;
-}
-#console-map-section .cons-pin:hover,
-#console-map-section .cons-pin.is-active {
-  transform: translate(-50%, -50%) scale(1.1);
-  background: #1d4ed8;
-  border-color: #bae6fd;
-  z-index: 20;
-}
-#console-map-section .cons-pin.is-empty {
-  background: rgba(100, 116, 139, 0.55);
-  border-color: #cbd5e1;
-  opacity: 0.72;
-}
-#console-map-section .pin-top {
-  display: block;
-  font-size: 9px;
-  font-weight: 900;
-  color: #7dd3fc;
-}
-#console-map-section .pin-name {
-  display: block;
-  font-size: 8px;
-  font-weight: 700;
-  color: #f8fafc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 /* Vista para el televisor de la sala: ocupa toda la pantalla y ajusta la letra al número de filas */
 #tv-view {
   position: fixed;
@@ -624,10 +632,6 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           <button onclick="promptResetDay()" title="Limpiar registros del día" class="bg-slate-800 hover:bg-rose-600/90 text-slate-200 hover:text-white border border-slate-700 hover:border-rose-500 text-xs font-semibold px-3 py-2.5 rounded-xl flex items-center gap-1.5 transition">
             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             <span class="hidden md:inline">Nueva Jornada</span>
-          </button>
-          <button id="btn-calibrate-pins" onclick="handleCalibrateButtonClick()" type="button" title="Activar o salir del modo calibración de pines" class="bg-slate-800 hover:bg-amber-500/20 text-slate-200 hover:text-amber-200 border border-slate-700 hover:border-amber-400 text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-          <span id="btn-calibrate-pins-label">Calibrar pines</span>
           </button>
         </div>
 
@@ -1521,47 +1525,28 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           </div>
         </div>
 
-        <!-- Plano Interactivo de Consolas (Solo Programación de Zonas) -->
-        <div id="console-map-section" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div>
-              <h3 class="text-sm sm:text-base font-bold text-slate-900">
-                Mapa de Consolas por Zonas (1–18)
-              </h3>
-              <p class="text-[11px] text-slate-500">
-                Iniciales y nombre según el día y turno activos (sin lecturas extra a Firebase).
-              </p>
+        <!-- Plano interactivo de consolas (solo Programación de Zonas). Se dibuja en consoleMap -->
+        <div id="console-map-section">
+          <div class="cm-head">
+            <div class="cm-title">
+              <h3>Plano de consolas</h3>
+              <p id="cm-summary"></p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <label for="map-shift-select" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                Turno
-              </label>
-              <select
-                id="map-shift-select"
-                onchange="renderConsoleMapFromSchedule()"
-                class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="morning">Mañana</option>
-                <option value="afternoon">Tarde</option>
-                <option value="morning_afternoon">Mañana + Tarde</option>
-                <option value="night">Noche</option>
-              </select>
-            </div>
+            <span id="cm-clock"></span>
+            <div class="cm-group" id="cm-shifts" role="group" aria-label="Turno"></div>
+            <button type="button" id="cm-full">Pantalla completa</button>
           </div>
-
-          <div class="relative w-full max-h-[300px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
-            <div id="console-map-canvas" class="relative inline-block max-w-full">
-              <img
-                src="CONSOLAS_CC1.jpeg"
-                alt="Distribución de consolas del Control Center"
-                class="max-h-[300px] w-auto max-w-full object-contain block select-none opacity-35 grayscale contrast-75"
-              />
-              <div id="console-map-pins" class="absolute inset-0"></div>
-            </div>
+          <div class="cm-tools">
+            <input type="search" id="cm-search" placeholder="Buscar operador" aria-label="Buscar operador en el plano" autocomplete="off" />
+            <div class="cm-group" id="cm-zones" role="group" aria-label="Filtrar por zona"></div>
           </div>
-
-          <div id="console-map-detail" class="text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-            Toca o haz clic en una consola (1–18) para ver su zona y los operadores de Mañana, Tarde y Noche.
+          <div id="cm-stage">
+            <div id="cm-scroll"><svg id="cm-svg" viewBox="0 0 2420 1260" role="group" aria-label="Plano de consolas"></svg></div>
+            <div id="cm-panel" aria-live="polite" hidden></div>
+          </div>
+          <div id="cm-people">
+            <h4 id="cm-people-title"></h4>
+            <div id="cm-people-list"></div>
           </div>
         </div>
     </section>
@@ -2633,6 +2618,7 @@ function getExcelRowPalette(zoneName) {
       const schedule = state.weeklySchedule;
       if (!schedule || (!schedule.dailyRowsByDay && !schedule.byDayShift)) {
         if (badge) badge.textContent = 'Sin programación';
+        renderConsoleMapFromSchedule();
         container.innerHTML = `
           <div class="p-8 text-center text-xs text-slate-500">
             No hay programación semanal cargada. Súbela desde <strong>Registro Rápido Vehículos</strong>.
@@ -2661,6 +2647,7 @@ function getExcelRowPalette(zoneName) {
         activeDayLabel = findScheduleDayLabel(dayLabels, dateInput?.value || getTodayDateKey());
       }
       renderRestoreDayButton();
+      renderConsoleMapFromSchedule();
 
       if (badge) {
         badge.className = `px-3 py-1 rounded-full text-xs font-extrabold w-fit ${activeDayLabel ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`;
@@ -2798,7 +2785,6 @@ function getExcelRowPalette(zoneName) {
           </div>
         `;
         window.__lastDailyRows = [];
-        renderConsoleMapFromSchedule([]);
         renderHandoff1330FromSchedule('');
         renderNightToMorningHandoff('');
         return;
@@ -2951,7 +2937,6 @@ function getExcelRowPalette(zoneName) {
         </table>
       `;
       window.__lastDailyRows = rows;
-       renderConsoleMapFromSchedule(rows);
        renderHandoff1330FromSchedule(activeDayLabel);
        renderNightToMorningHandoff(activeDayLabel);
        switchHandoffTab(getActiveHandoffTab());
@@ -6289,173 +6274,11 @@ function renderNightToMorningHandoff(activeDayLabel) {
   'FELIPE MARTINEZ': 'JFM'
 };
 
-const CONSOLE_ZONES_MAP = {
-  1:  { top: 73,   left: 62.6, zone: 'OPERADOR FLEXIBLE' },
-  2:  { top: 60.1, left: 64.4, zone: 'INTEGRADOR' },
-  3:  { top: 40,   left: 61.9, zone: 'RURAL-ORI-NORTE' },
-  4:  { top: 82,   left: 73,   zone: 'RURAL-ORI-SUR' },
-  5:  { top: 69,   left: 74,   zone: 'MAGDALENA' },
-  6:  { top: 56,   left: 74,   zone: 'PRIMER IMPACTO AT' },
-  7:  { top: 43,   left: 73,   zone: 'PRIMER IMPACTO' },
-  8:  { top: 81.7, left: 81.6, zone: 'RURAL-OCCI-SUR' },
-  9:  { top: 62.8, left: 85.3, zone: 'RURAL-OCCI-NORTE' },
-  10: { top: 54,   left: 85.9, zone: 'COORDINADOR' },
-  11: { top: 34.6, left: 81.6, zone: 'ALTA TENSIÓN' },
-  12: { top: 35.2, left: 92.2, zone: 'METRO-NOR-ORI' },
-  13: { top: 18,   left: 84.3, zone: 'METRO-NOR-OCCI' },
-  14: { top: 11.5, left: 58.5, zone: 'METRO-CEN-OCCI' },
-  15: { top: 11.8, left: 69.3, zone: 'METRO-CEN-ORI' },
-  16: { top: 46.7, left: 24.2, zone: 'INTEGRADOR DE SEGUIMIENTO' },
-  17: { top: 36.3, left: 27.7, zone: 'METRO-SUR-ORI' },
-  18: { top: 42.6, left: 36.2, zone: 'METRO-SUR-OCCI' }
-};
-
-const CALIB_PIN_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
-const CALIB_PIN_SESSION = storageKey('cc_calib_pin_ok_v1');
-let calibrationModeActive = false;
-let calibrationDragBound = false;
-
-async function hashPinSha256(pin) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function isCalibrationUnlocked() {
-  return sessionStorage.getItem(CALIB_PIN_SESSION) === '1';
-}
-
-function exportConsoleZonesMap() {
-  const output = `const CONSOLE_ZONES_MAP = ${JSON.stringify(CONSOLE_ZONES_MAP, null, 2)};`;
-  console.log(output);
-  navigator.clipboard?.writeText(output).catch(() => {});
-  alert('Coordenadas copiadas al portapapeles (y mostradas en Console).');
-}
-
-function enableConsolePinDragging() {
-  const mapEl =
-    document.getElementById('console-map-pins')?.parentElement ||
-    document.querySelector('#console-map-container, .console-map-container, [data-console-map]') ||
-    document.querySelector('img[src*="CONSOLAS_CC1_2"]')?.parentElement;
-  if (!mapEl) return;
-
-  if (!calibrationDragBound) {
-    let activePin = null;
-    let activeId = null;
-
-    mapEl.addEventListener('pointerdown', (e) => {
-      if (!calibrationModeActive || !isCalibrationUnlocked()) return;
-      const pin = e.target.closest('[data-console], [data-pin], .console-pin');
-      if (!pin || !mapEl.contains(pin)) return;
-
-      activePin = pin;
-      activeId = String(pin.dataset.console || pin.dataset.pin || '').trim();
-      if (!activeId || !CONSOLE_ZONES_MAP[activeId]) return;
-
-      e.preventDefault();
-      pin.setPointerCapture?.(e.pointerId);
-    });
-
-    mapEl.addEventListener('pointermove', (e) => {
-      if (!activePin || !activeId || !calibrationModeActive) return;
-      const rect = mapEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-
-      const left = Math.min(100, Math.max(0, Number((((e.clientX - rect.left) / rect.width) * 100).toFixed(1))));
-      const top = Math.min(100, Math.max(0, Number((((e.clientY - rect.top) / rect.height) * 100).toFixed(1))));
-
-      CONSOLE_ZONES_MAP[activeId].left = left;
-      CONSOLE_ZONES_MAP[activeId].top = top;
-      activePin.style.left = `${left}%`;
-      activePin.style.top = `${top}%`;
-    });
-
-    const releasePin = () => {
-      if (!activePin) return;
-      activePin = null;
-      activeId = null;
-    };
-
-    mapEl.addEventListener('pointerup', releasePin);
-    mapEl.addEventListener('pointercancel', releasePin);
-    calibrationDragBound = true;
-  }
-}
-
-function setCalibrationState(active) {
-  window.isCalibrating = Boolean(active);
-  calibrationModeActive = active;
-  const btn = document.getElementById('btn-calibrate-pins');
-  const label = document.getElementById('btn-calibrate-pins-label');
-  document.body.classList.toggle('calib-mode-active', active);
-
-  if (btn) {
-    btn.classList.toggle('ring-2', active);
-    btn.classList.toggle('ring-amber-400', active);
-    btn.classList.toggle('text-amber-200', active);
-  }
-  if (label) {
-    label.textContent = active ? 'Guardar y salir' : 'Calibrar pines';
-  }
-
-  if (active) {
-    enableConsolePinDragging();
-  }
-}
-
-async function handleCalibrateButtonClick() {
-  const legacyBtn = document.getElementById('btn-floating-calibrate-legacy');
-  const label = document.getElementById('btn-calibrate-pins-label');
-  const btn = document.getElementById('btn-calibrate-pins');
-
-  if (!legacyBtn) {
-    showToast?.('No se encontró el motor de calibración.', 'error');
-    return;
-  }
-
-  const isOpen = legacyBtn.textContent.trim() === 'Copiar JSON y salir';
-
-  if (!isOpen && !isCalibrationUnlocked()) {
-    const pin = window.prompt('Ingresa el PIN para calibrar pines:');
-    if (!pin) return;
-    const digest = await hashPinSha256(pin.trim());
-    if (digest !== CALIB_PIN_HASH) {
-      showToast?.('PIN incorrecto.', 'error');
-      return;
-    }
-    sessionStorage.setItem(CALIB_PIN_SESSION, '1');
-  }
-
-  legacyBtn.click();
-
-  const active = legacyBtn.textContent.trim() === 'Copiar JSON y salir';
-  calibrationModeActive = active;
-  window.isCalibrating = active;
-  document.body.classList.toggle('calib-mode-active', active);
-
-  if (btn) {
-    btn.classList.toggle('ring-2', active);
-    btn.classList.toggle('ring-amber-400', active);
-    btn.classList.toggle('text-amber-200', active);
-  }
-  if (label) {
-    label.textContent = active ? 'Guardar y salir' : 'Calibrar pines';
-  }
-  if (!active && typeof renderConsoleMapFromSchedule === 'function') {
-  renderConsoleMapFromSchedule();
-}
-}
-    
 function getOperatorInitials(name) {
   const key = normalizePersonKey(name);
   if (!key || key === '-' || key === '\u2013' || key === '\u2014') return '--';
   if (OPERATOR_INITIALS[key]) return OPERATOR_INITIALS[key];
   return key.split(' ').slice(0, 3).map(p => p[0]).join('');
-}
-
-function formatCompactOperatorName(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length || parts[0] === '-' || parts[0] === '\u2013' || parts[0] === '\u2014') return 'Libre'; 
-  return parts.length >= 2 ? `${parts[0]} ${parts[1][0]}.` : parts[0];
 }
 
 function parseConsoleNumbers(rawCons) {
@@ -6480,75 +6303,7 @@ function isWeekendDate(dateStr, dayLabel = '') {
   return day === 0 || day === 6;
 }   
 
-// Offsets extra (en px) SOLO para la vista dual "Mañana + Tarde"
-// dx: horizontal, dy: vertical (negativo sube, positivo baja)
-window.DUAL_MT_OFFSETS = {
-  "1": {
-    "morning": { "dx": 50, "dy": -10 },
-    "afternoon": { "dx": 50, "dy": -35 }
-  },
-  "3": {
-    "morning": { "dx": 30, "dy": -10 },
-    "afternoon": { "dx": 30, "dy": -35 }
-  },
-  "4": {
-    "morning": { "dx": 15, "dy": -26 },
-    "afternoon": { "dx": 12, "dy": 0 }
-  },
-  "5": {
-    "morning": { "dx": 40, "dy": -10 },
-    "afternoon": { "dx": 40, "dy": -40 }
-  },
-  "6": {
-    "morning": { "dx": 50, "dy": -10 },
-    "afternoon": { "dx": 50, "dy": -40 }
-  },
-  "7": {
-    "morning": { "dx": 30, "dy": -30 },
-    "afternoon": { "dx": 30, "dy": -55 }
-  },
-  "8": {
-    "morning": { "dx": 30, "dy": 0 },
-    "afternoon": { "dx": 40, "dy": -30 }
-  },
-  "9": {
-    "morning": { "dx": 40, "dy": 20 },
-    "afternoon": { "dx": 40, "dy": -4 }
-  },
-  "10": {
-    "morning": { "dx": 40, "dy": -10 },
-    "afternoon": { "dx": 40, "dy": -40 }
-  },
-  "11": {
-    "morning": { "dx": 30, "dy": -10 },
-    "afternoon": { "dx": 30, "dy": -40 }
-  },
-  "12": {
-    "morning": { "dx": 34, "dy": 0 },
-    "afternoon": { "dx": 30, "dy": -26 }
-  },
-  "14": {
-    "morning": { "dx": -50, "dy": 0 },
-    "afternoon": { "dx": 14, "dy": 0 }
-  },
-  "15": {
-    "morning": { "dx": 32, "dy": 0 },
-    "afternoon": { "dx": 100, "dy": 0 }
-  },
-  "17": {
-    "morning": { "dx": -46, "dy": 0 },
-    "afternoon": { "dx": 14, "dy": 0 }
-  },
-  "18": {
-    "morning": { "dx": 32, "dy": 0 },
-    "afternoon": { "dx": 92, "dy": 0 }
-  },
-  "default": {
-    "morning": { "dx": -34, "dy": 0 },
-    "afternoon": { "dx": 34, "dy": 0 }
-  }
-};
-
+// Filas que atienden desde la consola de su zona aunque el Excel ponga otra
 const FORCED_CONSOLE_BY_ROLE = {
   RURAL_OCC_SUR_FALLAS_PDL: 8,
   RURAL_OCC_NOR_FALLAS_PDL: 9,
@@ -6569,236 +6324,423 @@ function resolveConsoleForRow(row, slot, data, fallbackConsNum) {
   return Number(data?.console ?? data?.consola ?? row?.console ?? row?.consola ?? fallbackConsNum);
 }
 
-function isFallasPdlRow(row, data) {
-  const roleKey = getConsoleRowRole(row, data);
-  return roleKey.includes('FALLAS_PDL');
+// =====================================================================
+// PLANO INTERACTIVO DE CONSOLAS
+// Se dibuja en SVG con la programación del día y los cambios de operador.
+// En pantalla completa sigue solo el turno en curso.
+// =====================================================================
+function renderConsoleMapFromSchedule() {
+  window.consoleMap?.render();
 }
-    
-function renderConsoleMapFromSchedule(rowsArg) {
-  const pinsEl = document.getElementById('console-map-pins');
-  if (!pinsEl) return;
-  const selectedDate = document.getElementById('daily-schedule-date')?.value || '';
-  const selectedDayLabel = document.getElementById('daily-schedule-day-select')?.value || '';
-  const isCalibratingActive = Boolean(
-    window.isCalibrating ||
-    calibrationModeActive ||
-    document.body.classList.contains('is-calibrating') ||
-    document.body.classList.contains('calib-mode-active')
-  );
 
-  if (isWeekendDate(selectedDate, selectedDayLabel) && !isCalibratingActive) {
-    pinsEl.innerHTML = '';
-    pinsEl.style.display = 'none';
-    return;
+window.consoleMap = (() => {
+  const byId = id => document.getElementById(id);
+  const svg = byId('cm-svg');
+  if (!svg) return null;
+
+  const SHIFTS = [['morning', 'Mañana'], ['afternoon', 'Tarde'], ['night', 'Noche']];
+  // Familia de zonas según cómo empieza el nombre: gana la primera que coincida
+  const FAMILIES = [
+    ['METRO', 'Metro', '#1f6fd1'],
+    ['RURAL_OCC', 'Rural occidente', '#b86200'],
+    ['RURAL_ORI', 'Rural oriente', '#00857c'],
+    ['MAGDALENA', 'Magdalena', '#a62a86'],
+    ['ALTA_TENSION', 'Alta tensión', '#c00000'],
+    ['PRIMER_IMPACTO_AT', 'Primer impacto AT', '#833c00'],
+    ['PRIMER_IMPACTO', 'Primer impacto', '#4a7a2c'],
+    ['COORDINADOR', 'Coordinador', '#2b4fa0'],
+    ['OPERADOR_FLEXIBLE', 'Flexible', '#6b7280'],
+    ['INTEGRADOR', 'Integrador', '#6d4bc3'],
+    ['', 'Otras', '#64748b']
+  ];
+  // El Excel no trae consola para el integrador: su puesto fijo es la 2
+  const INTEGRATOR_CONSOLE = 2;
+  // Consolas de la otra sala: normalmente libres, aunque el Excel les ponga zonas
+  const RESERVE_CONSOLES = [16, 17, 18];
+
+  const zoneKey = zone => normalizePersonKey(zone).replace(/ /g, '_');
+  const familyOf = zone => FAMILIES.find(f => zoneKey(zone).startsWith(f[0]));
+  const activityOf = zone => TV_ACTIVITY_ROWS[zoneKey(zone)];
+  const titleCase = text => String(text).toLowerCase().replace(/(^|[ .])\S/g, c => c.toUpperCase());
+  const zoneName = zone => titleCase(zoneKey(zone).replace(/_(FALLAS_PDL|ESCALADAS)$/, '').replace(/_/g, ' '))
+    .replace('Tension', 'Tensión').replace(/ At$/, ' AT');
+  const zoneKind = zone => (/FALLAS_PDL$/.test(zoneKey(zone)) ? 'Fallas PDL' : /ESCALADAS$/.test(zoneKey(zone)) ? 'Escaladas' : '');
+  const personOf = cell => {
+    const name = String(cell?.person || '').replace(/\s+/g, ' ').trim();
+    return /^[-–—0]?$/.test(name) ? '' : name;
+  };
+  // Nombres largos: "LUIS FERNEY BLANCO" -> "LUIS FERNEY B."
+  const shortName = name => {
+    const parts = name.split(' ');
+    for (let i = parts.length - 1; i > 0 && parts.join(' ').length > 15; i--) parts[i] = `${parts[i][0]}.`;
+    return parts.join(' ').slice(0, 17);
+  };
+
+  // --- Geometría: cada fila de consolas es un arco (centro, ángulo inicial y paso en grados).
+  // side: 1 = sillas y nombres a la derecha, -1 = a la izquierda, 0 = arriba. 0 en nums = consola sin número.
+  const R_IN = 540;
+  const R_OUT = 625;
+  const ROWS = [
+    { cx: 435, cy: 800, from: 27, step: -18, side: 1, nums: [1, 2, 3] },
+    { cx: 815, cy: 800, from: 40, step: -20, side: 1, nums: [4, 5, 6, 7] },
+    { cx: 1195, cy: 800, from: 40, step: -20, side: 1, nums: [8, 9, 10, 11] },
+    { cx: 1535, cy: 710, from: -22, step: -19, side: 1, nums: [12, 13] },
+    { cx: 1310, cy: 845, from: -110, step: 20, side: 0, nums: [14, 15] },
+    { cx: 905, cy: 800, from: 220, step: -16, side: -1, nums: [17, 16, 0, 0, 0] },
+    { cx: 1255, cy: 800, from: 220, step: -16, side: -1, nums: [18, 0, 0, 0, 0] },
+    { cx: -425, cy: 965, from: 22, step: -14.6, side: 1, nums: [0, 0, 0] }
+  ];
+  const point = (row, r, deg) => [
+    +(row.cx + r * Math.cos(deg * Math.PI / 180)).toFixed(1),
+    +(row.cy + r * Math.sin(deg * Math.PI / 180)).toFixed(1)
+  ];
+  const places = {};
+  const unnumbered = [];
+  ROWS.forEach(row => row.nums.forEach((num, i) => {
+    const gap = Math.sign(row.step) * 0.5;
+    const a = row.from + row.step * i + gap;
+    const b = row.from + row.step * (i + 1) - gap;
+    const sweep = b > a ? 1 : 0;
+    const [p1, p2, p3, p4] = [point(row, R_OUT, a), point(row, R_OUT, b), point(row, R_IN, b), point(row, R_IN, a)];
+    const s1 = point(row, R_IN + 17, a + (b - a) * 0.16);
+    const s2 = point(row, R_IN + 17, a + (b - a) * 0.84);
+    const mid = (a + b) / 2;
+    const place = {
+      row, mid, span: Math.abs(b - a),
+      desk: `M${p1}A${R_OUT} ${R_OUT} 0 0 ${sweep} ${p2}L${p3}A${R_IN} ${R_IN} 0 0 ${1 - sweep} ${p4}Z`,
+      screen: `M${s1}A${R_IN + 17} ${R_IN + 17} 0 0 ${sweep} ${s2}`,
+      center: point(row, (R_IN + R_OUT) / 2 + 9, mid)
+    };
+    if (num) places[num] = place;
+    else unnumbered.push(place);
+  }));
+
+  const ROOM_SVG = `
+    <rect class="room" x="20" y="20" width="330" height="250"/>
+    <rect class="room" x="350" y="20" width="270" height="250"/>
+    <rect class="room" x="620" y="20" width="250" height="250"/>
+    <text class="rt" x="185" y="150" text-anchor="middle">Baños</text>
+    <text class="rt" x="485" y="150" text-anchor="middle">Sala de descanso</text>
+    <text class="rt" x="745" y="150" text-anchor="middle">Cafetería</text>
+    <path class="wall" d="M20 20H2400V1240H20ZM890 440V1140"/>
+    <text class="rt" x="40" y="1222">Ampliación</text>
+    <text class="rt" x="480" y="1222">Centro de Control</text>
+    <text class="rt" x="1080" y="1222">Antiguo Centro de Control</text>
+    ${unnumbered.map(p => `<path class="ghost" d="${p.desk}"/>`).join('')}`;
+
+  // --- Estado de la vista
+  let pick = null;       // { dateKey, shift, until }: turno elegido a mano; sin elección sigue el turno en curso
+  let selected = null;   // { num } o { person }
+  let zoneFilter = '';
+  let lastHtml = '';
+  let scrolled = false;
+  let timer = null;
+  const isFull = () => document.body.classList.contains('cm-open');
+
+  function getView() {
+    const now = getTvShiftInfo();
+    if (isFull()) {
+      // Lo que se toque en el televisor se quita solo pasados unos minutos
+      if (pick && Date.now() >= pick.until) { pick = null; selected = null; }
+      return pick || { dateKey: now.dateKey, shift: now.current };
+    }
+    const dateKey = getSelectedScheduleDateKey();
+    if (pick && pick.dateKey !== dateKey) pick = null;
+    return pick || { dateKey, shift: dateKey === now.dateKey ? now.current : 'morning' };
   }
 
-  pinsEl.style.display = '';
-  const shiftKey = document.getElementById('map-shift-select')?.value || 'morning';
-  const rows = Array.isArray(rowsArg) ? rowsArg : (window.__lastDailyRows || []);
-  const byCons = {};
-
-  const entries = [];
-  rows.forEach(row => {
-    [['morning', row.morning], ['afternoon', row.afternoon], ['night', row.night]].forEach(([slot, data]) => {
-      const person = String(data?.person || '').trim();
-      if (!person || person === '-' || person === '\u2013' || person === '\u2014') return;
-      parseConsoleNumbers(data?.cons).forEach(consNum => {
-        const targetCons = resolveConsoleForRow(row, slot, data, consNum);
-        const priority = isFallasPdlRow(row, data) ? 0 : 1;
-        entries.push({ row, slot, data, person, targetCons, priority });
+  // Quién está en cada consola: { consolas: { n: { zones, people, reserve } }, people: { clave: { name, cons, zones } } }
+  function readShift(rows, shift) {
+    const consoles = {};
+    const people = {};
+    const marks = {};
+    rows.forEach(row => {
+      const cell = row[shift];
+      const name = personOf(cell);
+      const key = normalizePersonKey(name);
+      const activity = activityOf(row.zone);
+      if (activity) {
+        if (key) marks[key] = titleCase(activity.text);
+        return;
+      }
+      const nums = zoneKey(row.zone) === 'INTEGRADOR'
+        ? [INTEGRATOR_CONSOLE]
+        : [...new Set(parseConsoleNumbers(cell?.cons).map(n => resolveConsoleForRow(row, shift, cell, n)))].filter(n => places[n]);
+      if (key) {
+        const person = (people[key] ||= { name, cons: [], zones: [], changed: false });
+        person.zones.push(row.zone);
+        if (cell.changed) person.changed = true;
+      }
+      nums.forEach(num => {
+        const item = (consoles[num] ||= { zones: [], people: {}, reserve: false });
+        item.zones.push(row.zone);
+        if (key) (item.people[key] ||= []).push(row.zone);
       });
     });
-  });
+    // Una consola de reserva solo se ve ocupada por quien no tenga otra en la sala principal
+    RESERVE_CONSOLES.forEach(num => {
+      const item = consoles[num];
+      if (!item) return;
+      Object.keys(item.people).forEach(key => {
+        const inMain = Object.entries(consoles).some(([n, c]) => !RESERVE_CONSOLES.includes(+n) && c.people[key]);
+        if (!inMain) return;
+        delete item.people[key];
+        item.reserve = true;
+      });
+    });
+    Object.entries(consoles).forEach(([num, item]) => {
+      Object.keys(item.people).forEach(key => people[key].cons.push(+num));
+    });
+    return { consoles, people, marks };
+  }
 
-  entries.sort((a, b) => a.priority - b.priority);
+  function buildSvg({ consoles, people }) {
+    const query = normalizePersonKey(byId('cm-search').value);
+    const filtering = Boolean(selected || zoneFilter || query);
+    const matches = (num, key, zones) => (!selected || (selected.num ? selected.num === num : selected.person === key))
+      && (!zoneFilter || zones.some(z => familyOf(z)[1] === zoneFilter))
+      && (!query || normalizePersonKey(people[key].name).includes(query));
+    let desks = '';
+    let seats = '';
+    Object.entries(places).forEach(([n, place]) => {
+      const num = +n;
+      const item = consoles[num] || { zones: [], people: {} };
+      const seated = Object.entries(item.people);
+      const isSelected = selected?.num === num;
+      const mainZone = item.zones.find(z => zoneKind(z) !== 'Fallas PDL') || item.zones[0];
+      const color = seated.length ? familyOf(mainZone)[2] : '#94a3b8';
+      const dim = filtering && !isSelected && !seated.some(([key, zones]) => matches(num, key, zones));
+      const label = `Consola ${num}: ${seated.map(([key]) => people[key].name).join(', ') || 'libre'}`;
+      desks += `<g class="con${seated.length ? ' busy' : ''}${isSelected ? ' sel' : ''}${dim ? ' dim' : ''}" style="--c:${color}" data-num="${num}" tabindex="0" role="button" aria-label="${escapeHtml(label)}">
+        <path class="side" d="${place.desk}" transform="translate(0 11)"/><path class="base" d="${place.desk}"/><path class="top" d="${place.desk}"/>
+        <path class="scr" d="${place.screen}"/><text class="no" x="${place.center[0]}" y="${place.center[1]}">${num}</text></g>`;
 
-  const zonesByCons = {};
-
-  entries.forEach(({ row, slot, data, person, targetCons, priority }) => {
-    if (!Number.isFinite(targetCons)) return;
-    if (!byCons[targetCons]) byCons[targetCons] = {};
-    if (byCons[targetCons][slot] && priority === 1) return;
-
-    byCons[targetCons][slot] = person;
-    zonesByCons[targetCons] = row?.zone || data?.zone || CONSOLE_ZONES_MAP[targetCons]?.zone || zonesByCons[targetCons] || '';
-  });
-
-  window.__lastConsoleByNum = byCons;
-
-    const isDualMT = shiftKey === 'morning_afternoon' && !isCalibratingActive;
-
-  function buildPinHtml(num, cfg, info, slotKey, extraClass = '', offset = { dx: 0, dy: 0 }) {
-  const person = String(info?.[slotKey] || '').trim();
-  const initials = getOperatorInitials(person);
-  const shortName = formatCompactOperatorName(person);
-  const stateCls = person ? 'is-assigned' : 'is-empty';
-  const slotTag = slotKey === 'afternoon' ? 'T' : 'M';
-  const zoneLabel = info?.zone || cfg.zone || '';
-
-  return `
-    <button
-      type="button"
-      class="cons-pin ${stateCls} ${extraClass}"
-      data-cons-pin="${num}"
-      data-pin-slot="${slotKey}"
-      style="top: ${cfg.top}%; left: ${cfg.left}%; --dual-dx: ${offset.dx}px; --dual-dy: ${offset.dy}px;"
-      onclick="showConsoleDetail(${num})"
-      title="Consola ${num} (${slotTag}) · ${escapeHtml(zoneLabel)}: ${escapeHtml(person || 'Sin asignar')}"
-    >
-      <span class="pin-top">C${num}·${slotTag} · ${escapeHtml(initials)}</span>
-      <span class="pin-name">${escapeHtml(shortName)}</span>
-    </button>
-  `;
-}
-
-  pinsEl.innerHTML = Object.entries(CONSOLE_ZONES_MAP).map(([num, cfg]) => {
-    const info = byCons[num] || {};
-
-    if (isDualMT) {
-        const offsets = window.DUAL_MT_OFFSETS || {
-          default: { morning: { dx: -34, dy: 0 }, afternoon: { dx: 34, dy: 0 } }
-        };
-        const custom = offsets[Number(num)] || {};
-        const mOff = custom.morning   || offsets.default.morning;
-        const tOff = custom.afternoon || offsets.default.afternoon;
-
-        return (
-          buildPinHtml(num, cfg, info, 'morning', 'is-dual-offset', mOff) +
-          buildPinHtml(num, cfg, info, 'afternoon', 'is-afternoon-dual is-dual-offset', tOff)
-        );
+      const { row, mid, span } = place;
+      if (!seated.length) {
+        const [x, y] = point(row, R_OUT + 27, mid);
+        seats += `<circle class="free" cx="${x}" cy="${y}" r="17"/>`;
+        return;
       }
-
-    const slotKey = shiftKey === 'morning_afternoon' ? 'morning' : shiftKey;
-    return buildPinHtml(num, cfg, info, slotKey);
-  }).join('');
-}
-
-function showConsoleDetail(consNum) {
-  const detailEl = document.getElementById('console-map-detail');
-  const cfg = CONSOLE_ZONES_MAP[consNum];
-  const info = (window.__lastConsoleByNum || {})[consNum] || {};
-  if (!detailEl || !cfg) return;
-
-  document.querySelectorAll('#console-map-section .cons-pin').forEach(btn => {
-    btn.classList.toggle('is-active', Number(btn.dataset.consPin) === Number(consNum));
-  });
-
-  const fmt = p => p ? `${escapeHtml(p)} (${escapeHtml(getOperatorInitials(p))})` : 'Sin asignar';
-  detailEl.innerHTML = `
-    <strong class="text-slate-900">Consola ${consNum} · ${escapeHtml(info.zone || cfg.zone)}</strong> —
-    <b>Mañana:</b> ${fmt(info.morning)} ·
-    <b>Tarde:</b> ${fmt(info.afternoon)} ·
-    <b>Noche:</b> ${fmt(info.night)}
-  `;
-} 
-  (function fixConsolePinDrag() {
-  const canvas = document.getElementById('console-map-canvas');
-  const pinsWrap = document.getElementById('console-map-pins');
-  if (!canvas || !pinsWrap || typeof CONSOLE_ZONES_MAP === 'undefined') return;
-
-  let calibrating = false;
-  let draggingPin = null;
-  let dragNum = null;
-
-const btn = document.createElement('button');
-btn.id = 'btn-floating-calibrate-legacy';
-btn.type = 'button';
-btn.textContent = 'Calibrar pines';
-btn.style.cssText =
-  'position:fixed;bottom:16px;right:16px;z-index:9999;padding:8px 12px;border-radius:8px;' +
-  'background:#0f172a;color:#fff;font-size:12px;font-weight:700;border:1px solid #38bdf8;cursor:pointer;display:none;';
-document.body.appendChild(btn);
-
-  // Evita que renderConsoleMapFromSchedule pise las posiciones mientras arrastras
-  const origRender = window.renderConsoleMapFromSchedule;
-  if (typeof origRender === 'function') {
-    window.renderConsoleMapFromSchedule = function (...args) {
-      const res = origRender.apply(this, args);
-      if (calibrating) markCalibratingPins();
-      return res;
-    };
-  }
-
-  function markCalibratingPins() {
-    pinsWrap.querySelectorAll('.cons-pin').forEach((p) => {
-      p.dataset.origOnclick = p.dataset.origOnclick || p.getAttribute('onclick') || '';
-      p.removeAttribute('onclick');
-      p.style.outline = '2px dashed #f59e0b';
-      p.style.touchAction = 'none';
+      const count = seated.length;
+      for (let i = 0; i < count; i++) {
+        const [key, zones] = seated[row.side === 1 ? count - 1 - i : i];
+        const person = people[key];
+        const text = shortName(person.name) + (person.changed ? ' ✎' : '');
+        const width = text.length * 15 + 24;
+        const [x, y] = point(row, R_OUT + 27, mid + (i - (count - 1) / 2) * Math.min(6.4, span / count));
+        let left = row.side === 1 ? x + 28 : x - 28 - width;
+        let top = y - 19;
+        if (row.side === 0) {
+          // Consolas de arriba: nombres apilados, separados del borde que comparten
+          left = point(row, R_OUT, mid)[0] - width / 2 + (num === 14 ? -16 : 16);
+          top = 126 - i * Math.min(42, 126 / count);
+        }
+        seats += `<g class="per${selected?.person === key ? ' sel' : ''}${filtering && !matches(num, key, zones) ? ' dim' : ''}" style="--c:${familyOf(zones[0])[2]}" data-person="${escapeHtml(key)}" tabindex="0" role="button" aria-label="${escapeHtml(person.name)}">
+          <ellipse class="bod" cx="${x}" cy="${y}" rx="${row.side ? 14 : 22}" ry="${row.side ? 22 : 14}"/><circle class="hd" cx="${x}" cy="${y}" r="10"/>
+          <rect x="${left}" y="${top}" width="${width}" height="38" rx="10"/><text x="${left + 12}" y="${top + 20}">${escapeHtml(text)}</text></g>`;
+      }
     });
+    const path = (people[selected?.person]?.cons || []).map(n => places[n].center);
+    const links = path.slice(1).map((b, i) => {
+      const a = path[i];
+      return `<path class="link" d="M${a}Q${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 - 70} ${b}"/>`;
+    }).join('');
+    return ROOM_SVG + desks + links + seats;
   }
 
-  function restorePins() {
-    pinsWrap.querySelectorAll('.cons-pin').forEach((p) => {
-      if (p.dataset.origOnclick) p.setAttribute('onclick', p.dataset.origOnclick);
-      p.style.outline = '';
-      p.style.touchAction = '';
-    });
-  }
-
-  btn.addEventListener('click', () => {
-    calibrating = !calibrating;
-    window.isCalibrating = calibrating;
-    document.body.classList.toggle('calib-mode-active', calibrating);
-    btn.textContent = calibrating ? 'Copiar JSON y salir' : 'Calibrar pines';
-    btn.style.background = calibrating ? '#0284c7' : '#0f172a';
-
-    if (calibrating) {
-      markCalibratingPins();
+  function buildPanel(rows, shift, shiftsOfDay, { consoles, people, marks }) {
+    if (!selected) return '';
+    let title;
+    let note;
+    let list;
+    if (selected.num) {
+      const item = consoles[selected.num];
+      const count = Object.keys(item?.people || {}).length;
+      title = `Consola ${selected.num}`;
+      list = rows.filter(r => item?.zones.includes(r.zone));
+      if (count) note = `${count} ${count === 1 ? 'operador' : 'operadores'} en este turno`;
+      else if (item?.reserve) note = 'Normalmente libre. El Excel pone aquí estas zonas, pero sus operadores ya tienen consola en la sala principal.';
+      else note = RESERVE_CONSOLES.includes(selected.num) ? 'Consola de reserva, libre en este turno.' : 'Sin operador en este turno.';
     } else {
-      restorePins();
-      const out = {};
-      Object.keys(CONSOLE_ZONES_MAP)
-        .map(Number)
-        .sort((a, b) => a - b)
-        .forEach((k) => {
-          const cfg = CONSOLE_ZONES_MAP[k];
-          out[k] = {
-            top: Number(Number(cfg.top).toFixed(1)),
-            left: Number(Number(cfg.left).toFixed(1)),
-            zone: cfg.zone
-          };
-        });
-      const snippet = 'const CONSOLE_ZONES_MAP = ' + JSON.stringify(out, null, 2) + ';';
-      navigator.clipboard?.writeText(snippet).catch(() => {});
-      console.log(snippet);
-      alert('Coordenadas copiadas al portapapeles (y mostradas en Console).');
-      if (typeof renderConsoleMapFromSchedule === 'function') {
-        renderConsoleMapFromSchedule();
-      }
+      const person = people[selected.person];
+      if (!person) return '';
+      title = `${titleCase(person.name)} (${getOperatorInitials(person.name)})`;
+      list = rows.filter(r => person.zones.includes(r.zone));
+      note = [marks[selected.person], describeConsoles(person.cons)].filter(Boolean).join(' · ');
     }
-  });
+    // Fallas y escaladas de una zona van en una sola fila cuando las atienden los mismos
+    const lines = [];
+    list.forEach(r => {
+      const cells = shiftsOfDay.map(([key]) => {
+        const name = personOf(r[key]);
+        return name ? escapeHtml(titleCase(name)) + (r[key].changed ? ' ✎' : '') : '—';
+      });
+      const last = lines.at(-1);
+      if (last && last.zone === zoneName(r.zone) && last.cells.join() === cells.join()) last.kind = 'Fallas PDL y escaladas';
+      else lines.push({ zone: zoneName(r.zone), kind: zoneKind(r.zone), cells });
+    });
+    const nowCls = key => (key === shift ? ' class="cm-now"' : '');
+    return `<button type="button" id="cm-close" aria-label="Cerrar">×</button><h4>${escapeHtml(title)}</h4><p>${escapeHtml(note)}</p>${lines.length ? `
+      <table><thead><tr><th>Zona</th>${shiftsOfDay.map(([key, name]) => `<th${nowCls(key)}>${name}</th>`).join('')}</tr></thead><tbody>
+      ${lines.map(l => `<tr><td>${escapeHtml(l.zone)}<small>${l.kind}</small></td>${l.cells.map((c, i) => `<td${nowCls(shiftsOfDay[i][0])}>${c}</td>`).join('')}</tr>`).join('')}
+      </tbody></table>` : ''}`;
+  }
 
-  pinsWrap.addEventListener('pointerdown', (e) => {
-    if (!calibrating) return;
-    const pin = e.target.closest('.cons-pin');
-    if (!pin) return;
+  function describeConsoles(cons) {
+    if (!cons.length) return 'Sin consola en el Excel';
+    return `${cons.length > 1 ? 'Consolas' : 'Consola'} ${cons.join(', ')}`;
+  }
+
+  function render() {
+    const view = getView();
+    const { dateKey } = view;
+    let { shift } = view;
+    const rows = getTvRows(dateKey);
+    const shiftsOfDay = SHIFTS.filter(([key]) => key !== 'afternoon' || !isWeekendDate(dateKey) || rows.some(r => personOf(r[key])));
+    if (!shiftsOfDay.some(([key]) => key === shift)) shift = 'morning';
+    const data = readShift(rows, shift);
+    if (selected?.person && !data.people[selected.person]) selected = null;
+
+    const now = getTvShiftInfo();
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const weekday = SCHEDULE_WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    const day = `${titleCase(weekday).replace('Miercoles', 'Miércoles').replace('Sabado', 'Sábado')} ${d} ${SCHEDULE_MONTHS[m - 1].toLowerCase()}`;
+    const people = Object.entries(data.people).sort((a, b) => a[1].name.localeCompare(b[1].name, 'es'));
+    const busy = Object.values(data.consoles).filter(c => Object.keys(c.people).length).length;
+    const shiftLabel = SHIFTS.find(([key]) => key === shift)[1].toLowerCase();
+    const summary = rows.length
+      ? `${day}, turno de ${shiftLabel}: ${people.length} operadores en ${busy} consolas`
+      : `${day}: no hay programación cargada para este día`;
+    const shiftsHtml = SHIFTS.map(([key, name]) => `<button type="button" data-shift="${key}" aria-pressed="${key === shift}"${shiftsOfDay.some(s => s[0] === key) ? '' : ' disabled'}>${name}${key === now.current && dateKey === now.dateKey ? ' · ahora' : ''}</button>`).join('');
+    const families = new Set(people.flatMap(([, p]) => p.zones.map(z => familyOf(z)[1])));
+    if (zoneFilter && !families.has(zoneFilter)) zoneFilter = '';
+    const zonesHtml = FAMILIES.filter(f => families.has(f[1])).map(f => `<button type="button" class="cm-zone" data-zone-family="${f[1]}" aria-pressed="${zoneFilter === f[1]}" style="--c:${f[2]}"><i></i>${f[1]}</button>`).join('');
+    const peopleHtml = people.map(([key, p]) => `<button type="button" class="cm-op" data-person="${escapeHtml(key)}" aria-pressed="${selected?.person === key}" style="--c:${familyOf(p.zones[0])[2]}"><i></i><span>${escapeHtml(titleCase(p.name))}${p.changed ? ' ✎' : ''}</span><small>${describeConsoles(p.cons)}${data.marks[key] ? ` · ${escapeHtml(data.marks[key])}` : ''}</small></button>`).join('');
+    const mapHtml = buildSvg(data);
+    const panelHtml = buildPanel(rows, shift, shiftsOfDay, data);
+
+    byId('cm-clock').textContent = new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    // Solo se redibuja si algo cambió, para no perder el foco ni reiniciar la animación
+    const html = [summary, shiftsHtml, zonesHtml, peopleHtml, mapHtml, panelHtml, isFull()].join('\n');
+    if (html === lastHtml) return;
+    lastHtml = html;
+
+    const focused = document.activeElement?.closest?.('#console-map-section [data-num], #console-map-section [data-person], #console-map-section [data-shift], #console-map-section [data-zone-family]');
+    const focusBox = focused?.parentElement;
+    const focusData = focused && JSON.stringify(focused.dataset);
+    byId('cm-summary').textContent = summary;
+    byId('cm-shifts').innerHTML = shiftsHtml;
+    byId('cm-zones').innerHTML = zonesHtml;
+    byId('cm-people').hidden = !people.length;
+    byId('cm-people-title').textContent = `Operadores del turno de ${shiftLabel}`;
+    byId('cm-people-list').innerHTML = peopleHtml;
+    svg.innerHTML = mapHtml;
+    if (focusBox) [...focusBox.children].find(el => JSON.stringify(el.dataset) === focusData)?.focus({ preventScroll: true });
+
+    const panel = byId('cm-panel');
+    panel.innerHTML = panelHtml;
+    panel.hidden = !panelHtml;
+    // El panel no debe tapar lo que se acaba de elegir
+    const chosen = selected?.num ? [selected.num] : data.people[selected?.person]?.cons || [];
+    const usesReserve = chosen.some(n => RESERVE_CONSOLES.includes(n));
+    panel.className = !usesReserve ? '' : selected.num || isFull() ? 'cm-right' : 'cm-below';
+    byId('cm-full').textContent = isFull() ? 'Salir' : 'Pantalla completa';
+    scrollToChosen(chosen);
+  }
+
+  // En el celular el plano se desliza: lleva a la vista la consola elegida
+  function scrollToChosen(chosen) {
+    const box = byId('cm-scroll');
+    if (!box.clientWidth || box.scrollWidth <= box.clientWidth + 4) return;
+    if (chosen.length) box.scrollTo({ left: places[chosen[0]].center[0] / 2420 * box.scrollWidth - box.clientWidth / 2, behavior: 'smooth' });
+    else if (!scrolled) box.scrollLeft = box.scrollWidth * 0.42;
+    scrolled = true;
+  }
+
+  function keepPick(changes) {
+    const { dateKey, shift } = getView();
+    pick = { dateKey, shift, ...changes, until: Date.now() + TV_OTHER_DAY_MS };
+  }
+
+  function choose(target) {
+    const el = target.closest('[data-num], [data-person]');
+    if (!el) return false;
+    const next = el.dataset.num ? { num: +el.dataset.num } : { person: el.dataset.person };
+    const same = selected && selected.num === next.num && selected.person === next.person;
+    selected = same ? null : next;
+    zoneFilter = '';
+    byId('cm-search').value = '';
+    if (isFull()) keepPick({});
+    render();
+    return true;
+  }
+
+  function clearSelection() {
+    if (!selected) return;
+    selected = null;
+    render();
+  }
+
+  svg.addEventListener('click', e => { if (!choose(e.target)) clearSelection(); });
+  svg.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    e.stopPropagation();
-    draggingPin = pin;
-    dragNum = Number(pin.dataset.consPin);
-    pin.setPointerCapture(e.pointerId);
+    choose(e.target);
+  });
+  byId('cm-people-list').addEventListener('click', e => {
+    if (choose(e.target)) byId('cm-stage').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  byId('cm-panel').addEventListener('click', e => { if (e.target.id === 'cm-close') clearSelection(); });
+  byId('cm-shifts').addEventListener('click', e => {
+    const btn = e.target.closest('[data-shift]');
+    if (!btn) return;
+    keepPick({ shift: btn.dataset.shift });
+    render();
+  });
+  byId('cm-zones').addEventListener('click', e => {
+    const btn = e.target.closest('[data-zone-family]');
+    if (!btn) return;
+    zoneFilter = zoneFilter === btn.dataset.zoneFamily ? '' : btn.dataset.zoneFamily;
+    selected = null;
+    render();
+  });
+  byId('cm-search').addEventListener('input', () => {
+    selected = null;
+    zoneFilter = '';
+    render();
   });
 
-  pinsWrap.addEventListener('pointermove', (e) => {
-    if (!calibrating || !draggingPin || !dragNum) return;
-    const rect = canvas.getBoundingClientRect();
-    const left = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-    const top = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
-
-    draggingPin.style.left = left.toFixed(1) + '%';
-    draggingPin.style.top = top.toFixed(1) + '%';
-    if (CONSOLE_ZONES_MAP[dragNum]) {
-      CONSOLE_ZONES_MAP[dragNum].left = left;
-      CONSOLE_ZONES_MAP[dragNum].top = top;
-    }
+  function setFull(on) {
+    if (on === isFull()) return;
+    const view = getView();
+    document.body.classList.toggle('cm-open', on);
+    byId('console-map-section').classList.toggle('cm-dark', on);
+    selected = null;
+    zoneFilter = '';
+    byId('cm-search').value = '';
+    // Si en la pestaña se consulta otra fecha, se abre en ese día y luego vuelve sola a la actual
+    pick = on && view.dateKey !== getTodayDateKey() && view.dateKey !== getTvShiftInfo().dateKey
+      ? { ...view, until: Date.now() + TV_OTHER_DAY_MS }
+      : null;
+    clearInterval(timer);
+    timer = setInterval(render, on ? 1000 : 30000);
+    if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    render();
+  }
+  byId('cm-full').addEventListener('click', () => setFull(!isFull()));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (isFull()) setFull(false);
+    else clearSelection();
   });
+  // Fuera de pantalla completa basta con revisar el cambio de turno cada 30 s
+  timer = setInterval(render, 30000);
 
-  pinsWrap.addEventListener('pointerup', () => {
-    draggingPin = null;
-    dragNum = null;
-  });
+  return { render };
 })();
+renderConsoleMapFromSchedule();
 
 // Cambio automático de #daily-schedule-date a medianoche sin cerrar #op-picker-popover
 (() => {
