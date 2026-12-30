@@ -120,9 +120,8 @@
     border-radius: 0;
   }
 
-/* Plano interactivo de consolas: claro en la pestaña, oscuro en pantalla completa */
-#console-map-section { --bg:#fff; --ink:#0f172a; --mut:#475569; --floor:#f3f6f9; --wall:#56616f; --room:#dde3ea; --wood:#d9ac7c; --edge:#46505c; --chair:#aab6c4; --desk:#fff; --ghost:#dbe2ea; --side:#8492a6; --pill:#fff; --line:#cbd5e1; --ctl:#f1f5f9; --on:#1f3864; --onink:#fff; --scr:#1787e0; background:var(--bg); color:var(--ink); border:1px solid #e2e8f0; border-radius:16px; padding:16px; font-size:14px; line-height:1.4; }
-#console-map-section.cm-dark { --bg:#0b1220; --ink:#e8eef7; --mut:#a3b1c6; --floor:#111b2e; --wall:#5a6b86; --room:#18253c; --wood:#5b4630; --edge:#7587a3; --chair:#33445f; --desk:#1c2a44; --ghost:#1a2740; --side:#060b15; --pill:#0b1424; --line:#33445f; --ctl:#1a2740; --on:#7cc4ff; --onink:#06121f; --scr:#59d0ff; color-scheme:dark; }
+/* Plano interactivo de consolas: siempre en colores oscuros */
+#console-map-section { --bg:#0b1220; --ink:#e8eef7; --mut:#a3b1c6; --floor:#111b2e; --wall:#5a6b86; --room:#18253c; --wood:#5b4630; --edge:#7587a3; --chair:#33445f; --desk:#1c2a44; --ghost:#1a2740; --side:#060b15; --pill:#0b1424; --line:#33445f; --ctl:#1a2740; --on:#7cc4ff; --onink:#06121f; --scr:#59d0ff; color-scheme:dark; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:16px; font-size:14px; line-height:1.4; }
 #console-map-section button, #console-map-section input { font:600 13px Inter,system-ui,sans-serif; color:var(--ink); background:var(--ctl); border:1px solid var(--line); border-radius:9px; min-height:40px; padding:0 13px; }
 #console-map-section button { cursor:pointer; }
 #console-map-section button:disabled { opacity:.45; cursor:not-allowed; }
@@ -158,13 +157,13 @@
 #cm-svg .con .top{fill:var(--c);fill-opacity:0;stroke:var(--c);stroke-width:5;transition:fill-opacity .25s}
 #cm-svg .con.busy .top{fill-opacity:.22}
 #cm-svg .con .scr{fill:none;stroke:#334155;stroke-width:9}#cm-svg .con.busy .scr{stroke:var(--scr)}
-#console-map-section.cm-dark .con.busy .scr{filter:drop-shadow(0 0 7px #59d0ff)}
+#console-map-section .con.busy .scr{filter:drop-shadow(0 0 7px #59d0ff)}
 #cm-svg .con .no{font-size:40px;font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
 #cm-svg .con:hover .top,#cm-svg .con:focus-visible .top,#cm-svg .con.sel .top{fill-opacity:.55;stroke-width:9}
 #cm-svg .per rect{fill:var(--pill);stroke:var(--c);stroke-width:3}#cm-svg .per text{font-size:23px;font-weight:700;fill:var(--ink);dominant-baseline:central}#cm-svg .per .sub{font-size:18px;font-weight:600;fill:var(--mut)}
 #cm-svg .per:hover rect,#cm-svg .per:focus-visible rect,#cm-svg .per.sel rect{fill:var(--c)}#cm-svg .per:hover text,#cm-svg .per:focus-visible text,#cm-svg .per.sel text{fill:#fff}
 #cm-svg .bod{fill:var(--c)}#cm-svg .hd{fill:#f2c9a5;stroke:#5b4636;stroke-width:2}
-#cm-svg .dim{opacity:.16}#cm-svg .link{fill:none;stroke:var(--ink);stroke-width:5;stroke-dasharray:3 13;stroke-linecap:round;animation:cm-link 1s linear infinite}
+#cm-svg .dim{opacity:.24}#cm-svg .link{fill:none;stroke:var(--ink);stroke-width:5;stroke-dasharray:3 13;stroke-linecap:round;animation:cm-link 1s linear infinite}
 @keyframes cm-link{to{stroke-dashoffset:-16}}
 #cm-panel { position:absolute; left:12px; bottom:12px; width:min(410px,calc(100% - 24px)); background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:0 14px 34px rgba(0,0,0,.33); }
 #cm-panel.cm-right { left:auto; right:12px; }
@@ -6764,7 +6763,6 @@ window.consoleMap = (() => {
     if (on === isFull()) return;
     const view = getView();
     document.body.classList.toggle('cm-open', on);
-    byId('console-map-section').classList.toggle('cm-dark', on);
     selected = null;
     zoneFilter = '';
     byId('cm-search').value = '';
