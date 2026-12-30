@@ -121,8 +121,8 @@
   }
 
 /* Plano interactivo de consolas: claro en la pestaña, oscuro en pantalla completa */
-#console-map-section { --bg:#fff; --ink:#0f172a; --mut:#475569; --floor:#edf1f6; --wall:#94a3b8; --room:#dfe6ee; --desk:#fff; --ghost:#dbe2ea; --side:#8492a6; --pill:#fff; --line:#cbd5e1; --ctl:#f1f5f9; --on:#1f3864; --onink:#fff; --scr:#1787e0; background:var(--bg); color:var(--ink); border:1px solid #e2e8f0; border-radius:16px; padding:16px; font-size:14px; line-height:1.4; }
-#console-map-section.cm-dark { --bg:#0b1220; --ink:#e8eef7; --mut:#a3b1c6; --floor:#111b2e; --wall:#44546e; --room:#18253c; --desk:#1c2a44; --ghost:#1a2740; --side:#060b15; --pill:#0b1424; --line:#33445f; --ctl:#1a2740; --on:#7cc4ff; --onink:#06121f; --scr:#59d0ff; color-scheme:dark; }
+#console-map-section { --bg:#fff; --ink:#0f172a; --mut:#475569; --floor:#f3f6f9; --wall:#56616f; --room:#dde3ea; --wood:#d9ac7c; --edge:#46505c; --chair:#aab6c4; --desk:#fff; --ghost:#dbe2ea; --side:#8492a6; --pill:#fff; --line:#cbd5e1; --ctl:#f1f5f9; --on:#1f3864; --onink:#fff; --scr:#1787e0; background:var(--bg); color:var(--ink); border:1px solid #e2e8f0; border-radius:16px; padding:16px; font-size:14px; line-height:1.4; }
+#console-map-section.cm-dark { --bg:#0b1220; --ink:#e8eef7; --mut:#a3b1c6; --floor:#111b2e; --wall:#5a6b86; --room:#18253c; --wood:#5b4630; --edge:#7587a3; --chair:#33445f; --desk:#1c2a44; --ghost:#1a2740; --side:#060b15; --pill:#0b1424; --line:#33445f; --ctl:#1a2740; --on:#7cc4ff; --onink:#06121f; --scr:#59d0ff; color-scheme:dark; }
 #console-map-section button, #console-map-section input { font:600 13px Inter,system-ui,sans-serif; color:var(--ink); background:var(--ctl); border:1px solid var(--line); border-radius:9px; min-height:40px; padding:0 13px; }
 #console-map-section button { cursor:pointer; }
 #console-map-section button:disabled { opacity:.45; cursor:not-allowed; }
@@ -142,9 +142,16 @@
 #cm-scroll { overflow-x:auto; border-radius:14px; background:var(--floor); border:1px solid var(--line); }
 #cm-svg { display:block; width:100%; min-width:1060px; height:auto; user-select:none; -webkit-user-select:none; }
 #cm-svg text { font-family:Inter,system-ui,sans-serif; }
-#cm-svg .wall{fill:none;stroke:var(--wall);stroke-width:7}#cm-svg .room{fill:var(--room);stroke:var(--wall);stroke-width:4}
+#cm-svg .wall{fill:none;stroke:var(--wall);stroke-width:9;stroke-linejoin:round;stroke-linecap:square}
+#cm-svg .room{fill:var(--room)}#cm-svg .meet{fill:var(--room)}#cm-svg .pillar{fill:var(--wall)}
+#cm-svg .door{fill:none;stroke:var(--mut);stroke-width:2.5;stroke-dasharray:7 5}#cm-svg .thin{fill:none;stroke:var(--wall);stroke-width:2.5;pointer-events:none}
+#cm-svg .shaft{fill:var(--ghost);stroke:var(--wall);stroke-width:2.5}#cm-svg .ware{fill:var(--desk);stroke:var(--wall);stroke-width:2.5}
+#cm-svg .wood{fill:var(--wood);stroke:var(--edge);stroke-width:2.5}
+#cm-svg .chair rect{fill:var(--chair);stroke:var(--edge);stroke-width:2}#cm-svg .chair path{fill:none;stroke:var(--edge);stroke-width:5;stroke-linecap:round}
+#cm-svg .tag{cursor:pointer;transition:opacity .25s}#cm-svg .tag rect{fill:var(--c)}#cm-svg .tag text{font-size:21px;font-weight:800;fill:#fff;dominant-baseline:central}
+#cm-svg .tag.empty rect{fill:var(--pill);stroke:var(--c);stroke-width:2.5;stroke-dasharray:7 5}#cm-svg .tag.empty text{fill:var(--mut)}
 #cm-svg .rt{fill:var(--mut);font-size:21px;font-weight:600}
-#cm-svg .ghost{fill:var(--ghost);stroke:var(--wall);stroke-width:2}
+#cm-svg .ghost{fill:var(--ghost);stroke:var(--edge);stroke-width:2.5}
 #cm-svg .con,#cm-svg .per{cursor:pointer;transition:opacity .25s}#cm-svg .con:focus,#cm-svg .per:focus{outline:none}
 #cm-svg .con .side{fill:var(--side)}#cm-svg .con .base{fill:var(--desk)}
 /* Tinte con fill-opacity y no color-mix, que falta en navegadores de televisor antiguos */
@@ -154,10 +161,9 @@
 #console-map-section.cm-dark .con.busy .scr{filter:drop-shadow(0 0 7px #59d0ff)}
 #cm-svg .con .no{font-size:40px;font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
 #cm-svg .con:hover .top,#cm-svg .con:focus-visible .top,#cm-svg .con.sel .top{fill-opacity:.55;stroke-width:9}
-#cm-svg .per rect{fill:var(--pill);stroke:var(--c);stroke-width:3}#cm-svg .per text{font-size:23px;font-weight:700;fill:var(--ink);dominant-baseline:central}
+#cm-svg .per rect{fill:var(--pill);stroke:var(--c);stroke-width:3}#cm-svg .per text{font-size:23px;font-weight:700;fill:var(--ink);dominant-baseline:central}#cm-svg .per .sub{font-size:18px;font-weight:600;fill:var(--mut)}
 #cm-svg .per:hover rect,#cm-svg .per:focus-visible rect,#cm-svg .per.sel rect{fill:var(--c)}#cm-svg .per:hover text,#cm-svg .per:focus-visible text,#cm-svg .per.sel text{fill:#fff}
 #cm-svg .bod{fill:var(--c)}#cm-svg .hd{fill:#f2c9a5;stroke:#5b4636;stroke-width:2}
-#cm-svg .free{fill:none;stroke:var(--wall);stroke-width:3;stroke-dasharray:5 5}
 #cm-svg .dim{opacity:.16}#cm-svg .link{fill:none;stroke:var(--ink);stroke-width:5;stroke-dasharray:3 13;stroke-linecap:round;animation:cm-link 1s linear infinite}
 @keyframes cm-link{to{stroke-dashoffset:-16}}
 #cm-panel { position:absolute; left:12px; bottom:12px; width:min(410px,calc(100% - 24px)); background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:0 14px 34px rgba(0,0,0,.33); }
@@ -1541,7 +1547,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
             <div class="cm-group" id="cm-zones" role="group" aria-label="Filtrar por zona"></div>
           </div>
           <div id="cm-stage">
-            <div id="cm-scroll"><svg id="cm-svg" viewBox="0 0 2420 1260" role="group" aria-label="Plano de consolas"></svg></div>
+            <div id="cm-scroll"><svg id="cm-svg" viewBox="0 0 2500 1330" role="group" aria-label="Plano de consolas"></svg></div>
             <div id="cm-panel" aria-live="polite" hidden></div>
           </div>
           <div id="cm-people">
@@ -6357,12 +6363,19 @@ window.consoleMap = (() => {
   const INTEGRATOR_CONSOLE = 2;
   // Consolas de la otra sala: normalmente libres, aunque el Excel les ponga zonas
   const RESERVE_CONSOLES = [16, 17, 18];
+  // Zona propia de cada consola, la que se rotula en el plano
+  const CONSOLE_ZONES = {
+    1: 'OPERADOR_FLEXIBLE', 2: 'INTEGRADOR', 3: 'RURAL_ORI_NOR', 4: 'RURAL_ORI_SUR', 5: 'MAGDALENA', 6: 'PRIMER_IMPACTO_AT',
+    7: 'PRIMER_IMPACTO', 8: 'RURAL_OCC_SUR', 9: 'RURAL_OCC_NOR', 10: 'COORDINADOR', 11: 'ALTA_TENSION', 12: 'METRO_NOR_ORI',
+    13: 'METRO_NOR_OCC', 14: 'METRO_CEN_OCC', 15: 'METRO_CEN_ORI', 16: 'INTEGRADOR_SEGUIMIENTO', 17: 'METRO_SUR_ORI', 18: 'METRO_SUR_OCC'
+  };
 
   const zoneKey = zone => normalizePersonKey(zone).replace(/ /g, '_');
   const familyOf = zone => FAMILIES.find(f => zoneKey(zone).startsWith(f[0]));
   const activityOf = zone => TV_ACTIVITY_ROWS[zoneKey(zone)];
   const titleCase = text => String(text).toLowerCase().replace(/(^|[ .])\S/g, c => c.toUpperCase());
-  const zoneName = zone => titleCase(zoneKey(zone).replace(/_(FALLAS_PDL|ESCALADAS)$/, '').replace(/_/g, ' '))
+  const zoneBase = zone => zoneKey(zone).replace(/_(FALLAS_PDL|ESCALADAS)$/, '');
+  const zoneName = zone => titleCase(zoneBase(zone).replace(/_/g, ' '))
     .replace('Tension', 'Tensión').replace(/ At$/, ' AT');
   const zoneKind = zone => (/FALLAS_PDL$/.test(zoneKey(zone)) ? 'Fallas PDL' : /ESCALADAS$/.test(zoneKey(zone)) ? 'Escaladas' : '');
   const personOf = cell => {
@@ -6380,15 +6393,16 @@ window.consoleMap = (() => {
   // side: 1 = sillas y nombres a la derecha, -1 = a la izquierda, 0 = arriba. 0 en nums = consola sin número.
   const R_IN = 540;
   const R_OUT = 625;
+  // Sigue la distribución del plano de la sala, con los pasillos algo más anchos para que quepan los nombres
   const ROWS = [
-    { cx: 435, cy: 800, from: 27, step: -18, side: 1, nums: [1, 2, 3] },
-    { cx: 815, cy: 800, from: 40, step: -20, side: 1, nums: [4, 5, 6, 7] },
-    { cx: 1195, cy: 800, from: 40, step: -20, side: 1, nums: [8, 9, 10, 11] },
-    { cx: 1535, cy: 710, from: -22, step: -19, side: 1, nums: [12, 13] },
-    { cx: 1310, cy: 845, from: -110, step: 20, side: 0, nums: [14, 15] },
-    { cx: 905, cy: 800, from: 220, step: -16, side: -1, nums: [17, 16, 0, 0, 0] },
-    { cx: 1255, cy: 800, from: 220, step: -16, side: -1, nums: [18, 0, 0, 0, 0] },
-    { cx: -425, cy: 965, from: 22, step: -14.6, side: 1, nums: [0, 0, 0] }
+    { cx: 515, cy: 870, from: 27, step: -18, side: 1, nums: [1, 2, 3] },
+    { cx: 895, cy: 870, from: 40, step: -20, side: 1, nums: [4, 5, 6, 7] },
+    { cx: 1275, cy: 870, from: 40, step: -20, side: 1, nums: [8, 9, 10, 11] },
+    { cx: 1615, cy: 780, from: -22, step: -19, side: 1, nums: [12, 13] },
+    { cx: 1390, cy: 900, from: -110, step: 20, side: 0, nums: [14, 15] },
+    { cx: 985, cy: 870, from: 220, step: -16, side: -1, nums: [17, 16, 0, 0, 0] },
+    { cx: 1335, cy: 870, from: 220, step: -16, side: -1, nums: [18, 0, 0, 0, 0] },
+    { cx: -365, cy: 1035, from: 22, step: -14.6, side: 1, nums: [0, 0, 0] }
   ];
   const point = (row, r, deg) => [
     +(row.cx + r * Math.cos(deg * Math.PI / 180)).toFixed(1),
@@ -6409,24 +6423,47 @@ window.consoleMap = (() => {
       row, mid, span: Math.abs(b - a),
       desk: `M${p1}A${R_OUT} ${R_OUT} 0 0 ${sweep} ${p2}L${p3}A${R_IN} ${R_IN} 0 0 ${1 - sweep} ${p4}Z`,
       screen: `M${s1}A${R_IN + 17} ${R_IN + 17} 0 0 ${sweep} ${s2}`,
+      // Divisiones de los módulos laterales de la consola
+      modules: [0.14, 0.86].map(t => `M${point(row, R_IN, a + (b - a) * t)}L${point(row, R_OUT, a + (b - a) * t)}`).join(''),
       center: point(row, (R_IN + R_OUT) / 2 + 9, mid)
     };
     if (num) places[num] = place;
     else unnumbered.push(place);
   }));
 
+  // Silla vista desde arriba; turn = grados
+  const chair = (x, y, turn = 0) => `<g class="chair" transform="translate(${x} ${y}) rotate(${turn})"><rect x="-17" y="-15" width="30" height="30" rx="9"/><path d="M15 -15Q23 0 15 15"/></g>`;
+  const chairAt = (place, deg = place.mid) => chair(...point(place.row, R_OUT + 27, deg), deg);
+  const crossBox = (x, y, w, h) => `<path class="shaft" d="M${x} ${y}h${w}v${h}h${-w}zl${w} ${h}m0 ${-h}l${-w} ${h}"/>`;
+  const toilet = (x, y) => `<rect class="ware" x="${x + 34}" y="${y - 16}" width="16" height="32" rx="3"/><ellipse class="ware" cx="${x + 14}" cy="${y}" rx="22" ry="15"/>`;
+  const sink = (x, y, w, h) => `<rect class="wood" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><ellipse class="ware" cx="${x + w / 2}" cy="${y + h / 2}" rx="${w / 2 - 7}" ry="${h / 2 - 7}"/>`;
+  const label = (x, y, ...lines) => lines.map((t, i) => `<text class="rt" x="${x}" y="${y + i * 26}" text-anchor="middle">${t}</text>`).join('');
+
+  // Muros, puertas y muebles del plano de la sala
   const ROOM_SVG = `
-    <rect class="room" x="20" y="20" width="330" height="250"/>
-    <rect class="room" x="350" y="20" width="270" height="250"/>
-    <rect class="room" x="620" y="20" width="250" height="250"/>
-    <text class="rt" x="185" y="150" text-anchor="middle">Baños</text>
-    <text class="rt" x="485" y="150" text-anchor="middle">Sala de descanso</text>
-    <text class="rt" x="745" y="150" text-anchor="middle">Cafetería</text>
-    <path class="wall" d="M20 20H2400V1240H20ZM890 440V1140"/>
-    <text class="rt" x="40" y="1222">Ampliación</text>
-    <text class="rt" x="480" y="1222">Centro de Control</text>
-    <text class="rt" x="1080" y="1222">Antiguo Centro de Control</text>
-    ${unnumbered.map(p => `<path class="ghost" d="${p.desk}"/>`).join('')}`;
+    <path class="room" d="M20 20H960V270H20zM20 400H215V730H20zM875 640H1000V1100H875z"/>
+    <path class="meet" d="M2480 985L2380 960Q2320 1180 2085 1310H2480z"/>
+    ${crossBox(26, 26, 74, 110)}${crossBox(26, 150, 74, 114)}
+    ${sink(125, 28, 62, 34)}${sink(200, 28, 62, 34)}${sink(108, 165, 40, 90)}
+    <path class="thin" d="M300 82H380M300 145H380M300 82L268 45M300 145L268 108"/>${toilet(318, 50)}${toilet(318, 113)}
+    ${label(225, 205, 'Baños')}${label(520, 150, 'Sala de', 'descanso')}${label(810, 150, 'Cafetería')}
+    <path class="wall" d="M380 20V180M380 235V270H600M660 20V270M640 270H780M880 270H960V20M20 270H300"/>
+    <path class="door" d="M380 235A55 55 0 0 0 325 270M600 270A60 60 0 0 1 660 210"/>
+    <path class="wall" d="M215 460V730M20 400H150M20 565H215M215 400H690M800 400H1060V460"/>
+    <path class="door" d="M150 400A62 62 0 0 0 215 460"/>
+    ${toilet(28, 528)}${sink(112, 508, 44, 42)}${label(100, 484, 'Baño mujeres')}
+    <path class="wood" d="M118 578H206V622H160Q150 690 104 690Q82 690 82 660V600Q82 578 118 578z"/>${chair(178, 655, 90)}${chair(50, 605, 180)}${chair(50, 655, 180)}
+    <rect class="wood" x="224" y="410" width="50" height="92" rx="3"/>${chair(302, 456)}
+    ${crossBox(26, 880, 90, 48)}
+    <path class="wall" d="M945 400V1200M875 640H1000V1100H875zM870 1304H945V1262"/>
+    <path class="door" d="M900 640A62 62 0 0 0 945 702"/>${crossBox(902, 846, 86, 48)}
+    <rect class="wood" x="2205" y="32" width="112" height="46" rx="3"/>${chair(2250, 108, 90)}<circle class="ware" cx="2410" cy="135" r="42"/>
+    <rect class="wood" x="2418" y="700" width="30" height="110"/><rect class="pillar" x="2448" y="700" width="32" height="260"/><rect class="pillar" x="2435" y="20" width="45" height="70"/><rect class="pillar" x="960" y="20" width="110" height="48"/>
+    <g transform="translate(2366 1190) rotate(-58)"><rect class="wood" x="-105" y="-36" width="210" height="72" rx="5"/>
+      ${[-68, 0, 68].map(x => chair(x, -58, -90) + chair(x, 58, 90)).join('')}</g>
+    <path class="wall" d="M2480 985L2380 960Q2320 1180 2085 1310M20 20H2480V1310H20z"/>
+    ${label(130, 1290, 'Ampliación')}${label(640, 1290, 'Centro de Control')}${label(1200, 1290, 'Antiguo Centro de Control')}
+    ${unnumbered.map(p => `<path class="ghost" d="${p.desk}"/><path class="thin" d="${p.modules}"/>${chairAt(p)}`).join('')}`;
 
   // --- Estado de la vista
   let pick = null;       // { dateKey, shift, until }: turno elegido a mano; sin elección sigue el turno en curso
@@ -6507,38 +6544,51 @@ window.consoleMap = (() => {
       const item = consoles[num] || { zones: [], people: {} };
       const seated = Object.entries(item.people);
       const isSelected = selected?.num === num;
-      const mainZone = item.zones.find(z => zoneKind(z) !== 'Fallas PDL') || item.zones[0];
-      const color = seated.length ? familyOf(mainZone)[2] : '#94a3b8';
+      // Se rotula la zona propia de la consola; si el Excel pone otras, la primera de escaladas
+      const labelZone = !item.zones.length || item.zones.some(z => zoneBase(z) === CONSOLE_ZONES[num])
+        ? CONSOLE_ZONES[num]
+        : zoneBase(item.zones.find(z => zoneKind(z) !== 'Fallas PDL') || item.zones[0]);
+      const color = familyOf(labelZone)[2];
       const dim = filtering && !isSelected && !seated.some(([key, zones]) => matches(num, key, zones));
-      const label = `Consola ${num}: ${seated.map(([key]) => people[key].name).join(', ') || 'libre'}`;
-      desks += `<g class="con${seated.length ? ' busy' : ''}${isSelected ? ' sel' : ''}${dim ? ' dim' : ''}" style="--c:${color}" data-num="${num}" tabindex="0" role="button" aria-label="${escapeHtml(label)}">
-        <path class="side" d="${place.desk}" transform="translate(0 11)"/><path class="base" d="${place.desk}"/><path class="top" d="${place.desk}"/>
+      const ariaLabel = `Consola ${num}, ${zoneName(labelZone)}: ${seated.map(([key]) => people[key].name).join(', ') || 'libre'}`;
+      desks += `<g class="con${seated.length ? ' busy' : ''}${isSelected ? ' sel' : ''}${dim ? ' dim' : ''}" style="--c:${color}" data-num="${num}" tabindex="0" role="button" aria-label="${escapeHtml(ariaLabel)}">
+        <path class="side" d="${place.desk}" transform="translate(0 11)"/><path class="base" d="${place.desk}"/><path class="top" d="${place.desk}"/><path class="thin" d="${place.modules}"/>
         <path class="scr" d="${place.screen}"/><text class="no" x="${place.center[0]}" y="${place.center[1]}">${num}</text></g>`;
 
-      const { row, mid, span } = place;
-      if (!seated.length) {
-        const [x, y] = point(row, R_OUT + 27, mid);
-        seats += `<circle class="free" cx="${x}" cy="${y}" r="17"/>`;
-        return;
-      }
-      const count = seated.length;
-      for (let i = 0; i < count; i++) {
-        const [key, zones] = seated[row.side === 1 ? count - 1 - i : i];
-        const person = people[key];
-        const text = shortName(person.name) + (person.changed ? ' ✎' : '');
-        const width = text.length * 15 + 24;
-        const [x, y] = point(row, R_OUT + 27, mid + (i - (count - 1) / 2) * Math.min(6.4, span / count));
-        let left = row.side === 1 ? x + 28 : x - 28 - width;
-        let top = y - 19;
-        if (row.side === 0) {
-          // Consolas de arriba: nombres apilados, separados del borde que comparten
-          left = point(row, R_OUT, mid)[0] - width / 2 + (num === 14 ? -16 : 16);
-          top = 126 - i * Math.min(42, 126 / count);
+      // Al lado de las sillas: rótulo de la zona y debajo los operadores
+      const { row, mid } = place;
+      const zoneText = zoneName(labelZone).replace('Integrador Seguimiento', 'Seguimiento').replace('Operador Flexible', 'Oper. Flexible').toUpperCase();
+      const items = [
+        { text: zoneText, width: zoneText.length * (zoneText.length < 12 ? 15.6 : 13.8) + 20, height: 34 },
+        ...seated.map(([key, zones]) => {
+          const text = shortName(people[key].name) + (people[key].changed ? ' ✎' : '');
+          // Si atiende otra zona desde esta consola, se escribe debajo del nombre
+          const sub = zones.some(z => zoneBase(z) === labelZone) ? '' : zoneName(zones[0]);
+          return { key, zones, text, sub, width: Math.max(text.length * 15.2, sub.length * 11) + 24, height: sub ? 54 : 38 };
+        })
+      ];
+      const total = items.reduce((sum, it) => sum + it.height + 5, -5);
+      const [midX, midY] = point(row, R_OUT, mid);
+      let top = row.side ? midY - total / 2 : midY - 58 - total;
+      if (!seated.length) seats += `<g class="${dim ? 'dim' : ''}">${chairAt(place)}</g>`;
+      items.forEach((it, i) => {
+        const y = top + it.height / 2;
+        const edge = row.cx + row.side * Math.sqrt((R_OUT + 27) ** 2 - (y - row.cy) ** 2);
+        // Consolas de arriba: rótulos apilados, separados del borde que comparten
+        const gap = it.key || !seated.length ? 28 : 8;
+        const left = row.side === 1 ? edge + gap : row.side === -1 ? edge - gap - it.width : midX - it.width / 2 + (num === 14 ? -20 : 20);
+        const box = `<rect x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${it.width}" height="${it.height}" rx="9"/>`;
+        const line = (cls, dy, text) => `<text class="${cls}" x="${(left + 12).toFixed(1)}" y="${(top + dy).toFixed(1)}">${escapeHtml(text)}</text>`;
+        if (!it.key) {
+          seats += `<g class="tag${seated.length ? '' : ' empty'}${dim ? ' dim' : ''}" style="--c:${color}" data-num="${num}">${box}${line('', 18, it.text)}</g>`;
+        } else {
+          const [x, py] = row.side ? [edge, y] : point(row, R_OUT + 27, mid + (i - 1 - (seated.length - 1) / 2) * 5.2);
+          seats += `<g class="per${selected?.person === it.key ? ' sel' : ''}${filtering && !matches(num, it.key, it.zones) ? ' dim' : ''}" style="--c:${familyOf(it.zones[0])[2]}" data-person="${escapeHtml(it.key)}" tabindex="0" role="button" aria-label="${escapeHtml(people[it.key].name)}">
+          <ellipse class="bod" cx="${x.toFixed(1)}" cy="${py.toFixed(1)}" rx="${row.side ? 13 : 20}" ry="${row.side ? 20 : 13}"/><circle class="hd" cx="${x.toFixed(1)}" cy="${py.toFixed(1)}" r="10"/>
+          ${box}${line('', 20, it.text)}${it.sub ? line('sub', 41, it.sub) : ''}</g>`;
         }
-        seats += `<g class="per${selected?.person === key ? ' sel' : ''}${filtering && !matches(num, key, zones) ? ' dim' : ''}" style="--c:${familyOf(zones[0])[2]}" data-person="${escapeHtml(key)}" tabindex="0" role="button" aria-label="${escapeHtml(person.name)}">
-          <ellipse class="bod" cx="${x}" cy="${y}" rx="${row.side ? 14 : 22}" ry="${row.side ? 22 : 14}"/><circle class="hd" cx="${x}" cy="${y}" r="10"/>
-          <rect x="${left}" y="${top}" width="${width}" height="38" rx="10"/><text x="${left + 12}" y="${top + 20}">${escapeHtml(text)}</text></g>`;
-      }
+        top += it.height + 5;
+      });
     });
     const path = (people[selected?.person]?.cons || []).map(n => places[n].center);
     const links = path.slice(1).map((b, i) => {
@@ -6652,7 +6702,7 @@ window.consoleMap = (() => {
   function scrollToChosen(chosen) {
     const box = byId('cm-scroll');
     if (!box.clientWidth || box.scrollWidth <= box.clientWidth + 4) return;
-    if (chosen.length) box.scrollTo({ left: places[chosen[0]].center[0] / 2420 * box.scrollWidth - box.clientWidth / 2, behavior: 'smooth' });
+    if (chosen.length) box.scrollTo({ left: places[chosen[0]].center[0] / 2500 * box.scrollWidth - box.clientWidth / 2, behavior: 'smooth' });
     else if (!scrolled) box.scrollLeft = box.scrollWidth * 0.42;
     scrolled = true;
   }
