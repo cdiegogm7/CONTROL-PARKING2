@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Clima en Bogotá y Cundinamarca</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#08111f;--sup:#101d31;--lin:#24374f;--ink:#f3f7fc;--mut:#a9bad0;--ray:#ffd83d;--llu:#4fa8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Red Hat Text",system-ui,sans-serif;overflow-x:hidden}
+h1,h2,.num{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;padding:14px 24px}
+h1{font-size:32px;font-weight:800}
+header p{margin:0;color:var(--mut)}#hora{margin-left:auto;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+body{display:flex;flex-direction:column;min-height:100vh}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:16px;padding:0 24px 16px;height:0;min-height:700px}
+#izq{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
+#mapa{position:relative;border-radius:10px;overflow:hidden;background:#0b1728}
+canvas{display:block;width:100%;height:100%;cursor:pointer}
+#capas{position:absolute;left:14px;top:14px;display:flex;flex-wrap:wrap;gap:8px}
+button{font:500 16px "Red Hat Text",sans-serif;color:var(--ink);background:#15263eee;border:1px solid #3a5170;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button[aria-pressed=true]{background:#f3f7fc;color:#08111f;border-color:#f3f7fc}
+button:focus-visible,input:focus-visible{outline:3px solid var(--llu);outline-offset:2px}
+#ley{position:absolute;left:14px;bottom:14px;background:#08111fe0;border-radius:8px;padding:10px 14px;font-size:15px;display:grid;gap:5px}
+#ley div{display:flex;align-items:center;gap:9px}#ley i{width:14px;height:14px;border-radius:50%;flex:none}
+#tip{position:absolute;pointer-events:none;background:#f3f7fc;color:#08111f;border-radius:8px;padding:8px 12px;font-size:15px;display:none;max-width:250px}
+#tl{background:var(--sup);border-radius:10px;padding:10px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center}
+#bar{display:flex;align-items:flex-end;gap:2px;height:52px}#bar i{flex:1;background:var(--ray);border-radius:3px 3px 0 0;min-height:2px}#bar i.f{opacity:.25}
+#tl input{width:100%;margin:6px 0 0;accent-color:var(--ray);height:20px}
+#bar i.nd{height:100%!important;background:repeating-linear-gradient(135deg,#24374f 0 4px,transparent 4px 8px)}
+.oculto{display:none!important}
+#avisos{position:absolute;left:14px;right:14px;top:70px;display:grid;gap:8px;justify-items:start;pointer-events:none}
+#avisos p{margin:0;background:#f3f7fc;color:#08111f;border-left:8px solid #ff5c5c;border-radius:8px;padding:10px 16px;font-size:19px;font-weight:700}
+#avisos p.info{border-left-color:var(--llu)}
+#sim{background:#f3f7fc;color:#08111f;font-weight:700;text-align:center;padding:8px}#sim a{color:#0a4fa0}
+#tl small{color:var(--mut);font-size:15px;display:flex;justify-content:space-between}
+aside{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
+section{background:var(--sup);border-radius:10px;padding:16px 20px;overflow:hidden}
+#est{color:#08111f;transition:background .4s}#est h2{font-size:42px;font-weight:800}#est p{margin:6px 0 0;font-size:20px;font-weight:500}
+#est .lug{margin:0 0 4px;font-weight:700}
+h3{margin:0 0 8px;font:700 19px "Red Hat Display",sans-serif}
+.cifra{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}.cifra .num{font-size:58px;font-weight:800;color:var(--ray)}
+#lista{list-style:none;margin:0;padding:0}#lista li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--lin);padding:8px 0;font-size:19px}
+#lista i{width:14px;height:14px;border-radius:4px}#lista span:last-child{color:var(--mut);font-size:17px}
+#llu{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:128px}
+#llu div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:14px;color:var(--mut)}
+#llu b{color:var(--ink);font-weight:500}#llu i{background:var(--llu);border-radius:4px 4px 0 0;min-height:2px;margin:2px 3px}
+#sint{margin:0 0 8px;color:var(--mut);font-size:17px}
+footer{padding:0 24px 12px;color:var(--mut);font-size:14px}
+@media(max-width:1100px){main{display:block;height:auto}#mapa{height:70vh}#izq,aside{display:block}body{display:block}#tl,aside section{margin-top:12px}#hora{margin-left:0}main,header,footer{padding-inline:14px}}
+@media(max-width:600px){#tl small span:nth-child(2){display:none}#ley{font-size:13px;padding:6px 10px;gap:2px}#mapa{height:78vh}#capas button{min-height:44px;padding:0 10px;font-size:14px}#llu div{font-size:12px}}
+@media(max-width:1100px) and (max-height:500px){#mapa{height:420px}}
+</style></head><body>
+<div id="sim" class="oculto">SIMULACIÓN con la tormenta del 30 de noviembre de 2026. No es el clima de ahora. <a href="clima.html">Volver al clima en vivo</a></div>
+<header><h1>Clima en Bogotá y Cundinamarca</h1><p id="fecha"></p><div id="hora" class="num"></div></header>
+<main><div id="izq"><div id="mapa"><canvas id="c"></canvas>
+<div id="capas"><button id="bR" aria-pressed="true">Rayos</button><button id="bN" aria-pressed="true">Nubes de tormenta</button><button id="bL" aria-pressed="true">Lluvia pronosticada</button><button id="bA" aria-pressed="true">Alerta por municipio</button><button id="bZ" aria-pressed="false">Acercar a Bogotá</button><button id="bP">Pantalla completa</button></div>
+<div id="avisos"></div>
+<div id="ley"><div><i style="background:#fff6c4"></i>Rayo de hace menos de 5 min</div><div><i style="background:#ffc21a"></i>De 5 a 15 min</div><div><i style="background:#b8690c"></i>De 15 a 30 min</div><div><i style="background:#8fb4dc;border-radius:3px"></i><span id="ln">Nube alta y fría (posible lluvia fuerte)</span></div><div><i style="background:#4fa8ff;border-radius:3px"></i>Lluvia pronosticada, próximas 3 horas</div></div><div id="tip"></div></div>
+<div id="tl"><button id="vivo" aria-pressed="true">En vivo</button><div><div id="bar"></div><input id="t" type="range" min="-3600" max="0" step="20" value="0" aria-label="Ver la última hora"><small><span id="h0"></span><span>Rayos cada 2 min en Cundinamarca y Bogotá</span><span id="h1"></span></small></div></div></div>
+<aside><section id="est"><p class="lug" id="lug"></p><h2 id="niv"></h2><p id="det"></p></section>
+<section><h3>Rayos en Cundinamarca y Bogotá, últimos 10 minutos</h3><div class="cifra"><span class="num" id="n10"></span><span id="ten"></span></div><h3>Municipios con rayos más cerca</h3><ul id="lista"></ul></section>
+<section><h3>Lluvia por hora, <span id="lp"></span></h3><p id="sint"></p><div id="llu"></div></section></aside></main>
+<footer>Rayos y nubes: satélite GOES-19 de la NOAA, ubicación aproximada (error de unos 4 km). Pronóstico: MET Norway (CC BY 4.0). Límites: DANE. Distancias al centro del municipio. Tablero informativo: no reemplaza un sistema certificado de alerta de tormentas. <a href="#demo" id="ld" style="color:inherit">Ver una tormenta de ejemplo</a></footer>
+<script src="clima/limites.js"></script>
+<script src="clima/tablero.js"></script>
+</body></html>
