@@ -15,10 +15,14 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:16px;padd
 #izq{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
 #mapa{position:relative;border-radius:10px;overflow:hidden;background:#0b1728}
 canvas{display:block;width:100%;height:100%;cursor:pointer}
+#capas,#ley{pointer-events:none}#capas button{pointer-events:auto}
 #capas{position:absolute;left:14px;top:14px;display:flex;flex-wrap:wrap;gap:8px}
 button{font:500 16px "Red Hat Text",sans-serif;color:var(--ink);background:#15263eee;border:1px solid #3a5170;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
 button[aria-pressed=true]{background:#f3f7fc;color:#08111f;border-color:#f3f7fc}
 button:focus-visible,input:focus-visible{outline:3px solid var(--llu);outline-offset:2px}
+#zoom{position:absolute;right:14px;bottom:14px;width:60px;display:grid;gap:6px;text-align:center}
+#zoom button{height:56px;padding:0;display:grid;place-items:center}#zoom button:disabled{opacity:.45;cursor:default}
+#zn{background:#08111fe0;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums;padding:2px 0}
 #ley{position:absolute;left:14px;bottom:14px;background:#08111fe0;border-radius:8px;padding:10px 14px;font-size:15px;display:grid;gap:5px}
 #ley div{display:flex;align-items:center;gap:9px}#ley i{width:14px;height:14px;border-radius:50%;flex:none}
 #tip{position:absolute;pointer-events:none;background:#f3f7fc;color:#08111f;border-radius:8px;padding:8px 12px;font-size:15px;display:none;max-width:250px}
@@ -52,9 +56,9 @@ footer{padding:0 24px 12px;color:var(--mut);font-size:14px}
 <div id="sim" class="oculto">SIMULACIÓN con la tormenta del 30 de noviembre de 2026. No es el clima de ahora. <a href="clima.html">Volver al clima en vivo</a></div>
 <header><h1>Clima en Bogotá y Cundinamarca</h1><p id="fecha"></p><div id="hora" class="num"></div></header>
 <main><div id="izq"><div id="mapa"><canvas id="c"></canvas>
-<div id="capas"><button id="bR" aria-pressed="true">Rayos</button><button id="bN" aria-pressed="true">Nubes de tormenta</button><button id="bL" aria-pressed="true">Lluvia pronosticada</button><button id="bA" aria-pressed="true">Alerta por municipio</button><button id="bE" aria-pressed="true">Zonas ENEL</button><button id="bZ" aria-pressed="false">Acercar a Bogotá</button><button id="bP">Pantalla completa</button></div>
+<div id="capas"><button id="bR" aria-pressed="true">Rayos</button><button id="bN" aria-pressed="true">Nubes de tormenta</button><button id="bL" aria-pressed="true">Lluvia pronosticada</button><button id="bA" aria-pressed="true">Alerta por municipio</button><button id="bE" aria-pressed="true">Zonas ENEL</button><button id="bZ">Acercar a Bogotá</button><button id="bP">Pantalla completa</button></div>
 <div id="avisos"></div>
-<div id="ley"><div><i style="background:#fff6c4"></i>Rayo de hace menos de 5 min</div><div><i style="background:#ffc21a"></i>De 5 a 15 min</div><div><i style="background:#b8690c"></i>De 15 a 30 min</div><div><i style="background:#8fb4dc;border-radius:3px"></i><span id="ln">Nube alta y fría (posible lluvia fuerte)</span></div><div><i style="background:#4fa8ff;border-radius:3px"></i>Lluvia pronosticada, próximas 3 horas</div></div><div id="tip"></div></div>
+<div id="ley"><div><i style="background:#fff6c4"></i>Rayo de hace menos de 5 min</div><div><i style="background:#ffc21a"></i>De 5 a 15 min</div><div><i style="background:#b8690c"></i>De 15 a 30 min</div><div><i style="background:#8fb4dc;border-radius:3px"></i><span id="ln">Nube alta y fría (posible lluvia fuerte)</span></div><div><i style="background:#4fa8ff;border-radius:3px"></i>Lluvia pronosticada, próximas 3 horas</div></div><div id="zoom"><button id="zp" aria-label="Acercar" title="Acercar (+)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21M10 7v6M7 10h6"/></svg></button><span id="zn">1,0×</span><button id="zm" aria-label="Alejar" title="Alejar (-)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21M7 10h6"/></svg></button><button id="zt" title="Ver todo el mapa (0)">Todo</button></div><div id="tip"></div></div>
 <div id="tl"><button id="vivo" aria-pressed="true">En vivo</button><div><div id="bar"></div><input id="t" type="range" min="-3600" max="0" step="20" value="0" aria-label="Ver la última hora"><small><span id="h0"></span><span>Rayos cada 2 min en Cundinamarca y Bogotá</span><span id="h1"></span></small></div></div></div>
 <aside><section id="est"><p class="lug" id="lug"></p><h2 id="niv"></h2><p id="det"></p></section>
 <section><h3>Rayos en Cundinamarca, últimos 10 min</h3><div class="cifra"><span class="num" id="n10"></span><span id="ten"></span></div><h3 id="tl2"></h3><ul id="lista"></ul></section>
