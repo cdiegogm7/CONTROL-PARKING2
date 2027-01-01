@@ -270,6 +270,16 @@ body.cm-open #cm-svg { height:100%; min-width:0; }
   font-size: min(2.8vh, 1.7vw);
   font-weight: 800;
 }
+/* Relevos 13:30: quien recibe (Tarde) ⇄ quien entrega (Mañana) y la zona; la zona baja a otra línea si no cabe */
+#handoff-1330-list { container-type: inline-size; }
+.relevo-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 172px; align-items: center; gap: 4px 12px; }
+.relevo-row .relevo-zone { justify-self: end; }
+/* Mismo ícono y rojo de la etiqueta OPER. FLEXIBLE de la vista TV */
+.relevo-row svg { width: 30px; height: 24px; padding: 4px 7px; border-radius: 7px; background: #c00000; color: #fff; }
+@container (max-width: 500px) {
+  .relevo-row { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); }
+  .relevo-row .relevo-zone { grid-column: 1 / -1; justify-self: start; }
+}
 #schedule-weeks-list:empty { display: none; }
 #schedule-weeks-list table { width: 100%; font-size: 12px; }
 #schedule-weeks-list td { padding: 6px 4px; border-top: 1px solid #e2e8f0; color: #334155; }
@@ -1419,19 +1429,10 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           
-    <!-- Sub-pestañas Relevos: 1. Cambio Turno Noche/Día | 2. Relevos 13:30 -->
+    <!-- Sub-pestañas Relevos: 1. Relevos 13:30 | 2. Cambio Turno Noche/Día -->
     <div id="handoff-tabs-wrapper" class="min-w-0 w-full h-full space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
     <div class="flex items-center gap-2" role="tablist" aria-label="Tipos de relevo">
-      <button
-        type="button"
-        id="handoff-tab-night-morning"
-        data-handoff-tab="night-morning"
-        onclick="switchHandoffTab('night-morning')"
-        class="handoff-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm"
-      >
-        Cambio Turno Noche / Día (06:00)
-      </button>
       <button
         type="button"
         id="handoff-tab-1330"
@@ -1440,6 +1441,15 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         class="handoff-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100"
       >
         Relevos 13:30
+      </button>
+      <button
+        type="button"
+        id="handoff-tab-night-morning"
+        data-handoff-tab="night-morning"
+        onclick="switchHandoffTab('night-morning')"
+        class="handoff-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm"
+      >
+        Cambio Turno Noche / Día (06:00)
       </button>
     </div>
 
@@ -1462,7 +1472,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
   </div>
   </div>
 
-  <!-- Pestaña 1 (activa por defecto): Cambio Turno Noche / Día -->
+  <!-- Cambio Turno Noche / Día (activa por defecto) -->
   <div id="handoff-panel-night-morning" class="handoff-tab-panel">
     <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
       <div class="flex items-center justify-between gap-2">
@@ -1482,7 +1492,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     </div>
   </div>
 
-  <!-- Pestaña 2: Relevos 13:30 -->
+  <!-- Relevos 13:30 -->
   <div id="handoff-panel-1330" class="handoff-tab-panel hidden">
     <div id="handoff-1330-card" class="min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3 h-full">
       <div class="flex items-center justify-between gap-2">
@@ -1499,7 +1509,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           0 personas
         </span>
       </div>
-      <div id="handoff-1330-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+      <div id="handoff-1330-list" class="space-y-2">
         <p class="text-xs text-slate-400">
           Aquí se mostrarán las personas que llegan a relevo a las 13:30 según la programación cargada.
         </p>
@@ -3936,13 +3946,17 @@ document.addEventListener('click', (e) => {
 
       const items = orderedTargets.map(targetZone => {
         const matchRow = rows.find(r => matchTarget1330Zone(r.zone) === targetZone);
-        const rawPerson = matchRow ? String(matchRow.afternoon?.person || '').trim() : '';
-        const person = rawPerson && rawPerson !== '—' && rawPerson !== '-' ? rawPerson : 'Sin asignar';
-        const cons = matchRow ? String(matchRow.afternoon?.cons || '').trim() : '';
-        return { targetZone, person, cons };
+        const readShift = shift => {
+          const person = String(matchRow?.[shift]?.person || '').trim();
+          return {
+            person: person && person !== '—' && person !== '-' ? person : 'Sin asignar',
+            cons: String(matchRow?.[shift]?.cons || '').trim()
+          };
+        };
+        return { targetZone, receives: readShift('afternoon'), delivers: readShift('morning') };
       });
 
-      const activeCount = items.filter(x => x.person !== 'Sin asignar').length;
+      const activeCount = items.filter(x => x.receives.person !== 'Sin asignar').length;
       if (badgeEl) {
         badgeEl.textContent = `${activeCount} ${activeCount === 1 ? 'persona' : 'personas'}`;
         badgeEl.className = activeCount
@@ -3950,15 +3964,18 @@ document.addEventListener('click', (e) => {
           : 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600';
       }
 
-      listEl.innerHTML = items.map(it => {
-        const consBadge = it.cons ? ` · CONS ${escapeHtml(it.cons)}` : '';
-        return `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+      const personHtml = ({ person, cons }, shiftName) => `
             <div class="min-w-0">
-              <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(it.person)}</div>
-              <div class="text-[10px] font-semibold text-sky-700 truncate">Turno Tarde${consBadge}</div>
-            </div>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 shrink-0">
+              <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(person)}</div>
+              <div class="text-[10px] font-semibold text-sky-700 truncate">${shiftName}${cons ? ` · CONS ${escapeHtml(cons)}` : ''}</div>
+            </div>`;
+      listEl.innerHTML = items.map(it => {
+        return `
+          <div class="relevo-row p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            ${personHtml(it.receives, 'Turno Tarde')}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="recibe turno de"><path d="M3 8h17M15 3l5 5-5 5M21 16H4M9 11l-5 5 5 5"/></svg>
+            ${personHtml(it.delivers, 'Turno Mañana')}
+            <span class="relevo-zone px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900">
               ${escapeHtml(it.targetZone)}
             </span>
           </div>
