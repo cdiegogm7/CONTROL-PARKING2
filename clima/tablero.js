@@ -26,10 +26,10 @@ const coma = v => v.toFixed(1).replace('.', ',');
 
 let sel = BOG, atras = 0, ultimoToque = Date.now(), arranque = Date.now();
 let rayos = [], archivos = new Set(), faltan = null, nubes = [], pron = new Map(), fallas = {};
-const on = { R: 1, N: 1, L: 1, A: 1, E: 1, Z: 0 };
+const on = { R: 1, N: 1, L: 1, A: 1, E: 1 };
 const zonaDe = []; ZN.forEach((z, i) => z.mun.forEach(m => { zonaDe[m] = i; }));
 let estZ = [];
-let W, H, k, ox, oy, est = [], cob = 0, sinDatos = true, paths;
+let W, H, k, k0, ox, oy, base, est = [], cob = 0, sinDatos = true, paths;
 
 /* ---------- Geometría ---------- */
 const K = Math.cos(4.7 * Math.PI / 180);
@@ -110,9 +110,50 @@ function calcular() {
 /* ---------- Mapa ---------- */
 function medir() {
   const r = $('mapa').getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
-  k = on.Z ? H / 1.15 : H / 2.45; const c = on.Z ? D.mun[BOG].c : [-74.05, 4.75]; ox = W / 2 - (c[0] + 74.05) * K * k; oy = H / 2 - (4.75 - c[1]) * k;
-  const mk = o => { const p = new Path2D(); o.r.forEach(r => { r.forEach((q, i) => { const [a, b] = px(q[0], q[1]); i ? p.lineTo(a, b) : p.moveTo(a, b); }); p.closePath(); }); return p; };
-  paths = { m: D.mun.map(mk), d: D.dep.map(mk), z: ZN.map(mk) }; pintar();
+  k0 = H / 2.45; const m = $('mapa').getBoundingClientRect();
+  tapado = ['capas', 'ley', 'zoom'].flatMap(i => i === 'capas' ? [...$(i).children] : [$(i)]).map(e => { const q = e.getBoundingClientRect(); return [q.left - m.left, q.top - m.top, q.right - m.left, q.bottom - m.top]; });
+  encuadrar();
+}
+// Los límites se trazan una sola vez a escala 1; al acercar o mover solo se transforman
+const trazo = o => { const p = new Path2D(); o.r.forEach(r => { r.forEach((q, i) => p[i ? 'lineTo' : 'moveTo']((q[0] + 74.05) * K, 4.75 - q[1])); p.closePath(); }); return p; };
+base = { m: D.mun.map(trazo), d: D.dep.map(trazo), z: ZN.map(trazo) };
+
+/* ---------- Acercar, alejar y mover ---------- */
+const CENTRO = [-74.05, 4.75], ZMAX = 8, V = { c: CENTRO, z: 1 };
+let tapado = [], viaje = null, cuadro = 0;
+const cerca = () => V.z > 1.5, movido = () => V.z > 1.001 || Math.abs(V.c[0] - CENTRO[0]) > .001;
+// No deja salir el mapa de la vista general
+function limitar(c, z) {
+  const q = k0 * z, lo = Math.max(0, Math.max(W / 2 / K / k0, 1.15) - W / 2 / K / q), la = H / 2 / k0 - H / 2 / q;
+  return [Math.max(CENTRO[0] - lo, Math.min(CENTRO[0] + lo, c[0])), Math.max(CENTRO[1] - la, Math.min(CENTRO[1] + la, c[1]))];
+}
+function encuadrar() {
+  V.c = limitar(V.c, V.z); k = k0 * V.z; ox = W / 2 - (V.c[0] + 74.05) * K * k; oy = H / 2 - (4.75 - V.c[1]) * k;
+  const t = new DOMMatrix([k, 0, 0, k, ox, oy]), f = p => { const q = new Path2D(); q.addPath(p, t); return q; };
+  paths = { m: base.m.map(f), d: base.d.map(f), z: base.z.map(f) };
+  cv.style.touchAction = V.z > 1.001 ? 'none' : 'pan-y';   // en el celular, la vista general deja bajar la página
+  poner('zn', coma(V.z) + '×'); $('zm').disabled = V.z <= 1.001; $('zp').disabled = V.z >= ZMAX - .001; $('zt').disabled = !movido();
+  pintar();
+}
+function irA(c, z, ms = 260) {
+  z = Math.max(1, Math.min(ZMAX, z)); c = limitar(c, z);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) ms = 0;
+  viaje = { c, z, c0: V.c, z0: V.z, t0: performance.now(), ms };
+  if (!cuadro) cuadro = requestAnimationFrame(paso);
+}
+function paso(h) {
+  cuadro = 0; if (!viaje) return;
+  const v = viaje, q = v.ms ? Math.max(0, Math.min(1, (h - v.t0) / v.ms)) : 1, e = 1 - (1 - q) ** 3;
+  V.z = v.z0 * (v.z / v.z0) ** e;
+  const u = Math.abs(v.z - v.z0) < 1e-6 ? e : (1 / V.z - 1 / v.z0) / (1 / v.z - 1 / v.z0);   // mantiene fijo el punto bajo el cursor
+  V.c = [v.c0[0] + (v.c[0] - v.c0[0]) * u, v.c0[1] + (v.c[1] - v.c0[1]) * u];
+  if (q === 1) { V.z = v.z; V.c = v.c; viaje = null; } else cuadro = requestAnimationFrame(paso);
+  encuadrar();
+}
+// Cambia el acercamiento f veces dejando quieto el punto (a, b) de la pantalla
+function acercar(f, a = W / 2, b = H / 2, ms) {
+  const z = Math.max(1, Math.min(ZMAX, (viaje ? viaje.z : V.z) * f)), o = V.c[0] + (a - W / 2) / K / k, l = V.c[1] - (b - H / 2) / k, q = k0 * z;
+  irA([o - (a - W / 2) / K / q, l + (b - H / 2) / q], z, ms);
 }
 function txt(s, a, b, c = '#fff') { x.lineWidth = 4; x.strokeStyle = '#08111fcc'; x.lineJoin = 'round'; x.strokeText(s, a, b); x.fillStyle = c; x.fillText(s, a, b); }
 const nubeActual = t => nubes.filter(n => n.t <= t && n.t > t - 1800).pop();
@@ -134,7 +175,7 @@ function pintar() {
   if (on.E) { x.lineJoin = 'round'; x.strokeStyle = '#08111f'; x.lineWidth = 5; paths.z.forEach(p => x.stroke(p)); x.strokeStyle = '#dbe8f7'; x.lineWidth = 2.2; paths.z.forEach(p => x.stroke(p)); }
   x.strokeStyle = '#fff'; x.lineWidth = on.E ? 3.6 : 3; if (!on.E || sel !== BOG) x.stroke(paths.m[sel]);
   const c = px(...D.mun[sel].c); x.textAlign = 'center';
-  for (const z of NIVELES) if (z.a) { const r = z.km / 110.6 * k; x.strokeStyle = '#ffffff99'; x.lineWidth = 1.5; x.setLineDash([6, 6]); x.beginPath(); x.arc(...c, r, 0, 7); x.stroke(); x.setLineDash([]); if (on.E && !on.Z && z.km < 40) continue; x.font = '500 14px "Red Hat Text",sans-serif'; txt(z.km + ' km', c[0], c[1] + r - 5); }
+  const aros = []; for (const z of NIVELES) if (z.a) { const r = z.km / 110.6 * k; x.strokeStyle = '#ffffff99'; x.lineWidth = 1.5; x.setLineDash([6, 6]); x.beginPath(); x.arc(...c, r, 0, 7); x.stroke(); x.setLineDash([]); if (on.E && !cerca() && z.km < 40) continue; x.font = '500 14px "Red Hat Text",sans-serif'; txt(z.km + ' km', c[0], c[1] + r - 5); aros.push([c[0] - 24, c[1] + r - 18, c[0] + 24, c[1] + r]); }
   if (on.R) for (const f of rayos) {
     const e = t - f[0]; if (e < 0 || e > 1800) continue; const [a, b] = px(f[2], f[1]); if (a < 0 || b < 0 || a > W || b > H) continue;
     if (e < 300) {
@@ -142,20 +183,50 @@ function pintar() {
       if (e < 90) { x.strokeStyle = '#fff6c4'; x.globalAlpha = 1 - e / 90; x.lineWidth = 2.5; x.beginPath(); x.arc(a, b, 10 + e / 4, 0, 7); x.stroke(); x.globalAlpha = 1; }
     } else { x.fillStyle = e < 900 ? '#ffc21a' : '#b8690c'; x.beginPath(); x.arc(a, b, e < 900 ? 4 : 3, 0, 7); x.fill(); }
   }
-  D.mun.forEach((m, i) => { const s = i === sel || (!on.E && PRINCIPALES.includes(m.n)); if ((!s && !on.Z) || (on.E && i === BOG)) return; const [a, b] = px(...m.c); x.font = (i === BOG || i === sel ? '700 20px' : '500 15px') + ' "Red Hat Text",sans-serif'; txt(corto(m.n), a, b + 5); });
-  if (on.E) ZN.forEach(z => {
-    if (on.Z && !z.bog) return;   // de cerca se leen los municipios; el borde marca la zona
-    const [a, b] = px(...z.c), corta = z.bog && !on.Z, p = corta ? [z.n.slice(7)] : z.n.split(' '), dos = on.Z ? [z.n] : p;
-    x.font = `700 ${corta ? 15 : 17}px "Red Hat Display",sans-serif`; dos.forEach((q, i) => txt(q, a, b + 5 + (i - (dos.length - 1) / 2) * 18));
-  });
-  x.font = '500 15px "Red Hat Text",sans-serif'; CIUDADES.forEach(q => { const [a, b] = px(q[2], q[1]); txt(q[0], q[0] === 'Honda' ? a - 34 : a, b + 5, '#d5dfec'); });
-  if (!on.Z) { x.font = '700 17px "Red Hat Display",sans-serif'; [['Boyacá', -73.05, 5.35], ['Tolima', -75.2, 4.1], ['Meta', -73.3, 3.75], ['Caldas', -75.2, 5.35], ['Casanare', -72.75, 5.1]].forEach(l => txt(l[0], ...px(l[1], l[2]), '#8fa3bd')); }
+  const lluvia = [];
   if (on.L && !DEMO) puntos.forEach(p => {
-    if (on.E && !p.fuera && p.n !== 'Bogotá' && !on.Z) return;
+    if (on.E && !p.fuera && p.n !== 'Bogotá' && !cerca()) return;
     const h = horas(p.n, 3); if (!h.length) return; const s = h.reduce((q, v) => q + v.mm, 0); if (s < .1) return;
     const q = px(p.o, p.a), a = p.n === 'Honda' ? q[0] - 34 : q[0], b = q[1], l = coma(s) + ' mm'; x.font = '700 14px "Red Hat Text",sans-serif'; const w = x.measureText(l).width + 14;
-    x.fillStyle = '#4fa8ff'; x.beginPath(); x.roundRect(a - w / 2, b + 11, w, 21, 5); x.fill(); x.fillStyle = '#08111f'; x.fillText(l, a, b + 27);
+    lluvia.push([a, b, w, l]);
   });
+  nombres(lluvia, aros);
+  x.font = '700 14px "Red Hat Text",sans-serif';
+  for (const [a, b, w, l] of lluvia) { x.fillStyle = '#4fa8ff'; x.beginPath(); x.roundRect(a - w / 2, b + 11, w, 21, 5); x.fill(); x.fillStyle = '#08111f'; x.fillText(l, a, b + 27); }
+}
+
+// Nombres: se escriben por importancia y solo donde caben; al acercar aparecen los que faltan
+const area = r => Math.abs(r.reduce((s, q, i) => { const p = r[i ? i - 1 : r.length - 1]; return s + p[0] * q[1] - q[0] * p[1]; }, 0));
+const ORDEN = D.mun.map((m, i) => i).sort((a, b) => PRINCIPALES.includes(D.mun[b].n) - PRINCIPALES.includes(D.mun[a].n) || area(D.mun[b].r[0]) - area(D.mun[a].r[0]));
+function renglones(n) {
+  const p = n.split(' '); if (n.length < 13 || p.length < 2) return [n];
+  let m = null; for (let i = 1; i < p.length; i++) { const q = [p.slice(0, i).join(' '), p.slice(i).join(' ')], l = Math.max(q[0].length, q[1].length); if (!m || l < m.l) m = { l, q }; } return m.q;
+}
+function nombres(lluvia, aros) {
+  const puestos = [...tapado, ...aros, ...lluvia.map(([a, b, w]) => [a - w / 2, b + 11, a + w / 2, b + 32])];
+  const poner1 = (l, a, b, t, fuente, color, saltos, fijo) => {
+    x.font = fuente; const w = Math.max(...l.map(q => x.measureText(q).width)) / 2 + 3, h = l.length * t * .58 + 1;
+    if (a + w < 0 || a - w > W || b + h < 0 || b - h > H) return;
+    for (const d of saltos) {
+      const y = b + d, c = [a - w, y - h, a + w, y + h];
+      if (!fijo && puestos.some(q => c[0] < q[2] && c[2] > q[0] && c[1] < q[3] && c[3] > q[1])) continue;
+      puestos.push(c); l.forEach((q, i) => txt(q, a, y + t * .35 + (i - (l.length - 1) / 2) * t * 1.12, color)); return;
+    }
+  };
+  const t = Math.min(19, 13 + 3 * Math.log2(V.z)), T1 = '"Red Hat Text",sans-serif', T2 = '"Red Hat Display",sans-serif', lejos = !cerca();
+  if (!on.E || sel !== BOG) poner1([corto(D.mun[sel].n)], ...px(...D.mun[sel].c), 20, '700 20px ' + T1, '#fff', [0], 1);
+  const deZona = new Set();
+  if (on.E) ZN.forEach(z => {
+    if (!lejos && !z.bog) return;   // de cerca mandan los municipios; el borde marca la zona
+    const corta = z.bog && lejos, f = corta ? 15 : 17; deZona.add(z.n);
+    poner1(corta ? [z.n.slice(7)] : lejos ? z.n.split(' ') : [z.n], ...px(...z.c), f, `700 ${f}px ${T2}`, '#ffe9a8', [0], 1);
+  });
+  CIUDADES.forEach(q => { const [a, b] = px(q[2], q[1]); poner1([q[0]], q[0] === 'Honda' ? a - 34 : a, b, 15, '500 15px ' + T1, '#d5dfec', [0], 1); });
+  if (lejos) [['Boyacá', -73.05, 5.35], ['Tolima', -75.2, 4.1], ['Meta', -73.3, 3.75], ['Caldas', -75.2, 5.35], ['Casanare', -72.75, 5.1]].forEach(l => poner1([l[0]], ...px(l[1], l[2]), 17, '700 17px ' + T2, '#8fa3bd', [0]));
+  for (const i of ORDEN) {
+    const n = corto(D.mun[i].n); if (i === sel || (on.E && i === BOG) || deZona.has(n)) continue;
+    poner1(renglones(n), ...px(...D.mun[i].c), t, `500 ${t.toFixed(1)}px ${T1}`, '#fff', [0, -t * .7, t * .7, -t * 1.3, t * 1.3]);
+  }
 }
 
 /* ---------- Panel ---------- */
@@ -196,20 +267,45 @@ function panel({ t, ult }) {
   poner('ln', nb ? `Nube alta y fría (posible lluvia fuerte), ${hhmm(nb.t)}` : 'Nube alta y fría (posible lluvia fuerte)');
 }
 function todo() {
-  if (Date.now() - ultimoToque > REPOSO && (atras || sel !== BOG || on.Z)) { atras = 0; sel = BOG; if (on.Z) { on.Z = 0; $('bZ').setAttribute('aria-pressed', false); medir(); } }
+  if (Date.now() - ultimoToque > REPOSO && (atras || sel !== BOG || movido())) { atras = 0; sel = BOG; if (movido()) irA(CENTRO, 1, 700); }
   const r = calcular(); panel(r); pintar();
 }
 
 /* ---------- Controles ---------- */
 const en = e => { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; return paths.m.findIndex(p => x.isPointInPath(p, (e.clientX - r.left) * d, (e.clientY - r.top) * d)); };
 cv.onclick = e => {
+  if (arrastro) return;   // fue mover el mapa, no elegir un municipio
   const i = en(e); if (i < 0) return; sel = i; const m = D.mun[i];
   if (!DEMO) pedirPron({ n: m.n, a: m.c[1], o: m.c[0] }).then(todo);
   todo();
 };
-cv.onmousemove = e => { const i = en(e), q = $('tip'); if (i < 0) { q.style.display = 'none'; return; } const r = cv.getBoundingClientRect(), s = est[i]; q.style.display = 'block'; q.style.left = Math.min(e.clientX - r.left + 16, W - 250) + 'px'; q.style.top = e.clientY - r.top + 16 + 'px'; q.textContent = `${corto(D.mun[i].n)}${zonaDe[i] === undefined ? '' : ` (${ZN[zonaDe[i]].n})`}: ` + (s.n < 3 ? `${NIVELES[s.n].n.toLowerCase()}, rayo a ${s.d < 5 ? 'menos de 5' : Math.round(s.d)} km` : sinDatos ? 'sin datos de rayos' : 'sin rayos cerca'); };
+cv.onmousemove = e => { if (dedos.size) { $('tip').style.display = 'none'; return; } const i = en(e), q = $('tip'); if (i < 0) { q.style.display = 'none'; return; } const r = cv.getBoundingClientRect(), s = est[i]; q.style.display = 'block'; q.style.left = Math.min(e.clientX - r.left + 16, W - 250) + 'px'; q.style.top = e.clientY - r.top + 16 + 'px'; q.textContent = `${corto(D.mun[i].n)}${zonaDe[i] === undefined ? '' : ` (${ZN[zonaDe[i]].n})`}: ` + (s.n < 3 ? `${NIVELES[s.n].n.toLowerCase()}, rayo a ${s.d < 5 ? 'menos de 5' : Math.round(s.d)} km` : sinDatos ? 'sin datos de rayos' : 'sin rayos cerca'); };
 cv.onmouseleave = () => { $('tip').style.display = 'none'; };
-for (const q of 'RNLAEZ') $('b' + q).onclick = e => { on[q] ^= 1; e.currentTarget.setAttribute('aria-pressed', !!on[q]); q === 'Z' ? medir() : todo(); };
+// Rueda del mouse, arrastre, dos dedos, doble clic, botones y teclas
+const dedos = new Map(); let arrastro = false;
+const punto = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('wheel', e => {
+  if (e.deltaY > 0 && V.z <= 1.001 && !viaje && !e.ctrlKey) return;   // ya está todo el mapa: que baje la página
+  e.preventDefault(); const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  acercar(Math.exp(-Math.max(-200, Math.min(200, d)) * (e.ctrlKey ? .01 : .0032)), ...punto(e), 180);
+}, { passive: false });
+cv.addEventListener('pointerdown', e => { if (e.button) return; if (!dedos.size) arrastro = false; dedos.set(e.pointerId, punto(e)); viaje = null; });
+addEventListener('pointermove', e => {
+  if (!dedos.has(e.pointerId)) return;
+  const antes = [...dedos.values()], v = dedos.get(e.pointerId), n = punto(e);
+  if (!arrastro && dedos.size < 2 && Math.hypot(n[0] - v[0], n[1] - v[1]) < 6) return;
+  arrastro = true; dedos.set(e.pointerId, n); const d = [...dedos.values()], med = q => q.length > 1 ? [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2] : q[0];
+  const a = med(antes), b = med(d), o = V.c[0] + (a[0] - W / 2) / K / k, l = V.c[1] - (a[1] - H / 2) / k, sep = q => Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) || 1;
+  const z = d.length > 1 ? Math.max(1, Math.min(ZMAX, V.z * sep(d) / sep(antes))) : V.z, q = k0 * z;
+  irA([o - (b[0] - W / 2) / K / q, l + (b[1] - H / 2) / q], z, 0); paso(performance.now()); cv.style.cursor = 'grabbing';
+});
+for (const q of ['pointerup', 'pointercancel']) addEventListener(q, e => { dedos.delete(e.pointerId); if (!dedos.size) cv.style.cursor = ''; });
+for (const q of ['touchstart', 'touchmove']) cv.addEventListener(q, e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });   // dos dedos: acercar el mapa, no la página
+cv.ondblclick = e => acercar(2, ...punto(e));
+$('zp').onclick = () => acercar(1.6); $('zm').onclick = () => acercar(1 / 1.6); $('zt').onclick = () => irA(CENTRO, 1, 450);
+$('bZ').onclick = () => irA([-74.1, 4.66], 4.2, 600);
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === '+' || e.key === '=') acercar(1.6); else if (e.key === '-') acercar(1 / 1.6); else if (e.key === '0') irA(CENTRO, 1, 450); });
+for (const q of 'RNLAE') $('b' + q).onclick = e => { on[q] ^= 1; e.currentTarget.setAttribute('aria-pressed', !!on[q]); todo(); };
 $('bP').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 $('t').oninput = e => { atras = +e.target.value; todo(); };
 $('vivo').onclick = () => { atras = 0; todo(); };
