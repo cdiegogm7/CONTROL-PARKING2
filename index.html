@@ -280,6 +280,43 @@ body.cm-open #cm-svg { height:100%; min-width:0; }
   .relevo-row { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); }
   .relevo-row .relevo-zone { grid-column: 1 / -1; justify-self: start; }
 }
+#btn-relevo-history { padding: 5px 12px; border-radius: 8px; background: #1e3a8a; color: #fff; font-size: 12px; font-weight: 700; }
+#relevo-history { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .6); }
+#relevo-history[hidden] { display: none; }
+#relevo-history .rh-card { width: 100%; max-width: 1180px; max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: #fff; color: #334155; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35); font-size: 13px; }
+#relevo-history h3 { font-size: 18px; font-weight: 800; color: #0f172a; }
+#relevo-history h4 { font-size: 16px; font-weight: 800; color: #0f172a; }
+#relevo-history .rh-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+#relevo-history .rh-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
+#relevo-history select, #relevo-history input { padding: 9px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #fff; color: #0f172a; font-weight: 600; }
+#relevo-history input { flex: 1 1 180px; min-width: 0; font-weight: 400; }
+#relevo-history button { padding: 9px 14px; border-radius: 10px; background: #f1f5f9; color: #334155; font-weight: 700; }
+#relevo-history button:disabled { opacity: .5; }
+#relevo-history #rh-export { background: #047857; color: #fff; }
+#relevo-history .rh-note { margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; background: #fef3c7; color: #78350f; }
+#relevo-history .rh-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+#relevo-history table { width: 100%; border-collapse: collapse; }
+#relevo-history th { padding: 8px 6px; background: #1e3a8a; color: #fff; font-size: 11px; text-align: center; }
+#relevo-history td { padding: 2px 6px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+#relevo-history th:first-child, #relevo-history td:first-child { text-align: left; }
+#relevo-history td:nth-last-child(-n+2) { font-weight: 800; color: #0f172a; white-space: nowrap; }
+#relevo-history tr.rh-on td { background: #dbeafe; }
+#relevo-history td button { width: 100%; padding: 6px 0; background: none; color: #0f172a; text-align: left; }
+#relevo-history .rh-detail { position: sticky; top: 0; padding: 14px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+#relevo-history .rh-day { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 8px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+#relevo-history .rh-day small { display: block; font-size: 12px; color: #64748b; }
+#relevo-history .rh-day button { margin-left: auto; padding: 5px 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; }
+#relevo-history .rh-zone { padding: 3px 7px; border-radius: 6px; background: #fef3c7; color: #78350f; font-size: 10px; font-weight: 800; }
+#relevo-history .rh-off strong { text-decoration: line-through; }
+#relevo-history .rh-off em { color: #be123c; font-style: normal; font-weight: 700; }
+@media (max-width: 860px) {
+  #relevo-history .rh-card { padding: 16px; }
+  #relevo-history .rh-body { grid-template-columns: minmax(0, 1fr); }
+  #relevo-history .rh-detail { position: static; }
+  #relevo-history th { padding: 7px 2px; font-size: 9px; }
+  #relevo-history td { padding: 2px; }
+  #relevo-history td:last-child { white-space: normal; }
+}
 #schedule-weeks-list:empty { display: none; }
 #schedule-weeks-list table { width: 100%; font-size: 12px; }
 #schedule-weeks-list td { padding: 6px 4px; border-top: 1px solid #e2e8f0; color: #334155; }
@@ -470,6 +507,29 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       <h3 id="choice-title"></h3>
       <div id="choice-text"></div>
       <div id="choice-options"></div>
+    </div>
+  </div>
+
+  <!-- Histórico de relevos 13:30: se abre desde la tarjeta Relevos 13:30 -->
+  <div id="relevo-history" role="dialog" aria-modal="true" aria-labelledby="rh-title" hidden>
+    <div class="rh-card">
+      <div class="rh-top">
+        <div>
+          <h3 id="rh-title">Histórico de relevos 13:30</h3>
+          <p>Cada relevo suma 30 minutos (13:30 a 14:00). Cuenta a quien figura en la tabla, con sus cambios de operador.</p>
+        </div>
+        <button type="button" id="rh-close" onclick="closeRelevoHistory()">Cerrar</button>
+      </div>
+      <div class="rh-bar">
+        <select id="rh-month" aria-label="Mes" onchange="relevoHistory.month = this.value; relevoHistory.person = ''; renderRelevoHistory()"></select>
+        <input type="search" id="rh-search" placeholder="Buscar operador..." aria-label="Buscar operador" oninput="renderRelevoHistory()" />
+        <button type="button" id="rh-export" onclick="exportRelevoHistory()">Descargar Excel del mes</button>
+      </div>
+      <div id="rh-notes"></div>
+      <div class="rh-body">
+        <div id="rh-summary"></div>
+        <div id="rh-detail" class="rh-detail"></div>
+      </div>
     </div>
   </div>
 
@@ -1505,9 +1565,12 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
             <p class="text-[11px] text-slate-500">Según la programación de zonas del día</p>
           </div>
         </div>
+        <div class="flex flex-wrap items-center justify-end gap-2">
         <span id="handoff-1330-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600">
           0 personas
         </span>
+        <button type="button" id="btn-relevo-history" onclick="openRelevoHistory()" title="Relevos de 13:30 por mes y operador">Histórico</button>
+        </div>
       </div>
       <div id="handoff-1330-list" class="space-y-2">
         <p class="text-xs text-slate-400">
@@ -2188,7 +2251,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       if (!weekKey) throw new Error('Sin días');
       const thisWeek = getWeekKey(getTodayDateKey());
       if (weekKey < shiftDateKey(thisWeek, -7)) {
-        showToast(`Ese Excel es de una semana que ya pasó (${describeWeek(weekKey)}). No se cargó.`, 'error');
+        await addOldWeekToRelevoHistory(schedule, weekKey);
         return;
       }
       const week = {
@@ -2229,7 +2292,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       if (!await requirePin('Se necesita para eliminar una semana.')) return;
       openConfirmModal(
         'Eliminar semana',
-        `Se borrará la programación del ${describeWeek(weekKey)} para todos los equipos. Para recuperarla tendrás que volver a cargar el Excel.`,
+        `Se borrará la programación del ${describeWeek(weekKey)} para todos los equipos. Para recuperarla tendrás que volver a cargar el Excel. Los relevos de 13:30 ya cumplidos quedan en el histórico.`,
         async () => {
           // El permiso pudo vencer con la ventana de confirmación abierta
           if (await requirePin('Se necesita para eliminar una semana.')) deleteScheduleWeek(weekKey);
@@ -2242,7 +2305,8 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       if (weekKey === getWeekKey(getTodayDateKey())) return;
       if (!scheduleWeeks[weekKey]?.localOnly) {
         try {
-          await patchSchedules({ [`weeks/${weekKey}`]: null, [`index/${weekKey}`]: null });
+          const archive = await getRelevoArchiveChanges([weekKey], fetchFirebaseJson);
+          await patchSchedules({ ...archive, [`weeks/${weekKey}`]: null, [`index/${weekKey}`]: null });
         } catch (err) {
           showToast('No se pudo eliminar la semana en Firebase. Inténtalo de nuevo.', 'error');
           return;
@@ -2312,7 +2376,10 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         const expired = Object.keys(index).filter(weekKey => weekKey < oldest);
         const expiredDays = Object.keys(sharedOverrides).filter(dateKey => dateKey < oldest);
         if (index[thisWeek] && (expired.length || expiredDays.length) && (!isPinEnabled() || isPinUnlocked())) {
+          // Los relevos de 13:30 se guardan en el mismo envío que borra la semana: o pasan las dos cosas o ninguna
+          const archive = await getRelevoArchiveChanges(expired, getJson);
           await patchSchedules(Object.fromEntries([
+            ...Object.entries(archive),
             ...expired.flatMap(weekKey => [[`weeks/${weekKey}`, null], [`index/${weekKey}`, null]]),
             ...expiredDays.map(dateKey => [`overrides/${dateKey}`, null])
           ]));
@@ -2320,6 +2387,370 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       } finally {
         scheduleSyncRunning = false;
       }
+    }
+
+    // =====================================================================
+    // HISTÓRICO DE RELEVOS 13:30
+    // Las semanas viejas se borran; antes, sus relevos pasan a relevos/<fecha> = { ok, <zona>: { t: recibe, m: entrega } }.
+    // Las semanas que siguen cargadas se calculan de la programación, con los cambios de operador.
+    // relevos_anulados/<fecha>/<zona> = { person, at }: relevos que no se cumplieron.
+    // relevos_nombres/<clave> = nombre: todos los nombres de las semanas guardadas, para unir abreviados con completos.
+    // =====================================================================
+    const RELEVO_ZONES = ['MAGDALENA_FALLAS_PDL', 'RURAL_OCC_NOR_FALLAS_PDL', 'RURAL_OCC_SUR_FALLAS_PDL'];
+    const RELEVO_MONTHS_KEPT = 4; // además del mes en curso
+    const RELEVO_MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    let relevoHistory = { days: {}, annulled: {}, names: [], month: '', person: '', error: '' };
+
+    async function fetchFirebaseJson(path) {
+      const res = await fetch(`${normalizeFirebaseUrl(state.firebaseUrl)}/${path}.json`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP error');
+      return res.json();
+    }
+
+    // Mes en curso y los anteriores que se conservan, del más reciente al más antiguo: ['2027-01', '2026-12', ...]
+    function getRelevoMonths() {
+      const [y, m] = getTodayDateKey().split('-').map(Number);
+      return Array.from({ length: RELEVO_MONTHS_KEPT + 1 }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7));
+    }
+
+    function getOldestRelevoDate() {
+      return `${getRelevoMonths().pop()}-01`;
+    }
+
+    // El de hoy cuenta desde las 14:00, cuando termina la media hora
+    function isRelevoDone(dateKey) {
+      const today = getTodayDateKey();
+      const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' });
+      return dateKey < today || (dateKey === today && time >= '14:00');
+    }
+
+    function isWeekdayKey(dateKey) {
+      return ![0, 6].includes(new Date(`${dateKey}T00:00:00Z`).getUTCDay());
+    }
+
+    // { fecha: { ok, zona: { t, m } } } de lunes a viernes de una programación
+    function getRelevosOfSchedule(schedule, refDateKey, overrides) {
+      const clean = cell => {
+        const person = String(cell?.person || '').trim();
+        return ['—', '-', '0'].includes(person) ? '' : person;
+      };
+      const days = {};
+      (schedule?.dayLabels || []).forEach(label => {
+        const dateKey = getScheduleLabelDateKey(label, refDateKey);
+        const rows = schedule.dailyRowsByDay?.[label] || schedule.dailyRowsByDay?.[label.replace(/[.$#[\]/]/g, '_').trim()];
+        if (!dateKey || !isWeekdayKey(dateKey) || !rows) return;
+        const day = { ok: true };
+        applyDayOverrides(Object.values(rows), dateKey, overrides).forEach(r => {
+          const zone = matchTarget1330Zone(r.zone);
+          if (zone && clean(r.afternoon)) day[zone] = { t: clean(r.afternoon), m: clean(r.morning) };
+        });
+        days[dateKey] = day;
+      });
+      return days;
+    }
+
+    function getScheduleNames(schedule) {
+      const rows = Object.values(schedule?.dailyRowsByDay || {}).flatMap(day => Object.values(day || {}));
+      return [...new Set(rows.flatMap(r => [r.morning, r.afternoon, r.night]).map(cell => String(cell?.person || '').trim()).filter(name => /[a-z]/i.test(name)))];
+    }
+
+    function getRelevoNameChanges(schedule) {
+      return Object.fromEntries(getScheduleNames(schedule).map(name => [`relevos_nombres/${normalizePersonKey(name).replace(/[.$#[\]/]/g, '_')}`, name]));
+    }
+
+    // Cambios para guardar los relevos de semanas que se van a borrar y quitar los que ya no se conservan
+    async function getRelevoArchiveChanges(weekKeys, getJson) {
+      const changes = {};
+      if (weekKeys.length) {
+        // Se consultan de nuevo: con una copia atrasada se perdería un cambio de operador
+        const overrides = isPinEnabled() ? await getJson(`${SCHEDULES_PATH}/overrides`) || {} : getScheduleOverrides();
+        for (const weekKey of weekKeys) {
+          const week = await getJson(`${SCHEDULES_PATH}/weeks/${weekKey}`);
+          const days = getRelevosOfSchedule(week, weekKey, overrides);
+          Object.assign(changes, getRelevoNameChanges(week));
+          Object.entries(days).forEach(([dateKey, day]) => {
+            if (isRelevoDone(dateKey) && dateKey >= getOldestRelevoDate()) changes[`relevos/${dateKey}`] = day;
+          });
+        }
+      }
+      for (const path of ['relevos', 'relevos_anulados']) {
+        Object.keys(await getJson(`${SCHEDULES_PATH}/${path}`) || {}).forEach(dateKey => {
+          if (dateKey < getOldestRelevoDate()) changes[`${path}/${dateKey}`] = null;
+        });
+      }
+      return changes;
+    }
+
+    // Un Excel de una semana pasada no cambia la programación: solo completa los días que falten en el histórico
+    async function addOldWeekToRelevoHistory(schedule, weekKey) {
+      const days = Object.entries(getRelevosOfSchedule(schedule, weekKey, {})).filter(([dateKey]) => dateKey >= getOldestRelevoDate());
+      if (!days.length) {
+        showToast(`Ese Excel es de una semana que ya pasó (${describeWeek(weekKey)}). No se cargó.`, 'error');
+        return;
+      }
+      try {
+        const [index, saved] = await Promise.all([fetchFirebaseJson(`${SCHEDULES_PATH}/index`), fetchFirebaseJson(`${SCHEDULES_PATH}/relevos`)]);
+        // Si la semana aún está en la base, sus relevos salen de allí con los cambios de operador
+        const missing = index?.[weekKey] ? [] : days.filter(([dateKey]) => !saved?.[dateKey]);
+        if (!missing.length) {
+          showToast(`La semana ${describeWeek(weekKey)} ya estaba en el histórico de relevos.`, 'info');
+          return;
+        }
+        await patchSchedules({
+          ...Object.fromEntries(missing.map(([dateKey, day]) => [`relevos/${dateKey}`, day])),
+          ...getRelevoNameChanges(schedule)
+        });
+        showToast(`Semana ${describeWeek(weekKey)}: ${missing.length} días agregados al histórico de relevos 13:30. La programación no cambia.`, 'success');
+      } catch (err) {
+        console.error('No se pudo completar el histórico de relevos:', err);
+        showToast('No se pudo agregar esa semana al histórico de relevos. Inténtalo de nuevo.', 'error');
+      }
+    }
+
+    // ¿short es la forma abreviada de full? "S. RODAS" o "GERMAN HDEZ." sí; "LUIS SANCHEZ" y "LUISA SANCHEZ" no
+    function isShortNameOf(short, full) {
+      const a = short.replace(/\./g, ' ').trim().split(/\s+/);
+      const b = full.replace(/\./g, ' ').trim().split(/\s+/);
+      if (a.length !== b.length || a.join(' ') === b.join(' ')) return false;
+      return a.every((word, i) => {
+        if (word === b[i] || (word.length === 1 && b[i].startsWith(word))) return true;
+        if (i === 0 || i < a.length - 1) return false;
+        if (word.length <= 3 && b[i].startsWith(word)) return true;
+        // Contracciones como HDEZ: las mismas letras, en orden
+        let from = 0;
+        return /^[^AEIOU]+EZ$/.test(word) && word[0] === b[i][0] && [...word].every(ch => (from = b[i].indexOf(ch, from) + 1) > 0);
+      });
+    }
+
+    // { clave: nombre a mostrar } y los abreviados que podrían ser de varias personas, que no se unen
+    function getRelevoNames(names) {
+      const byKey = new Map();
+      names.forEach(name => { if (name && !byKey.has(normalizePersonKey(name))) byKey.set(normalizePersonKey(name), name); });
+      const keys = [...byKey.keys()];
+      const resolved = {};
+      const doubtful = {};
+      keys.forEach(key => {
+        const options = keys.filter(other => isShortNameOf(key, other));
+        const longest = options.filter(other => !options.some(o => isShortNameOf(other, o)));
+        resolved[key] = byKey.get(longest.length === 1 ? longest[0] : key);
+        if (longest.length > 1) doubtful[key] = longest.map(o => byKey.get(o));
+      });
+      return { resolved, doubtful };
+    }
+
+    async function loadRelevoHistory() {
+      let saved = {};
+      let annulled = {};
+      const names = getScheduleNames(state.weeklySchedule);
+      let error = '';
+      const pending = {};
+      try {
+        if (!state.firebaseUrl) throw new Error('Modo local');
+        await syncOverridesFromFirebase();
+        const [relevos, off, known, index] = await Promise.all(['relevos', 'relevos_anulados', 'relevos_nombres', 'index'].map(path => fetchFirebaseJson(`${SCHEDULES_PATH}/${path}`)));
+        saved = relevos || {};
+        annulled = off || {};
+        names.push(...Object.values(known || {}));
+        // Semanas vencidas que siguen en la base hasta la próxima limpieza
+        const oldest = shiftDateKey(getWeekKey(getTodayDateKey()), -7);
+        for (const weekKey of Object.keys(index || {}).filter(key => key < oldest)) {
+          const week = await fetchFirebaseJson(`${SCHEDULES_PATH}/weeks/${weekKey}`);
+          names.push(...getScheduleNames(week));
+          Object.assign(pending, getRelevosOfSchedule(week, weekKey, getScheduleOverrides()));
+        }
+      } catch (err) {
+        console.error('No se pudo consultar el histórico de relevos:', err);
+        error = 'Sin conexión a la base: solo se ven las semanas guardadas en este equipo y sin las correcciones.';
+      }
+      const loaded = getRelevosOfSchedule(state.weeklySchedule, getTodayDateKey(), getScheduleOverrides());
+      const days = Object.fromEntries(Object.entries({ ...saved, ...pending, ...loaded })
+        .filter(([dateKey]) => dateKey >= getOldestRelevoDate() && isRelevoDone(dateKey)));
+      Object.assign(relevoHistory, { days, annulled, names, error });
+    }
+
+    async function openRelevoHistory() {
+      const months = getRelevoMonths();
+      document.getElementById('rh-month').innerHTML = months.map(month => `<option value="${month}">${describeRelevoMonth(month)}</option>`).join('');
+      document.getElementById('rh-search').value = '';
+      Object.assign(relevoHistory, { month: months[0], person: '', days: {}, annulled: {}, names: [], error: '' });
+      document.getElementById('rh-notes').innerHTML = '';
+      document.getElementById('rh-summary').textContent = 'Consultando...';
+      document.getElementById('rh-detail').hidden = true;
+      document.getElementById('rh-export').disabled = true;
+      const panel = document.getElementById('relevo-history');
+      panel.hidden = false;
+      panel.onclick = e => { if (e.target === panel) closeRelevoHistory(); };
+      // En captura: así se sabe si el Escape era para cerrar el PIN, que está encima
+      document.addEventListener('keydown', closeRelevoHistoryOnEscape, true);
+      document.getElementById('rh-close').focus();
+      await loadRelevoHistory();
+      renderRelevoHistory();
+    }
+
+    function closeRelevoHistoryOnEscape(e) {
+      if (e.key === 'Escape' && document.getElementById('pin-modal').hidden) closeRelevoHistory();
+    }
+
+    function closeRelevoHistory() {
+      document.getElementById('relevo-history').hidden = true;
+      document.removeEventListener('keydown', closeRelevoHistoryOnEscape, true);
+      document.getElementById('btn-relevo-history').focus();
+    }
+
+    function describeRelevoMonth(month) {
+      const [y, m] = month.split('-').map(Number);
+      return `${RELEVO_MONTH_NAMES[m - 1]} ${y}`;
+    }
+
+    function describeRelevoDate(dateKey) {
+      const [, m, d] = dateKey.split('-').map(Number);
+      const weekday = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][new Date(`${dateKey}T00:00:00Z`).getUTCDay()];
+      return `${weekday} ${d} ${SCHEDULE_MONTHS[m - 1].toLowerCase()}`;
+    }
+
+    function describeRelevoTime(count) {
+      return [count >= 2 ? `${Math.floor(count / 2)} h` : '', count % 2 ? '30 min' : ''].filter(Boolean).join(' ') || '0';
+    }
+
+    // Relevos del mes elegido, personas con sus totales, días hábiles sin datos y nombres dudosos
+    function getRelevoMonthData() {
+      const { days, annulled, names, month } = relevoHistory;
+      const recorded = Object.values(days).flatMap(day => RELEVO_ZONES.flatMap(zone => [day[zone]?.t, day[zone]?.m]));
+      const { resolved, doubtful } = getRelevoNames([...recorded, ...names]);
+      const nameOf = raw => resolved[normalizePersonKey(raw)] || raw || '';
+      const items = [];
+      const missing = [];
+      for (let date = `${month}-01`; date.startsWith(month); date = shiftDateKey(date, 1)) {
+        if (!isWeekdayKey(date) || !isRelevoDone(date)) continue;
+        if (!days[date]) missing.push(date);
+        RELEVO_ZONES.forEach(zone => {
+          const entry = days[date]?.[zone];
+          if (!entry?.t) return;
+          const off = annulled[date]?.[zone];
+          items.push({ date, zone, raw: entry.t, person: nameOf(entry.t), from: nameOf(entry.m), off: Boolean(off) && nameOf(off.person) === nameOf(entry.t) });
+        });
+      }
+      const people = new Map();
+      items.forEach(it => {
+        if (!people.has(it.person)) people.set(it.person, { person: it.person, total: 0, zones: {} });
+        if (it.off) return;
+        const row = people.get(it.person);
+        row.total++;
+        row.zones[it.zone] = (row.zones[it.zone] || 0) + 1;
+      });
+      const inMonth = new Set(items.map(it => normalizePersonKey(it.raw)));
+      return {
+        items,
+        missing,
+        doubtful: Object.entries(doubtful).filter(([key]) => inMonth.has(key)),
+        people: [...people.values()].sort((a, b) => b.total - a.total || a.person.localeCompare(b.person, 'es'))
+      };
+    }
+
+    // ['1 al 4', '7'] a partir de días hábiles seguidos
+    function describeDayRanges(dates) {
+      const ranges = [];
+      dates.forEach(date => {
+        const last = ranges[ranges.length - 1];
+        const gap = last ? (Date.parse(date) - Date.parse(last[1])) / 86400000 : 0;
+        if (last && (gap === 1 || (gap === 3 && new Date(`${date}T00:00:00Z`).getUTCDay() === 1))) last[1] = date;
+        else ranges.push([date, date]);
+      });
+      return ranges.map(([a, b]) => (a === b ? `${Number(a.slice(8))}` : `${Number(a.slice(8))} al ${Number(b.slice(8))}`)).join(', ');
+    }
+
+    function renderRelevoHistory() {
+      const { items, people, missing, doubtful } = getRelevoMonthData();
+      const query = normalizePersonKey(document.getElementById('rh-search').value);
+      const shown = people.filter(row => normalizePersonKey(row.person).includes(query));
+      if (!shown.some(row => row.person === relevoHistory.person)) relevoHistory.person = shown.length === 1 ? shown[0].person : '';
+
+      const notes = [
+        relevoHistory.error,
+        missing.length && !relevoHistory.error ? `Días hábiles sin programación guardada: ${describeDayRanges(missing)}. Si tienes el Excel de esa semana, cárgalo donde siempre y se completa.` : '',
+        ...doubtful.map(([key, options]) => `"${key}" puede ser ${options.join(' o ')}; se cuenta aparte.`)
+      ].filter(Boolean);
+      document.getElementById('rh-notes').innerHTML = notes.map(note => `<p class="rh-note">${escapeHtml(note)}</p>`).join('');
+      document.getElementById('rh-export').disabled = !items.length;
+
+      const summary = document.getElementById('rh-summary');
+      summary.innerHTML = shown.length ? `<table>
+        <thead><tr><th>OPERADOR</th><th>MAGDALENA</th><th>OCC NOR</th><th>OCC SUR</th><th>RELEVOS</th><th>EXTRAS</th></tr></thead>
+        <tbody>${shown.map(row => `<tr class="${row.person === relevoHistory.person ? 'rh-on' : ''}">
+          <td><button type="button" data-person="${escapeHtml(row.person)}">${escapeHtml(row.person)}</button></td>
+          ${RELEVO_ZONES.map(zone => `<td>${row.zones[zone] || '·'}</td>`).join('')}
+          <td>${row.total}</td><td>${describeRelevoTime(row.total)}</td></tr>`).join('')}</tbody></table>`
+        : `<p>${items.length ? 'Ningún operador coincide con la búsqueda.' : `No hay relevos registrados en ${describeRelevoMonth(relevoHistory.month).toLowerCase()}.`}</p>`;
+      summary.querySelectorAll('button[data-person]').forEach(btn => {
+        btn.onclick = () => {
+          relevoHistory.person = btn.dataset.person;
+          renderRelevoHistory();
+          document.getElementById('rh-detail').scrollIntoView({ block: 'nearest' });
+        };
+      });
+
+      const detail = document.getElementById('rh-detail');
+      const own = items.filter(it => it.person === relevoHistory.person);
+      detail.hidden = !shown.length;
+      if (!own.length) {
+        detail.innerHTML = '<p>Toca un nombre para ver las fechas.</p>';
+        return;
+      }
+      const total = own.filter(it => !it.off).length;
+      detail.innerHTML = `<h4>${escapeHtml(relevoHistory.person)}</h4>
+        <p><strong>${total} ${total === 1 ? 'relevo' : 'relevos'} · ${describeRelevoTime(total)} de extras</strong></p>
+        ${own.map(it => `<div class="rh-day ${it.off ? 'rh-off' : ''}">
+          <div><strong>${describeRelevoDate(it.date)}</strong>
+            <small>${it.from ? `Recibió a ${escapeHtml(it.from)}` : 'Sin operador en la Mañana'}${normalizePersonKey(it.raw) !== normalizePersonKey(it.person) ? ` · en el Excel: ${escapeHtml(it.raw)}` : ''}</small>
+            ${it.off ? '<em>No se cumplió: no suma</em>' : ''}</div>
+          <span class="rh-zone">${it.zone}</span>
+          <button type="button" data-date="${it.date}" data-zone="${it.zone}">${it.off ? 'Sí se cumplió' : 'No se cumplió'}</button>
+        </div>`).join('')}`;
+      detail.querySelectorAll('button[data-date]').forEach(btn => {
+        btn.onclick = () => toggleRelevoDone(own.find(it => it.date === btn.dataset.date && it.zone === btn.dataset.zone));
+      });
+    }
+
+    // Marca un relevo como no cumplido, o lo vuelve a contar
+    async function toggleRelevoDone({ date, zone, raw, off }) {
+      if (!await requirePin('Se necesita para corregir un relevo.')) return;
+      const entry = off ? null : { person: raw, at: Date.now() };
+      try {
+        await patchSchedules({ [`relevos_anulados/${date}/${zone}`]: entry });
+      } catch (err) {
+        console.error('No se pudo corregir el relevo:', err);
+        showToast('No se guardó la corrección. Inténtalo de nuevo.', 'error');
+        return;
+      }
+      relevoHistory.annulled[date] = { ...relevoHistory.annulled[date], [zone]: entry };
+      renderRelevoHistory();
+      showToast(off ? 'El relevo vuelve a contar.' : 'El relevo ya no suma extras.', 'success');
+    }
+
+    function exportRelevoHistory() {
+      const { items, people } = getRelevoMonthData();
+      const summary = people.map(row => ({
+        Operador: row.person,
+        ...Object.fromEntries(RELEVO_ZONES.map(zone => [zone, row.zones[zone] || 0])),
+        Relevos: row.total,
+        'Horas extra': row.total / 2
+      }));
+      const detail = items.map(it => ({
+        Fecha: it.date,
+        Día: describeRelevoDate(it.date).split(' ')[0],
+        Operador: it.person,
+        Zona: it.zone,
+        'Recibió a': it.from,
+        Estado: it.off ? 'No se cumplió' : 'Cuenta',
+        'Horas extra': it.off ? 0 : 0.5
+      }));
+      const wb = XLSX.utils.book_new();
+      [['Resumen', summary], ['Detalle', detail]].forEach(([name, rows]) => {
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        sheet['!cols'] = Object.keys(rows[0]).map(key => ({ wch: Math.max(key.length, ...rows.map(r => String(r[key]).length)) + 2 }));
+        XLSX.utils.book_append_sheet(wb, sheet, name);
+      });
+      XLSX.writeFile(wb, `relevos-1330-${relevoHistory.month}.xlsx`);
     }
 
     const SCHEDULE_MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
@@ -3560,10 +3991,10 @@ function getScheduleRowsForDay(dayLabel) {
   return dateKey ? applyDayOverrides(rows, dateKey) : rows;
 }
 
-function applyDayOverrides(rows, dateKey) {
+function applyDayOverrides(rows, dateKey, overrides = getScheduleOverrides()) {
   if (!Array.isArray(rows)) return rows;
   const key = dateKey || getSelectedScheduleDateKey();
-  const dayMap = getScheduleOverrides()[key];
+  const dayMap = overrides[key];
   if (!dayMap) return rows;
 
   const shiftProp = { 'MAÑANA': 'morning', 'TARDE': 'afternoon', 'NOCHE': 'night' };
@@ -3938,13 +4369,7 @@ document.addEventListener('click', (e) => {
       }
 
       const rows = getScheduleRowsForDay(activeDayLabel);
-      const orderedTargets = [
-        'MAGDALENA_FALLAS_PDL',
-        'RURAL_OCC_NOR_FALLAS_PDL',
-        'RURAL_OCC_SUR_FALLAS_PDL'
-      ];
-
-      const items = orderedTargets.map(targetZone => {
+      const items = RELEVO_ZONES.map(targetZone => {
         const matchRow = rows.find(r => matchTarget1330Zone(r.zone) === targetZone);
         const readShift = shift => {
           const person = String(matchRow?.[shift]?.person || '').trim();
