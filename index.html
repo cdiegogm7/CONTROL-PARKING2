@@ -272,11 +272,12 @@ body.cm-open #cm-svg { height:100%; min-width:0; }
 }
 /* Relevos 13:30: quien recibe (Tarde) ⇄ quien entrega (Mañana) y la zona; la zona baja a otra línea si no cabe */
 #handoff-1330-list { container-type: inline-size; }
-.relevo-row { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr) 172px; align-items: center; gap: 4px 12px; }
+.relevo-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 172px; align-items: center; gap: 4px 12px; }
 .relevo-row .relevo-zone { justify-self: end; }
-.relevo-row svg { width: 20px; height: 20px; color: #0369a1; }
+/* Mismo ícono y rojo de la etiqueta OPER. FLEXIBLE de la vista TV */
+.relevo-row svg { width: 30px; height: 24px; padding: 4px 7px; border-radius: 7px; background: #c00000; color: #fff; }
 @container (max-width: 500px) {
-  .relevo-row { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); }
+  .relevo-row { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); }
   .relevo-row .relevo-zone { grid-column: 1 / -1; justify-self: start; }
 }
 #schedule-weeks-list:empty { display: none; }
@@ -3972,7 +3973,7 @@ document.addEventListener('click', (e) => {
         return `
           <div class="relevo-row p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
             ${personHtml(it.receives, 'Turno Tarde')}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="recibe turno de"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="recibe turno de"><path d="M3 8h17M15 3l5 5-5 5M21 16H4M9 11l-5 5 5 5"/></svg>
             ${personHtml(it.delivers, 'Turno Mañana')}
             <span class="relevo-zone px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900">
               ${escapeHtml(it.targetZone)}
