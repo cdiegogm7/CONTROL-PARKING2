@@ -307,8 +307,12 @@ body.cm-open #cm-svg { height:100%; min-width:0; }
 #relevo-history .rh-day small { display: block; font-size: 12px; color: #64748b; }
 #relevo-history .rh-day button { margin-left: auto; padding: 5px 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; }
 #relevo-history .rh-zone { padding: 3px 7px; border-radius: 6px; background: #fef3c7; color: #78350f; font-size: 10px; font-weight: 800; }
+#relevo-history .rh-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+#relevo-history .rh-acts button { margin-left: 0; }
+#relevo-history .rh-fix { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
+#relevo-history .rh-fix input { padding: 6px 10px; }
 #relevo-history .rh-off strong { text-decoration: line-through; }
-#relevo-history .rh-off em { color: #be123c; font-style: normal; font-weight: 700; }
+#relevo-history .rh-day em { display: block; color: #be123c; font-style: normal; font-weight: 700; }
 @media (max-width: 860px) {
   #relevo-history .rh-card { padding: 16px; }
   #relevo-history .rh-body { grid-template-columns: minmax(0, 1fr); }
@@ -515,7 +519,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       <div class="rh-top">
         <div>
           <h3 id="rh-title">Histórico de relevos 13:30</h3>
-          <p>Cada relevo suma 0,5 Hrs (13:30 a 14:00). Cuenta a quien figura en la tabla, con sus cambios de operador.</p>
+          <p>Cada relevo suma 0,5 Hrs (13:30 a 14:00). Cuenta a quien hizo el turno: la tabla con sus cambios de operador y de turno.</p>
         </div>
         <button type="button" id="rh-close" onclick="closeRelevoHistory()">Cerrar</button>
       </div>
@@ -2390,15 +2394,17 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 
     // =====================================================================
     // HISTÓRICO DE RELEVOS 13:30
-    // Las semanas viejas se borran; antes, sus relevos pasan a relevos/<fecha> = { ok, <zona>: { t: recibe, m: entrega } }.
+    // Las semanas viejas se borran; antes, sus relevos pasan a relevos/<fecha> = { ok, <zona>: { t: recibe, m: entrega, b?, d? } }.
+    //   b: quién figuraba en el Excel antes del cambio de operador. d: quien recibe ya trabajaba esa Mañana, no llegó a las 13:30.
     // Las semanas que siguen cargadas se calculan de la programación, con los cambios de operador.
     // relevos_anulados/<fecha>/<zona> = { person, at }: relevos que no se cumplieron.
+    // relevos_cambios/<fecha>/<zona> = { person, at }: quién hizo el relevo, corregido cuando el día ya no está en la tabla.
     // relevos_nombres/<clave> = nombre: todos los nombres de las semanas guardadas, para unir abreviados con completos.
     // =====================================================================
     const RELEVO_ZONES = ['MAGDALENA_FALLAS_PDL', 'RURAL_OCC_NOR_FALLAS_PDL', 'RURAL_OCC_SUR_FALLAS_PDL'];
     const RELEVO_MONTHS_KEPT = 4; // además del mes en curso
     const RELEVO_MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    let relevoHistory = { days: {}, annulled: {}, names: [], month: '', person: '', error: '' };
+    let relevoHistory = { days: {}, annulled: {}, changed: {}, inTable: new Set(), editing: '', names: [], month: '', person: '', error: '' };
 
     async function fetchFirebaseJson(path) {
       const res = await fetch(`${normalizeFirebaseUrl(state.firebaseUrl)}/${path}.json`, { cache: 'no-store' });
@@ -2439,9 +2445,19 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         const rows = schedule.dailyRowsByDay?.[label] || schedule.dailyRowsByDay?.[label.replace(/[.$#[\]/]/g, '_').trim()];
         if (!dateKey || !isWeekdayKey(dateKey) || !rows) return;
         const day = { ok: true };
-        applyDayOverrides(Object.values(rows), dateKey, overrides).forEach(r => {
+        const current = applyDayOverrides(Object.values(rows), dateKey, overrides);
+        const inMorning = new Set(current.map(r => normalizePersonKey(clean(r.morning))));
+        current.forEach(r => {
           const zone = matchTarget1330Zone(r.zone);
-          if (zone && clean(r.afternoon)) day[zone] = { t: clean(r.afternoon), m: clean(r.morning) };
+          const person = clean(r.afternoon);
+          if (!zone || !person) return;
+          const before = clean({ person: r.afternoon.changed?.before });
+          day[zone] = {
+            t: person,
+            m: clean(r.morning),
+            ...(before && normalizePersonKey(before) !== normalizePersonKey(person) ? { b: before } : {}),
+            ...(inMorning.has(normalizePersonKey(person)) ? { d: true } : {})
+          };
         });
         days[dateKey] = day;
       });
@@ -2472,7 +2488,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
           });
         }
       }
-      for (const path of ['relevos', 'relevos_anulados']) {
+      for (const path of ['relevos', 'relevos_anulados', 'relevos_cambios']) {
         Object.keys(await getJson(`${SCHEDULES_PATH}/${path}`) || {}).forEach(dateKey => {
           if (dateKey < getOldestRelevoDate()) changes[`${path}/${dateKey}`] = null;
         });
@@ -2540,15 +2556,17 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     async function loadRelevoHistory() {
       let saved = {};
       let annulled = {};
+      let changed = {};
       const names = getScheduleNames(state.weeklySchedule);
       let error = '';
       const pending = {};
       try {
         if (!state.firebaseUrl) throw new Error('Modo local');
         await syncOverridesFromFirebase();
-        const [relevos, off, known, index] = await Promise.all(['relevos', 'relevos_anulados', 'relevos_nombres', 'index'].map(path => fetchFirebaseJson(`${SCHEDULES_PATH}/${path}`)));
+        const [relevos, off, fixed, known, index] = await Promise.all(['relevos', 'relevos_anulados', 'relevos_cambios', 'relevos_nombres', 'index'].map(path => fetchFirebaseJson(`${SCHEDULES_PATH}/${path}`)));
         saved = relevos || {};
         annulled = off || {};
+        changed = fixed || {};
         names.push(...Object.values(known || {}));
         // Semanas vencidas que siguen en la base hasta la próxima limpieza
         const oldest = shiftDateKey(getWeekKey(getTodayDateKey()), -7);
@@ -2564,14 +2582,14 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       const loaded = getRelevosOfSchedule(state.weeklySchedule, getTodayDateKey(), getScheduleOverrides());
       const days = Object.fromEntries(Object.entries({ ...saved, ...pending, ...loaded })
         .filter(([dateKey]) => dateKey >= getOldestRelevoDate() && isRelevoDone(dateKey)));
-      Object.assign(relevoHistory, { days, annulled, names, error });
+      Object.assign(relevoHistory, { days, annulled, changed, inTable: new Set(Object.keys(loaded)), names, error });
     }
 
     async function openRelevoHistory() {
       const months = getRelevoMonths();
       document.getElementById('rh-month').innerHTML = months.map(month => `<option value="${month}">${describeRelevoMonth(month)}</option>`).join('');
       document.getElementById('rh-search').value = '';
-      Object.assign(relevoHistory, { month: months[0], person: '', days: {}, annulled: {}, names: [], error: '' });
+      Object.assign(relevoHistory, { month: months[0], person: '', days: {}, annulled: {}, changed: {}, inTable: new Set(), editing: '', names: [], error: '' });
       document.getElementById('rh-notes').innerHTML = '';
       document.getElementById('rh-summary').textContent = 'Consultando...';
       document.getElementById('rh-detail').hidden = true;
@@ -2611,10 +2629,22 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       return `${(count / 2).toFixed(1).replace('.', ',')} Hrs`;
     }
 
+    // Relevo de una zona con la corrección hecha desde el histórico. Si lo hizo quien figuraba en la Mañana, fue un cambio de turno
+    function getRelevoEntry(date, zone) {
+      const entry = relevoHistory.days[date]?.[zone];
+      const fix = relevoHistory.changed[date]?.[zone];
+      if (!entry?.t || !fix) return entry;
+      const swapped = normalizePersonKey(fix.person) === normalizePersonKey(entry.m);
+      return { t: fix.person, m: swapped ? entry.t : entry.m, b: entry.b || entry.t, fixed: true };
+    }
+
     // Relevos del mes elegido, personas con sus totales, días hábiles sin datos y nombres dudosos
     function getRelevoMonthData() {
       const { days, annulled, names, month } = relevoHistory;
-      const recorded = Object.values(days).flatMap(day => RELEVO_ZONES.flatMap(zone => [day[zone]?.t, day[zone]?.m]));
+      const recorded = Object.keys(days).flatMap(date => RELEVO_ZONES.flatMap(zone => {
+        const entry = getRelevoEntry(date, zone);
+        return [entry?.t, entry?.m, entry?.b];
+      }));
       const { resolved, doubtful } = getRelevoNames([...recorded, ...names]);
       const nameOf = raw => resolved[normalizePersonKey(raw)] || raw || '';
       const items = [];
@@ -2623,18 +2653,26 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         if (!isWeekdayKey(date) || !isRelevoDone(date)) continue;
         if (!days[date]) missing.push(date);
         RELEVO_ZONES.forEach(zone => {
-          const entry = days[date]?.[zone];
+          const entry = getRelevoEntry(date, zone);
           if (!entry?.t) return;
           const off = annulled[date]?.[zone];
-          items.push({ date, zone, raw: entry.t, person: nameOf(entry.t), from: nameOf(entry.m), off: Boolean(off) && nameOf(off.person) === nameOf(entry.t) });
+          const person = nameOf(entry.t);
+          const it = { date, zone, raw: entry.t, person, from: nameOf(entry.m), before: nameOf(entry.b), fixed: Boolean(entry.fixed), double: Boolean(entry.d) };
+          it.off = Boolean(off) && nameOf(off.person) === person;
+          it.counts = !it.off && !it.double;
+          // Quien recibe dos zonas el mismo día llegó una sola vez: es una sola media hora
+          it.repeated = it.counts && items.some(o => o.date === date && o.person === person && o.counts);
+          it.extra = it.counts && !it.repeated;
+          items.push(it);
         });
       }
       const people = new Map();
       items.forEach(it => {
-        if (!people.has(it.person)) people.set(it.person, { person: it.person, total: 0, zones: {} });
-        if (it.off) return;
+        if (!people.has(it.person)) people.set(it.person, { person: it.person, total: 0, extras: 0, zones: {} });
+        if (!it.counts) return;
         const row = people.get(it.person);
         row.total++;
+        if (it.extra) row.extras++;
         row.zones[it.zone] = (row.zones[it.zone] || 0) + 1;
       });
       const inMonth = new Set(items.map(it => normalizePersonKey(it.raw)));
@@ -2642,7 +2680,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         items,
         missing,
         doubtful: Object.entries(doubtful).filter(([key]) => inMonth.has(key)),
-        people: [...people.values()].sort((a, b) => b.total - a.total || a.person.localeCompare(b.person, 'es'))
+        people: [...people.values()].sort((a, b) => b.extras - a.extras || b.total - a.total || a.person.localeCompare(b.person, 'es'))
       };
     }
 
@@ -2678,11 +2716,12 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         <tbody>${shown.map(row => `<tr class="${row.person === relevoHistory.person ? 'rh-on' : ''}">
           <td><button type="button" data-person="${escapeHtml(row.person)}">${escapeHtml(row.person)}</button></td>
           ${RELEVO_ZONES.map(zone => `<td>${row.zones[zone] || '·'}</td>`).join('')}
-          <td>${row.total}</td><td>${describeRelevoTime(row.total)}</td></tr>`).join('')}</tbody></table>`
+          <td>${row.total}</td><td>${describeRelevoTime(row.extras)}</td></tr>`).join('')}</tbody></table>`
         : `<p>${items.length ? 'Ningún operador coincide con la búsqueda.' : `No hay relevos registrados en ${describeRelevoMonth(relevoHistory.month).toLowerCase()}.`}</p>`;
       summary.querySelectorAll('button[data-person]').forEach(btn => {
         btn.onclick = () => {
           relevoHistory.person = btn.dataset.person;
+          relevoHistory.editing = '';
           renderRelevoHistory();
           document.getElementById('rh-detail').scrollIntoView({ block: 'nearest' });
         };
@@ -2695,20 +2734,78 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         detail.innerHTML = '<p>Toca un nombre para ver las fechas.</p>';
         return;
       }
-      const total = own.filter(it => !it.off).length;
+      const total = own.filter(it => it.counts).length;
+      const describeStatus = it => it.off ? 'Relevo no realizado: no suma extras'
+        : it.double ? 'También figura en la Mañana: no llegó a las 13:30, no suma extras'
+        : it.repeated ? 'Recibió otra zona ese día: la media hora se cuenta una sola vez' : '';
+      const keyOf = it => `${it.date}/${it.zone}`;
       detail.innerHTML = `<h4>${escapeHtml(relevoHistory.person)}</h4>
-        <p><strong>${total} ${total === 1 ? 'relevo' : 'relevos'} · ${describeRelevoTime(total)} extras</strong></p>
-        <p><small>¿Ese día no se hizo el relevo de las 13:30? Usa "Quitar de extras" y esa media hora no se suma.</small></p>
-        ${own.map(it => `<div class="rh-day ${it.off ? 'rh-off' : ''}">
+        <p><strong>${total} ${total === 1 ? 'relevo' : 'relevos'} · ${describeRelevoTime(own.filter(it => it.extra).length)} extras</strong></p>
+        <p><small>¿Ese día no se hizo el relevo de las 13:30? Usa "Quitar de extras" y esa media hora no se suma.
+          ¿Lo hizo otra persona? ${own.some(it => !relevoHistory.inTable.has(it.date)) ? 'Usa "Lo hizo otra persona"; si ese día no tiene el botón, cambia' : 'Cambia'} el operador en la tabla de ese día y se actualiza aquí.</small></p>
+        ${own.map(it => `<div class="rh-day ${it.off || it.double ? 'rh-off' : ''}">
           <div><strong>${describeRelevoDate(it.date)}</strong>
-            <small>${it.from ? `Recibió a ${escapeHtml(it.from)}` : 'Sin operador en la Mañana'}${normalizePersonKey(it.raw) !== normalizePersonKey(it.person) ? ` · en el Excel: ${escapeHtml(it.raw)}` : ''}</small>
-            ${it.off ? '<em>Relevo no realizado: no suma extras</em>' : ''}</div>
+            <small>${it.from ? `Recibió a ${escapeHtml(it.from)}` : 'Sin operador en la Mañana'}${!it.before && normalizePersonKey(it.raw) !== normalizePersonKey(it.person) ? ` · en el Excel: ${escapeHtml(it.raw)}` : ''}</small>
+            ${it.before && it.before !== it.person ? `<small>✎ Cambio de operador: en el Excel figuraba ${escapeHtml(it.before)}</small>` : ''}
+            ${describeStatus(it) ? `<em>${describeStatus(it)}</em>` : ''}</div>
           <span class="rh-zone">${it.zone}</span>
-          <button type="button" data-date="${it.date}" data-zone="${it.zone}">${it.off ? 'Deshacer' : 'Quitar de extras'}</button>
-        </div>`).join('')}`;
-      detail.querySelectorAll('button[data-date]').forEach(btn => {
-        btn.onclick = () => toggleRelevoDone(own.find(it => it.date === btn.dataset.date && it.zone === btn.dataset.zone));
+          ${relevoHistory.editing === keyOf(it) ? `<form class="rh-fix">
+            <input name="person" list="rh-people" placeholder="¿Quién hizo el relevo?" aria-label="Quién hizo el relevo" autocomplete="off" required />
+            <button type="submit">Guardar</button><button type="button" data-act="cancel">Cancelar</button></form>`
+          : `<div class="rh-acts">
+            ${it.fixed ? `<button type="button" data-act="unfix" data-key="${keyOf(it)}">Deshacer cambio de operador</button>`
+              : relevoHistory.inTable.has(it.date) ? '' : `<button type="button" data-act="edit" data-key="${keyOf(it)}">Lo hizo otra persona</button>`}
+            ${it.double ? '' : `<button type="button" data-act="toggle" data-key="${keyOf(it)}">${it.off ? 'Deshacer' : 'Quitar de extras'}</button>`}</div>`}
+        </div>`).join('')}
+        <datalist id="rh-people">${[...new Set(people.map(row => row.person).concat(getRelevoKnownNames()))].map(name => `<option value="${escapeHtml(name)}"></option>`).join('')}</datalist>`;
+      detail.querySelectorAll('button[data-act]').forEach(btn => {
+        const it = own.find(o => keyOf(o) === btn.dataset.key);
+        btn.onclick = () => {
+          if (btn.dataset.act === 'toggle') return toggleRelevoDone(it);
+          if (btn.dataset.act === 'unfix') return saveRelevoPerson(it, null);
+          relevoHistory.editing = btn.dataset.act === 'edit' ? btn.dataset.key : '';
+          renderRelevoHistory();
+          document.querySelector('.rh-fix input')?.focus();
+        };
       });
+      const form = detail.querySelector('.rh-fix');
+      if (form) {
+        form.onsubmit = e => {
+          e.preventDefault();
+          const typed = form.elements.person.value.trim();
+          const key = normalizePersonKey(typed);
+          const known = getRelevoKnownNames().find(name => normalizePersonKey(name) === key);
+          const it = own.find(o => keyOf(o) === relevoHistory.editing);
+          if (key && it) saveRelevoPerson(it, known || typed.toUpperCase());
+        };
+      }
+    }
+
+    // Nombres completos de las semanas guardadas, para elegir quién hizo el relevo
+    function getRelevoKnownNames() {
+      const { days, names } = relevoHistory;
+      const recorded = Object.values(days).flatMap(day => RELEVO_ZONES.flatMap(zone => [day[zone]?.t, day[zone]?.m]));
+      return [...new Set(Object.values(getRelevoNames([...recorded, ...names]).resolved))].sort((a, b) => a.localeCompare(b, 'es'));
+    }
+
+    // Asigna el relevo a quien lo hizo cuando ese día ya no está en la tabla; con null vuelve a lo guardado
+    async function saveRelevoPerson({ date, zone }, person) {
+      if (!await requirePin('Se necesita para corregir un relevo.')) return;
+      const entry = person ? { person, at: Date.now() } : null;
+      try {
+        await patchSchedules({ [`relevos_cambios/${date}/${zone}`]: entry });
+      } catch (err) {
+        console.error('No se pudo corregir el operador del relevo:', err);
+        showToast('No se guardó la corrección. Inténtalo de nuevo.', 'error');
+        return;
+      }
+      relevoHistory.changed[date] = { ...relevoHistory.changed[date], [zone]: entry };
+      relevoHistory.editing = '';
+      const now = getRelevoMonthData().items.find(it => it.date === date && it.zone === zone);
+      document.getElementById('rh-search').value = '';
+      if (now) relevoHistory.person = now.person;
+      renderRelevoHistory();
+      showToast(`El relevo del ${describeRelevoDate(date).toLowerCase()} queda a nombre de ${relevoHistory.person}.`, 'success');
     }
 
     // Quita de las extras un relevo que no se hizo, o lo vuelve a contar
@@ -2733,7 +2830,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         Operador: row.person,
         ...Object.fromEntries(RELEVO_ZONES.map(zone => [zone, row.zones[zone] || 0])),
         Relevos: row.total,
-        'H. EXTRAS': row.total / 2
+        'H. EXTRAS': row.extras / 2
       }));
       const detail = items.map(it => ({
         Fecha: it.date,
@@ -2741,8 +2838,9 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         Operador: it.person,
         Zona: it.zone,
         'Recibió a': it.from,
-        Estado: it.off ? 'No realizado' : 'Cuenta',
-        'H. EXTRAS': it.off ? 0 : 0.5
+        'En el Excel figuraba': it.before && it.before !== it.person ? it.before : '',
+        Estado: it.off ? 'No realizado' : it.double ? 'También en la Mañana' : it.repeated ? 'Misma media hora, otra zona' : 'Cuenta',
+        'H. EXTRAS': it.extra ? 0.5 : 0
       }));
       const wb = XLSX.utils.book_new();
       [['Resumen', summary], ['Detalle', detail]].forEach(([name, rows]) => {
