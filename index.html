@@ -315,7 +315,6 @@ body.cm-open #cm-svg { height:100%; min-width:0; }
   #relevo-history .rh-detail { position: static; }
   #relevo-history th { padding: 7px 2px; font-size: 9px; }
   #relevo-history td { padding: 2px; }
-  #relevo-history td:last-child { white-space: normal; }
 }
 #schedule-weeks-list:empty { display: none; }
 #schedule-weeks-list table { width: 100%; font-size: 12px; }
@@ -516,7 +515,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       <div class="rh-top">
         <div>
           <h3 id="rh-title">Histórico de relevos 13:30</h3>
-          <p>Cada relevo suma 30 minutos (13:30 a 14:00). Cuenta a quien figura en la tabla, con sus cambios de operador.</p>
+          <p>Cada relevo suma 0,5 Hrs (13:30 a 14:00). Cuenta a quien figura en la tabla, con sus cambios de operador.</p>
         </div>
         <button type="button" id="rh-close" onclick="closeRelevoHistory()">Cerrar</button>
       </div>
@@ -2609,7 +2608,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
     }
 
     function describeRelevoTime(count) {
-      return [count >= 2 ? `${Math.floor(count / 2)} h` : '', count % 2 ? '30 min' : ''].filter(Boolean).join(' ') || '0';
+      return `${(count / 2).toFixed(1).replace('.', ',')} Hrs`;
     }
 
     // Relevos del mes elegido, personas con sus totales, días hábiles sin datos y nombres dudosos
@@ -2675,7 +2674,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 
       const summary = document.getElementById('rh-summary');
       summary.innerHTML = shown.length ? `<table>
-        <thead><tr><th>OPERADOR</th><th>MAGDALENA</th><th>OCC NOR</th><th>OCC SUR</th><th>RELEVOS</th><th>EXTRAS</th></tr></thead>
+        <thead><tr><th>OPERADOR</th><th>MAGDALENA</th><th>OCC NOR</th><th>OCC SUR</th><th>RELEVOS</th><th>H. EXTRAS</th></tr></thead>
         <tbody>${shown.map(row => `<tr class="${row.person === relevoHistory.person ? 'rh-on' : ''}">
           <td><button type="button" data-person="${escapeHtml(row.person)}">${escapeHtml(row.person)}</button></td>
           ${RELEVO_ZONES.map(zone => `<td>${row.zones[zone] || '·'}</td>`).join('')}
@@ -2698,20 +2697,21 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       }
       const total = own.filter(it => !it.off).length;
       detail.innerHTML = `<h4>${escapeHtml(relevoHistory.person)}</h4>
-        <p><strong>${total} ${total === 1 ? 'relevo' : 'relevos'} · ${describeRelevoTime(total)} de extras</strong></p>
+        <p><strong>${total} ${total === 1 ? 'relevo' : 'relevos'} · ${describeRelevoTime(total)} extras</strong></p>
+        <p><small>¿Ese día no se hizo el relevo de las 13:30? Usa "Quitar de extras" y esa media hora no se suma.</small></p>
         ${own.map(it => `<div class="rh-day ${it.off ? 'rh-off' : ''}">
           <div><strong>${describeRelevoDate(it.date)}</strong>
             <small>${it.from ? `Recibió a ${escapeHtml(it.from)}` : 'Sin operador en la Mañana'}${normalizePersonKey(it.raw) !== normalizePersonKey(it.person) ? ` · en el Excel: ${escapeHtml(it.raw)}` : ''}</small>
-            ${it.off ? '<em>No se cumplió: no suma</em>' : ''}</div>
+            ${it.off ? '<em>Relevo no realizado: no suma extras</em>' : ''}</div>
           <span class="rh-zone">${it.zone}</span>
-          <button type="button" data-date="${it.date}" data-zone="${it.zone}">${it.off ? 'Sí se cumplió' : 'No se cumplió'}</button>
+          <button type="button" data-date="${it.date}" data-zone="${it.zone}">${it.off ? 'Deshacer' : 'Quitar de extras'}</button>
         </div>`).join('')}`;
       detail.querySelectorAll('button[data-date]').forEach(btn => {
         btn.onclick = () => toggleRelevoDone(own.find(it => it.date === btn.dataset.date && it.zone === btn.dataset.zone));
       });
     }
 
-    // Marca un relevo como no cumplido, o lo vuelve a contar
+    // Quita de las extras un relevo que no se hizo, o lo vuelve a contar
     async function toggleRelevoDone({ date, zone, raw, off }) {
       if (!await requirePin('Se necesita para corregir un relevo.')) return;
       const entry = off ? null : { person: raw, at: Date.now() };
@@ -2733,7 +2733,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         Operador: row.person,
         ...Object.fromEntries(RELEVO_ZONES.map(zone => [zone, row.zones[zone] || 0])),
         Relevos: row.total,
-        'Horas extra': row.total / 2
+        'H. EXTRAS': row.total / 2
       }));
       const detail = items.map(it => ({
         Fecha: it.date,
@@ -2741,13 +2741,16 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         Operador: it.person,
         Zona: it.zone,
         'Recibió a': it.from,
-        Estado: it.off ? 'No se cumplió' : 'Cuenta',
-        'Horas extra': it.off ? 0 : 0.5
+        Estado: it.off ? 'No realizado' : 'Cuenta',
+        'H. EXTRAS': it.off ? 0 : 0.5
       }));
       const wb = XLSX.utils.book_new();
       [['Resumen', summary], ['Detalle', detail]].forEach(([name, rows]) => {
         const sheet = XLSX.utils.json_to_sheet(rows);
         sheet['!cols'] = Object.keys(rows[0]).map(key => ({ wch: Math.max(key.length, ...rows.map(r => String(r[key]).length)) + 2 }));
+        // Las horas siguen siendo números (se pueden sumar); el formato las muestra como "0,5 Hrs"
+        const hours = Object.keys(rows[0]).indexOf('H. EXTRAS');
+        rows.forEach((_, i) => { sheet[XLSX.utils.encode_cell({ r: i + 1, c: hours })].z = '0.0" Hrs"'; });
         XLSX.utils.book_append_sheet(wb, sheet, name);
       });
       XLSX.writeFile(wb, `relevos-1330-${relevoHistory.month}.xlsx`);
