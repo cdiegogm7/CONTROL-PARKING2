@@ -519,7 +519,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       <div class="rh-top">
         <div>
           <h3 id="rh-title">Histórico de relevos 13:30</h3>
-          <p>Cada relevo suma 0,5 Hrs (13:30 a 14:00). Cuenta a quien hizo el turno: la tabla con sus cambios de operador y de turno.</p>
+          <p>Cada turno recibido suma 0,5 Hrs (13:30 a 14:00). Cuenta a quien hizo el turno: la tabla con sus cambios de operador y de turno.</p>
         </div>
         <button type="button" id="rh-close" onclick="closeRelevoHistory()">Cerrar</button>
       </div>
@@ -2712,7 +2712,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
 
       const summary = document.getElementById('rh-summary');
       summary.innerHTML = shown.length ? `<table>
-        <thead><tr><th>OPERADOR</th><th>MAGDALENA</th><th>OCC NOR</th><th>OCC SUR</th><th>RELEVOS</th><th>H. EXTRAS</th></tr></thead>
+        <thead><tr><th>OPERADOR</th><th>MAGDALENA</th><th>OCC NOR</th><th>OCC SUR</th><th>TURNOS</th><th>H. EXTRAS</th></tr></thead>
         <tbody>${shown.map(row => `<tr class="${row.person === relevoHistory.person ? 'rh-on' : ''}">
           <td><button type="button" data-person="${escapeHtml(row.person)}">${escapeHtml(row.person)}</button></td>
           ${RELEVO_ZONES.map(zone => `<td>${row.zones[zone] || '·'}</td>`).join('')}
@@ -2740,7 +2740,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
         : it.repeated ? 'Recibió otra zona ese día: la media hora se cuenta una sola vez' : '';
       const keyOf = it => `${it.date}/${it.zone}`;
       detail.innerHTML = `<h4>${escapeHtml(relevoHistory.person)}</h4>
-        <p><strong>${total} ${total === 1 ? 'relevo' : 'relevos'} · ${describeRelevoTime(own.filter(it => it.extra).length)} extras</strong></p>
+        <p><strong>${total} ${total === 1 ? 'turno' : 'turnos'} · ${describeRelevoTime(own.filter(it => it.extra).length)} extras</strong></p>
         <p><small>¿Ese día no se hizo el relevo de las 13:30? Usa "Quitar de extras" y esa media hora no se suma.
           ¿Lo hizo otra persona? ${own.some(it => !relevoHistory.inTable.has(it.date)) ? 'Usa "Lo hizo otra persona"; si ese día no tiene el botón, cambia' : 'Cambia'} el operador en la tabla de ese día y se actualiza aquí.</small></p>
         ${own.map(it => `<div class="rh-day ${it.off || it.double ? 'rh-off' : ''}">
@@ -2829,7 +2829,7 @@ body.hide-shift-handoff [data-shift-handoff="true"] {
       const summary = people.map(row => ({
         Operador: row.person,
         ...Object.fromEntries(RELEVO_ZONES.map(zone => [zone, row.zones[zone] || 0])),
-        Relevos: row.total,
+        Turnos: row.total,
         'H. EXTRAS': row.extras / 2
       }));
       const detail = items.map(it => ({
